@@ -23,10 +23,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.9",
+  "version": "0.1.10",
   "pkgPath": "anime/src/id/samehadaku.js",
   "hasCloudflare": true,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal)."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal). v0.1.10: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -944,7 +944,10 @@ function finishVideos(videos, provider, embedUrl, referer, siteQuality, note, se
     var v = videos[i] || {};
     var url = safeString(v.url);
     if (!url || !/^https?:\/\//i.test(url)) continue;
-    var resolution = resolutionOf(v.quality) || resolutionOf(siteQuality);
+    // A googlevideo URL names its own format, and sites often label it wrong
+    // (Otakudesu "480p" mirrors that are itag 18 = 360p, AnimeIndo B-TUBE
+    // itag 22 = 720p shown as 360p; measured 30 Nov 2026), so itag wins.
+    var resolution = googleItagResolution(url) || resolutionOf(v.quality) || resolutionOf(siteQuality);
     var server = serverName || hostOf(embedUrl);
     out.push({
       url: url,
@@ -957,6 +960,24 @@ function finishVideos(videos, provider, embedUrl, referer, siteQuality, note, se
     });
   }
   return out;
+}
+
+/**
+ * Progressive formats Google serves on googlevideo.com, by itag. Only these
+ * are muxed audio+video files; anything else is left to the other labels.
+ */
+var GOOGLE_ITAG_HEIGHT = {
+  "5": "240p", "13": "144p", "17": "144p", "18": "360p", "22": "720p",
+  "34": "360p", "35": "480p", "36": "240p", "37": "1080p", "43": "360p",
+  "44": "480p", "45": "720p", "46": "1080p", "59": "480p", "78": "480p",
+};
+
+/** "https://rr1---sn-x.googlevideo.com/videoplayback?...&itag=22&..." -> "720p"; "" otherwise. */
+function googleItagResolution(url) {
+  var text = safeString(url);
+  if (!/googlevideo\.com\/videoplayback/i.test(text)) return "";
+  var m = /[?&]itag=(\d+)(?:&|$)/.exec(text);
+  return (m && GOOGLE_ITAG_HEIGHT[m[1]]) || "";
 }
 
 /** "Mp4Upload - 360p " -> "360p"; "" when the label carries no resolution. */
@@ -1042,11 +1063,9 @@ function bloggerSources(html) {
     var clean = urls[i].replace(/\\+$/, "");
     if (!clean || seen[clean]) continue;
     seen[clean] = true;
-    var quality = "";
-    var qm = /"qualityLabel":"(\d{3,4}p)"/.exec(decoded);
-    if (qm) quality = qm[1];
-    else if (/[?&]itag=18(&|$)/.test(clean)) quality = "360p";
-    out.push({ url: clean, quality: quality });
+    // Per URL: the page's first "qualityLabel" belongs to one format only, and
+    // used to be stamped on every URL (a 720p and a 360p both read "360p").
+    out.push({ url: clean, quality: googleItagResolution(clean) });
   }
   return out;
 }

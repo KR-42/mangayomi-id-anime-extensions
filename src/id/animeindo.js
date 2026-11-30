@@ -14,10 +14,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/animeindo.js",
   "hasCloudflare": true,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tab Popular hanya satu halaman, sesuai daftar populer di situs. v0.1.3: memperbaiki aplikasi yang membeku lalu tertutup sendiri (\"tidak merespons\") saat membuka atau mengunduh episode. Penyebabnya server GDRIVE (gdplayer) yang dekripsinya butuh belasan detik di HP; server itu kini hanya dipakai bila server lain (CEPAT) tidak ada. Unduhan episode baru kini memakai CEPAT sesuai Kualitas yang diutamakan."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tab Popular hanya satu halaman, sesuai daftar populer di situs. v0.1.3: memperbaiki aplikasi yang membeku lalu tertutup sendiri (\"tidak merespons\") saat membuka atau mengunduh episode. Penyebabnya server GDRIVE (gdplayer) yang dekripsinya butuh belasan detik di HP; server itu kini hanya dipakai bila server lain (CEPAT) tidak ada. Unduhan episode baru kini memakai CEPAT sesuai Kualitas yang diutamakan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). Server B-TUBE 720p tidak lagi tertulis 360p."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class

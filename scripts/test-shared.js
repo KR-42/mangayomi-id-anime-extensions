@@ -75,7 +75,7 @@ function loadShared() {
        b64Decode, b64DecodeUtf8, utf8Decode, resolveUrl, hostOf, pathOf, toRelative,
        cleanText, decodeEntities, cleanTitle, cleanEpisodeName, qualityHeight,
        sortVideos, qualityLabel, lastPageNumber, hasNextPage, iframeSrc,
-       resolutionOf, bloggerSources, youtubeEmbed, unwrapBloggerWrapper,
+       resolutionOf, googleItagResolution, bloggerSources, youtubeEmbed, unwrapBloggerWrapper,
        unpackScripts, mergeHeaders, unsupportedReason, isSupportedHost,
        extractDesustream, extractIframeWrapper, extractAbyss, extractGdplayer,
        extractStreampoi, extractDoodJs, streampoiQuality,
@@ -248,6 +248,26 @@ function testExtractors(api) {
     "bloggerSources unescapes \\u003d and \\u0026",
   );
   eq(sources[0].quality, "360p", "bloggerSources labels itag 18 as 360p");
+  eq(
+    api.googleItagResolution("https://rr1---sn-x.googlevideo.com/videoplayback?expire=1&itag=22&id=a"),
+    "720p",
+    "googleItagResolution reads itag 22 as 720p",
+  );
+  eq(
+    api.googleItagResolution("https://rr1---sn-x.googlevideo.com/videoplayback?itag=180&id=a"),
+    "",
+    "googleItagResolution ignores unknown itags",
+  );
+  eq(
+    api.googleItagResolution("https://example.com/video.mp4?itag=22"),
+    "",
+    "googleItagResolution only trusts googlevideo URLs",
+  );
+  const mixed = api.bloggerSources(
+    '"qualityLabel":"360p" "https://rr1---sn.googlevideo.com/videoplayback?itag=22&id=a" ' +
+    '"https://rr1---sn.googlevideo.com/videoplayback?itag=18&id=a"',
+  );
+  eq(mixed.map((s) => s.quality).join(","), "720p,360p", "bloggerSources labels each URL by its own itag");
 
   eq(api.youtubeEmbed("yt:abc123def45"), "https://www.youtube-nocookie.com/embed/abc123def45", "youtubeEmbed yt:");
   eq(

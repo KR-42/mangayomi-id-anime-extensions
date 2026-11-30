@@ -142,12 +142,12 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 | 🎬 Sumber | 🐛 Masalah |
 |:---|:---|
 | **Otaku Desu** | Episode kadang lama terbuka, jadi tunggu 1–2 menit dulu. Kalau belum jalan, coba ganti server. Kalau semua server masih gagal setelah 2 menit, silakan [lapor bug](#feedback). |
-| **Samehadaku** | Sebagian episode lama tidak bisa diputar, karena videonya hanya tersedia di server yang belum didukung. |
+| **Samehadaku** | Sebagian anime lama tidak bisa diputar, karena videonya hanya tersedia di server yang belum didukung. |
 | **Anibatch** | Saat scrolling Populer/Terbaru ke halaman berikutnya, loading kadang macet di HP. |
 | **Oploverz** | Kadang muncul verifikasi Cloudflare: ketuk **WebView** di layar error, lalu buka episodenya lagi. Download 1080p bisa makan 10–20 menit per episode, jadi lebih baik download di **720p ke bawah**. |
-| **Astronime** | Server Apollo belum bisa dipakai, jadi video hanya dari Hydrax. Sebagian episode lama hanya tersedia sampai 720p. |
-| **Anichin (Donghua)** | Sebagian episode lama tidak punya video OK.ru lagi karena sudah dihapus dari OK.ru. Kalau ada server lain (Abyss), video tetap bisa diputar dari sana. |
-| **AnimeXin (Donghua)** | Video utamanya dari OK.ru. Episode lama yang videonya sudah dihapus dari OK.ru hanya bisa diputar kalau server cadangan (DoodStream) sedang bisa diakses. |
+| **Astronime** | Server Apollo belum bisa dipakai, jadi video hanya dari Hydrax. Sebagian anime lama hanya tersedia sampai 720p. |
+| **Anichin (Donghua)** | Sebagian anime lama tidak punya video OK.ru lagi karena sudah dihapus dari OK.ru. Kalau ada server lain (Abyss), video tetap bisa diputar dari sana. |
+| **AnimeXin (Donghua)** | Video utamanya dari OK.ru. Anime lama yang videonya sudah dihapus dari OK.ru hanya bisa diputar kalau server cadangan (DoodStream) lagi bisa diakses. |
 
 </div>
 

@@ -21,10 +21,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.8",
+  "version": "0.1.9",
   "pkgPath": "anime/src/id/samehadaku.js",
   "hasCloudflare": true,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -68,11 +68,11 @@ const SAME_GENRES = [
   ["Workplace", "workplace"],
 ];
 
-const SAME_MONTHS = {
-  januari: "January", februari: "February", maret: "March", april: "April",
-  mei: "May", juni: "June", juli: "July", agustus: "August",
-  september: "September", oktober: "October", november: "November",
-  desember: "December",
+const SAME_MONTH_INDEX = {
+  januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5, juli: 6,
+  agustus: 7, september: 8, oktober: 9, november: 10, desember: 11,
+  january: 0, february: 1, march: 2, may: 4, june: 5, july: 6, august: 7,
+  october: 9, december: 11,
 };
 
 // Labels as printed on the episode page. Mega is absent because its files are
@@ -418,17 +418,12 @@ class DefaultExtension extends IdBaseProvider {
     // The site lists newest first.
     rows.reverse();
 
-    const dates = parseDates(
-      rows.map(function (row) { return sameDate(row.date); }),
-      "d MMMM yyyy",
-      "en",
-    );
     const out = [];
     for (let i = 0; i < rows.length; i++) {
       out.push({
         name: rows[i].name || "Episode",
         url: rows[i].url,
-        dateUpload: dates[i] || "",
+        dateUpload: sameDate(rows[i].date),
         scanlator: "",
       });
     }
@@ -565,11 +560,19 @@ function sameStatus(value) {
   return null;
 }
 
-/** "10 November 2026" with the month name in English, for parseDates. */
+/**
+ * "10 November 2026" (Indonesian or English month) to epoch milliseconds, or
+ * "" when it does not parse. Done here instead of with the app's parseDates,
+ * which AnymeX does not provide the same way (it returned undefined there and
+ * broke the whole episode list).
+ */
 function sameDate(value) {
-  return safeString(value).replace(/[A-Za-z]+/g, function (word) {
-    return SAME_MONTHS[word.toLowerCase()] || word;
-  });
+  const m = /(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec(safeString(value));
+  if (!m) return "";
+  const month = SAME_MONTH_INDEX[m[2].toLowerCase()];
+  if (month === undefined) return "";
+  const time = new Date(Number(m[3]), month, Number(m[1])).getTime();
+  return isNaN(time) ? "" : String(time);
 }
 
 /**

@@ -31,10 +31,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "pkgPath": "anime/src/id/animexin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; sub Indonesia ditampilkan paling atas. Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; sub Indonesia ditampilkan paling atas. Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -2797,8 +2797,8 @@ const AX_LANG_LABEL = { Indo: "Sub Indo", English: "Sub English", Multi: "Multi 
 /** "Hardsub Indonesia Ok.ru AX" -> Indo, "Hardsub English ..." -> English, "All Sub Player ..." -> Multi. */
 function axLanguage(label) {
   const text = cleanText(label);
-  if (/indonesia|bindob/i.test(text)) return "Indo";
-  if (/english|bengb/i.test(text)) return "English";
+  if (/indonesia|\bindo\b/i.test(text)) return "Indo";
+  if (/english|\beng\b/i.test(text)) return "English";
   return "Multi";
 }
 

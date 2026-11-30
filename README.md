@@ -70,7 +70,7 @@
 | 🎬 Sumber | 🏷️ Versi | ⬇️ Download | 📺 Kualitas | 🕒 Terakhir Update |
 |:---|:---:|:---:|:---:|:---:|
 | **Otaku Desu** | `0.3.4` | ✅ Bisa | 🟡 720p | 19 Nov 2026 |
-| **Samehadaku** | `0.1.8` | ✅ Bisa | 🟢 1080p | 23 Nov 2026 |
+| **Samehadaku** | `0.1.9` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
 | **AnimeIndo** | `0.1.3` | ✅ Bisa | 🟢 1080p | 20 Nov 2026 |
 | **Nonton Anime ID** | `0.1.2` | ✅ Bisa | 🟢 1080p | 12 Nov 2026 |
 | **Anibatch** | `0.1.3` | ✅ Bisa | 🟢 1080p | 23 Nov 2026 |
@@ -80,7 +80,7 @@
 | **Animangahub** | `0.1.3` | ✅ Bisa | 🟢 1080p | 13 Nov 2026 |
 | **Astronime** | `0.1.1` | ✅ Bisa | 🟢 1080p | 26 Nov 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.1` | ✅ Bisa | 🟢 1080p | 26 Nov 2026 |
-| **AnimeXin (Donghua)** 🐉 | `0.1.0` | ✅ Bisa | 🟢 1080p | 26 Nov 2026 |
+| **AnimeXin (Donghua)** 🐉 | `0.1.1` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
 
 <sub>🟢 = tersedia hingga 1080p · 🟡 = maksimal 720p · 🐉 = khusus donghua (animasi China).</sub>
 

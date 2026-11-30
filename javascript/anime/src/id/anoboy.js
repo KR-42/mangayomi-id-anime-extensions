@@ -1272,11 +1272,15 @@ async function extractFiledon(provider, url, referer, siteQuality) {
   var media = props.media || {};
   var stream = safeString(media.hls_url) || safeString(props.url);
   if (!stream) return [];
-  var file = props.files || {};
+  // The name is the only resolution Filedon gives (it stores no metadata). It
+  // sits in `files.name`, or in `file_name` on the pages that refuse the embed.
+  // With neither, the label is left without a resolution instead of the old
+  // "1080p" guess: an Oploverz Naruto file shown as 1080p was 720x480.
+  var name = safeString((props.files || {}).name) || safeString(props.file_name);
   return [{
     url: stream,
     originalUrl: url,
-    quality: resolutionOf(file.name) || resolutionOf(siteQuality) || "1080p",
+    quality: resolutionOf(name) || resolutionOf(siteQuality),
     headers: provider.headersFor("https://filedon.co/"),
   }];
 }

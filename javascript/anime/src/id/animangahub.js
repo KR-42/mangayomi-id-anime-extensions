@@ -23,10 +23,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "pkgPath": "anime/src/id/animangahub.js",
   "hasCloudflare": true,
-  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p)."
+  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -1273,11 +1273,15 @@ async function extractFiledon(provider, url, referer, siteQuality) {
   var media = props.media || {};
   var stream = safeString(media.hls_url) || safeString(props.url);
   if (!stream) return [];
-  var file = props.files || {};
+  // The name is the only resolution Filedon gives (it stores no metadata). It
+  // sits in `files.name`, or in `file_name` on the pages that refuse the embed.
+  // With neither, the label is left without a resolution instead of the old
+  // "1080p" guess: an Oploverz Naruto file shown as 1080p was 720x480.
+  var name = safeString((props.files || {}).name) || safeString(props.file_name);
   return [{
     url: stream,
     originalUrl: url,
-    quality: resolutionOf(file.name) || resolutionOf(siteQuality) || "1080p",
+    quality: resolutionOf(name) || resolutionOf(siteQuality),
     headers: provider.headersFor("https://filedon.co/"),
   }];
 }

@@ -25,10 +25,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.3.5",
+  "version": "0.3.6",
   "pkgPath": "anime/src/id/otakudesu.js",
   "hasCloudflare": false,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p)."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -57,6 +57,12 @@ const OTAKU_GENRES = [
   ["Space", "space"], ["Sports", "sports"], ["Super Power", "super-power"],
   ["Supernatural", "supernatural"], ["Thriller", "thriller"], ["Vampire", "vampire"],
 ];
+
+/** "https://pixeldrain.com/u/AbC?embed" (or /api/file/AbC) -> "AbC"; "" otherwise. */
+function otakuPixeldrainId(url) {
+  const m = /pixeldrain\.[a-z]+\/(?:u|api\/file)\/([A-Za-z0-9]+)/i.exec(safeString(url));
+  return m ? m[1] : "";
+}
 
 /** "720p" from a media file name such as `Otakudesu.io_TSKD--01_720p.mp4`, else "". */
 function otakuFileResolution(url) {
@@ -92,8 +98,10 @@ const OTAKU_MONTHS = {
 // older BD/batch/movie entries; the third is served by the app's native
 // extractors (filemoon, mp4upload, yourupload), which the Node harness cannot
 // run, so they are listed after the verified ones.
-// mega and filedon are deliberately absent: both are download hosts here, not
-// streams, so offering them would promise a playback the source cannot deliver.
+// mega is deliberately absent: its files are end-to-end encrypted and only
+// play in Mega's own app. filedon used to be skipped as a download host too,
+// but its mirrors are the original file and play as-is (720p measured on
+// One Punch Man S3, 30 Nov 2026), so it is offered like any other server.
 // ondesuvip is absent too: it redirects to `drive.google.com/uc?id=` with an
 // empty id, so every one of its mirrors is dead at the source.
 // nekoclouds and upbolt are absent for the same reason: nekoclouds 302s to
@@ -103,7 +111,7 @@ const OTAKU_SERVERS = [
   "vidhide", "odstream", "odstreamhd", "otakuwatch6", "otakuwatch6hd",
   "odcdn", "ondesuhd", "blogs", "ondesu2hd", "otakuwatch7", "otakuwatch7hd",
   "updesu", "otakustream",
-  "playdesu", "filelions", "pdrain", "moeplay", "otakuwatch", "desuwatch",
+  "playdesu", "filelions", "pdrain", "filedon", "moeplay", "otakuwatch", "desuwatch",
   "desudrive",
   "hadestream", "mp4load", "yourupload",
 ];
@@ -471,6 +479,12 @@ class DefaultExtension extends IdBaseProvider {
       if (src) embeds.push({ url: src, server: "Otakudesu", quality: "" });
     }
 
+    // On older series the HD mirrors are mostly dead (Solidfiles, Racaty,
+    // nekoclouds, Google Drive), while the download list still points at a
+    // live Pixeldrain file of the same 720p/1080p release.
+    const downloads = await this.pixeldrainDownloads(doc, embeds);
+    for (let i = 0; i < downloads.length; i++) embeds.push(downloads[i]);
+
     const results = [];
     for (let i = 0; i < embeds.length; i++) {
       const embed = embeds[i];
@@ -512,6 +526,10 @@ class DefaultExtension extends IdBaseProvider {
           );
         }
         video.url = otakuDownloadableHls(video.url);
+        // `/api/file/<id>` has no extension, so the app's downloader would
+        // skip it; the `.mp4` hint in originalUrl is read, never fetched.
+        const pd = /^https:\/\/pixeldrain\.com\/api\/file\/([A-Za-z0-9]+)$/i.exec(video.url);
+        if (pd) video.originalUrl = video.url + "/otakudesu-" + pd[1] + ".mp4";
         results.push(video);
       }
       if (!found.videos.length) {
@@ -520,6 +538,76 @@ class DefaultExtension extends IdBaseProvider {
     }
 
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
+  }
+
+  /**
+   * Live Pixeldrain files from the download list, 720p and up, as embeds.
+   * Each row ("<strong>720p</strong> <a>PDrain</a> ...") links through
+   * `link.desustream.com/?id=...`, a plain 302 to the host; the public
+   * `/info` endpoint then says whether the file still exists. One file per
+   * quality (the Mp4 row comes before the MKV one), and none already offered
+   * as a stream mirror.
+   */
+  async pixeldrainDownloads(doc, embeds) {
+    const have = {};
+    (embeds || []).forEach(function (e) {
+      const id = otakuPixeldrainId(e.url);
+      if (id) have[id] = true;
+    });
+    const wanted = [];
+    const seen = {};
+    const rows = doc.select("div.download li") || [];
+    for (let i = 0; i < rows.length; i++) {
+      const quality = resolutionOf(rows[i].selectFirst("strong").text);
+      if (!quality || qualityHeight(quality) < 720 || seen[quality]) continue;
+      const anchors = rows[i].select("a[href]") || [];
+      for (let a = 0; a < anchors.length; a++) {
+        if (!/^p(?:ixel)?drain$/i.test(cleanText(anchors[a].text))) continue;
+        wanted.push({ href: anchors[a].attr("href"), quality: quality });
+        seen[quality] = true;
+        break;
+      }
+    }
+    const self = this;
+    const found = await this.mapLimit(wanted, 2, async function (w) {
+      const target = await self.followShortlink(w.href);
+      const id = otakuPixeldrainId(target);
+      if (!id || have[id]) return null;
+      have[id] = true;
+      if (!(await self.pixeldrainAlive(id))) {
+        console.log("otakudesu: file Pixeldrain " + w.quality + " sudah dihapus");
+        return null;
+      }
+      return { url: "https://pixeldrain.com/u/" + id, server: "pdrain", quality: w.quality };
+    });
+    return found.filter(Boolean);
+  }
+
+  /** Location of a `link.desustream.com` shortlink; other URLs pass through. */
+  async followShortlink(url) {
+    const value = safeString(url);
+    if (!/link\.desustream\./i.test(value)) return value;
+    try {
+      // The default client ignores followRedirects:false (see oploverz.js).
+      const client = new Client({ useDartHttpClient: true, followRedirects: false });
+      const res = await client.get(value, { "User-Agent": this.userAgent() });
+      return safeString(res && res.headers && (res.headers.location || res.headers.Location));
+    } catch (e) {
+      console.log("otakudesu: shortlink unduhan gagal dibuka: " + e);
+      return "";
+    }
+  }
+
+  async pixeldrainAlive(id) {
+    try {
+      const res = await this.client.get("https://pixeldrain.com/api/file/" + id + "/info",
+        { "User-Agent": this.userAgent(), Accept: "application/json" });
+      if (!res || res.statusCode !== 200) return false;
+      const info = JSON.parse(safeString(res.body)) || {};
+      return info.success !== false && /^video\//i.test(safeString(info.mime_type));
+    } catch (e) {
+      return false;
+    }
   }
 
   /** {id, i, q} payloads from div.mirrorstream, with host label and quality. */
@@ -537,7 +625,7 @@ class DefaultExtension extends IdBaseProvider {
         const payload = otakuDecodePayload(anchor.attr("data-content"));
         if (!payload || !payload.id) continue;
         const server = cleanText(anchor.text) || "Mirror";
-        if (/mega|filedon/i.test(server)) {
+        if (/mega/i.test(server)) {
           console.log("otakudesu: lewati server " + server + " (unduhan, bukan stream)");
           continue;
         }

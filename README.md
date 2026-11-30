@@ -69,7 +69,7 @@
 
 | 🎬 Sumber | 🏷️ Versi | ⬇️ Download | 📺 Kualitas | 🕒 Terakhir Update |
 |:---|:---:|:---:|:---:|:---:|
-| **Otaku Desu** | `0.3.5` | ✅ Bisa | 🟡 720p | 30 Nov 2026 |
+| **Otaku Desu** | `0.3.6` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
 | **Samehadaku** | `0.1.11` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
 | **AnimeIndo** | `0.1.4` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
 | **Nonton Anime ID** | `0.1.2` | ✅ Bisa | 🟢 1080p | 12 Nov 2026 |
@@ -169,7 +169,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 
 | 🎬 Sumber | ⬇️ Server unduhan | ⚡ Kecepatan (terukur) | 📝 Catatan |
 |:---|:---|:---:|:---|
-| **Otaku Desu** | Mirror .mp4 (archive.org dll.) | — | Umumnya 720p. |
+| **Otaku Desu** | Mirror .mp4 (archive.org dll.), Pixeldrain, Filedon | — | Umumnya 720p; sebagian episode 1080p (Pixeldrain). |
 | **Samehadaku** | VIP STREAMING (Filedon), Wibufile | — | Sampai 1080p. Episode yang hanya punya Blogger: 🐢 ±12 menit. Episode lama yang hanya gdriveplayer/Mega: tidak bisa. |
 | **AnimeIndo** | CEPAT (HLS) | 🟢 ±10 MB/s | Mengikuti Kualitas yang diutamakan. |
 | **Nonton Anime ID** | File .mp4 situs | — | |

@@ -20,10 +20,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/anoboy.js",
   "hasCloudflare": true,
-  "notes": "Domain Anoboy sering berpindah: pilih di 'Domain cepat' atau isi 'Domain manual' di Pengaturan. Hanya domain build yang sama (mis. anoboy.at) yang didukung; .by/.ws beda struktur. Streaming maksimal 720p. v0.1.2: episode bisa diunduh (tombol unduh Mangayomi). Server YourUpload (cepat, sekitar 3 MB/s) didahulukan. Bila episode hanya punya Blogger, unduhan tetap bisa tetapi lambat (sekitar 12 menit per episode) karena Google membatasi kecepatannya. v0.1.3: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p)."
+  "notes": "Domain Anoboy sering berpindah: pilih di 'Domain cepat' atau isi 'Domain manual' di Pengaturan. Hanya domain build yang sama (mis. anoboy.at) yang didukung; .by/.ws beda struktur. Player situs maksimal 720p; 1080p datang dari file Mp4Upload di daftar unduhan (v0.1.4). v0.1.2: episode bisa diunduh (tombol unduh Mangayomi). Server YourUpload (cepat, sekitar 3 MB/s) didahulukan. Bila episode hanya punya Blogger, unduhan tetap bisa tetapi lambat (sekitar 12 menit per episode) karena Google membatasi kecepatannya. v0.1.3: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.4: File Mp4Upload 720p/1080p (bahkan 1440p di sebagian One Piece) dari daftar unduhan kini ikut menjadi server. File yang sudah dihapus otomatis dilewati."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -270,6 +270,10 @@ class DefaultExtension extends IdBaseProvider {
         embeds.push(embed);
       });
     }
+    // The player tops out at 720p, but the download list under it often keeps
+    // the same episode on Mp4Upload in 720P/1K/2K (1920x1080 and 2560x1440
+    // measured, 30 Nov 2026). Mp4Upload streams those directly, so offer them.
+    anoboyDownloadEmbeds(doc, embeds).forEach(function (embed) { embeds.push(embed); });
     if (!embeds.length) console.log("anoboy: tidak ada server di " + pageUrl);
 
     const self = this;
@@ -437,6 +441,40 @@ function anoboyEmbeds(raw, label, base) {
   if (/^https?:\/\//i.test(value)) return [{ url: value, quality: quality }];
   if (/^\/?[^?]*\.php/i.test(value)) return [{ url: value.charAt(0) === "/" ? value : "/" + value, quality: quality, proxy: true }];
   return [];
+}
+
+/** "1K" -> "1080p", "2K" -> "1440p", "720P" -> "720p"; Anoboy's download labels. */
+function anoboyDownloadQuality(label) {
+  const text = cleanText(label).toUpperCase();
+  const k = { "1K": "1080p", "2K": "1440p", "4K": "2160p" }[text];
+  return k || resolutionOf(text.replace(/^[A-Z]+(?=\d)/, ""));
+}
+
+/**
+ * Mp4Upload files of 720p and up from the download list ("M4U 240P | ... |
+ * 720P | 1K | 2K"), one per quality, skipping any file already offered by the
+ * player. Deleted files simply come back empty from the extractor.
+ */
+function anoboyDownloadEmbeds(doc, embeds) {
+  const idOf = function (url) {
+    const m = /mp4upload\.com\/(?:embed-)?([a-z0-9]{8,})/i.exec(safeString(url));
+    return m ? m[1].toLowerCase() : "";
+  };
+  const have = {};
+  (embeds || []).forEach(function (e) { const id = idOf(e.url); if (id) have[id] = true; });
+  const out = [];
+  const seen = {};
+  const anchors = doc.select("a[href*=mp4upload.com]") || [];
+  for (let i = 0; i < anchors.length; i++) {
+    const href = safeString(anchors[i].attr("href"));
+    const id = idOf(href);
+    const quality = anoboyDownloadQuality(anchors[i].text);
+    if (!id || have[id] || !quality || qualityHeight(quality) < 720 || seen[quality]) continue;
+    have[id] = true;
+    seen[quality] = true;
+    out.push({ url: "https://www.mp4upload.com/embed-" + id + ".html", quality: quality });
+  }
+  return out;
 }
 
 /** A series poster: the `/img/upload/` image (card thumb or the post poster). */

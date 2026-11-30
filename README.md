@@ -75,7 +75,7 @@
 | **Nonton Anime ID** | `0.1.2` | ✅ Bisa | 🟢 1080p | 12 Nov 2026 |
 | **Anibatch** | `0.1.3` | ✅ Bisa | 🟢 1080p | 23 Nov 2026 |
 | **Kuronime** | `0.1.3` | ✅ Bisa | 🟢 1080p | 12 Nov 2026 |
-| **Oploverz** | `0.2.7` | ✅ Bisa | 🟢 1080p | 23 Nov 2026 |
+| **Oploverz** | `0.2.8` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
 | **Anoboy** | `0.1.2` | ✅ Bisa | 🟡 720p | 23 Nov 2026 |
 | **Animangahub** | `0.1.3` | ✅ Bisa | 🟢 1080p | 13 Nov 2026 |
 | **Astronime** | `0.1.1` | ✅ Bisa | 🟢 1080p | 26 Nov 2026 |
@@ -175,7 +175,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **Nonton Anime ID** | File .mp4 situs | — | |
 | **Anibatch** | BerkasDrive, HiAnime | 🟢 ±2 MB/s | Sampai 1080p. Sebagian 1080p berformat MKV, tetap bisa diputar. HiAnime ikut mengunduh subtitle Indonesia. |
 | **Kuronime** | Mp4Upload dll. | — | |
-| **Oploverz** | Abyss (.mp4), Upbolt (HLS) | 🐢 1080p lambat | Abyss 1080p bisa ±10–20 menit per episode. **Disarankan 720p ke bawah.** |
+| **Oploverz** | Abyss (.mp4), Upbolt (HLS), Filedon (.mkv) | 🐢 1080p lambat | Abyss 1080p bisa ±10–20 menit per episode. **Disarankan 720p ke bawah.** Anime lama memakai file asli Filedon (480p–1080p), tidak lagi hanya 360p. |
 | **Anoboy** | YourUpload | 🟢 ±3 MB/s | Episode yang hanya punya Blogger: 🐢 ±12 menit. |
 | **Animangahub** | Filedon dll. | — | |
 | **Astronime** | Hydrax (.mp4) | 🟢 Cepat | Diuji di HP: download 1080p lebih cepat dari Oploverz. |

@@ -24,10 +24,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.2.7",
+  "version": "0.2.8",
   "pkgPath": "anime/src/id/oploverz.js",
   "hasCloudflare": true,
-  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan."
+  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\"."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -54,7 +54,7 @@ const OPLO_GENRES = [
   ["Suspense", "suspense"], ["Thriller", "thriller"], ["Vampire", "vampire"],
 ];
 const OPLO_SORTS = [["Terbaru ditambahkan", "createdAt-desc"], ["Tanggal rilis", "releaseDate-desc"], ["Judul A-Z", "title-asc"], ["Judul Z-A", "title-desc"]];
-const OPLO_SERVERS = ["Upbolt", "Abyss", "Filedon", "Blogger"];
+const OPLO_SERVERS = ["Upbolt", "Abyss", "Filedon", "Pixeldrain", "Blogger"];
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -212,6 +212,15 @@ class DefaultExtension extends IdBaseProvider {
         results.push(video);
       });
     });
+    // Older episodes stream only from Blogger, which Google now serves at 360p,
+    // while the episode's download files (Filedon, Pixeldrain) are the original
+    // 480p-1080p release. Those files play as-is, so they are offered as
+    // servers too.
+    const files = oploDownloadFiles(episode, streams);
+    const fileVideos = await this.mapLimit(files, 3, function (file) {
+      return file.host === "Pixeldrain" ? self.pixeldrainDownload(file) : self.filedonDownload(file);
+    });
+    fileVideos.forEach(function (video) { if (video) results.push(video); });
     if (!results.length) {
       if (this.upboltChallenged) {
         throw new Error("Oploverz: Upbolt menampilkan tantangan Cloudflare yang belum terlewati. " +
@@ -225,7 +234,73 @@ class DefaultExtension extends IdBaseProvider {
     await this.mapLimit(results, 3, function (video) {
       return self.followAbyssRedirect(video);
     });
-    return sortVideos(results, this.preferredQualities(), this.preferredServers());
+    return oploPlaceUnknownFiles(sortVideos(results, this.preferredQualities(), this.preferredServers()));
+  }
+
+  /**
+   * One Filedon download file as a video. The `/embed/` page's `data-page`
+   * props carry the signed URL every visitor's player receives (see
+   * extractFiledon in src-shared); only that URL and the file name are read.
+   *
+   * Filedon stores no resolution, and many old files are named without one
+   * ("SNK Episode 01 [m-HADE].mkv"), so the label comes from the API's
+   * `quality`, then from the file name, and is left out rather than guessed.
+   */
+  async filedonDownload(file) {
+    try {
+      const html = await this.fetch(filedonEmbedUrl(file.url), this.headersFor(this.getBaseUrl() + "/"));
+      const raw = firstMatch(html, /data-page="([^"]*)"/);
+      if (!raw) return null;
+      const props = (JSON.parse(decodeEntities(raw)) || {}).props || {};
+      const media = props.media || {};
+      const stream = safeString(media.hls_url) || safeString(props.url);
+      if (!/^https?:\/\//i.test(stream)) return null;
+      const name = safeString((props.files || {}).name);
+      const resolution = oploResolution(file.quality) || oploResolution(name);
+      return {
+        url: stream,
+        originalUrl: file.url,
+        quality: qualityLabel(resolution, "Filedon", resolution ? "Hardsub ID" : "Hardsub ID · file asli"),
+        server: "Filedon",
+        headers: this.headersFor("https://filedon.co/"),
+      };
+    } catch (e) {
+      console.log("oploverz: file Filedon gagal dibaca (" + file.url + "): " + e);
+      return null;
+    }
+  }
+
+  /**
+   * One Pixeldrain download file as a video. The public `/info` endpoint says
+   * whether the file still exists and gives its name (for the resolution);
+   * `/api/file/<id>` is the file itself. That URL has no extension, so
+   * `originalUrl` carries a `.../oploverz-<id>.mkv`-style hint for the app's
+   * download filter, as BerkasDrive does in Anibatch; it is never fetched.
+   */
+  async pixeldrainDownload(file) {
+    const id = oploPixeldrainId(file.url);
+    if (!id) return null;
+    try {
+      const res = await this.client.get("https://pixeldrain.com/api/file/" + id + "/info",
+        { "User-Agent": this.userAgent(), Accept: "application/json" });
+      if (!res || res.statusCode !== 200) return null;
+      const info = JSON.parse(safeString(res.body)) || {};
+      if (info.success === false || !/^video\//i.test(safeString(info.mime_type))) return null;
+      const name = safeString(info.name);
+      const resolution = oploResolution(file.quality) || oploResolution(name);
+      const ext = (/\.(mkv|mp4|webm)$/i.exec(name) || [".mkv"])[0].toLowerCase();
+      const direct = "https://pixeldrain.com/api/file/" + id;
+      return {
+        url: direct,
+        originalUrl: direct + "/oploverz-" + id + ext,
+        quality: qualityLabel(resolution, "Pixeldrain", resolution ? "Hardsub ID" : "Hardsub ID · file asli"),
+        server: "Pixeldrain",
+        headers: this.headersFor("https://pixeldrain.com/"),
+      };
+    } catch (e) {
+      console.log("oploverz: file Pixeldrain gagal dibaca (" + file.url + "): " + e);
+      return null;
+    }
   }
 
   /**
@@ -456,6 +531,76 @@ function oploPoster(poster) {
 function oploSlug(url) {
   const match = /\/(?:series|movie)\/([^/?#]+)/.exec(safeString(url));
   return match ? match[1] : "";
+}
+
+/**
+ * Filedon and Pixeldrain links from the episode's `downloadUrl`:
+ * `[{format, resolutions: [{quality, download_links: [{host, url}]}]}]`.
+ * Other download hosts are skipped, and so is a file already in `streamUrl`.
+ */
+function oploDownloadFiles(episode, streams) {
+  const seen = {};
+  (streams || []).forEach(function (s) {
+    const url = s && s.url;
+    if (oploFiledonKey(url)) seen["f:" + oploFiledonKey(url)] = true;
+    if (oploPixeldrainId(url)) seen["p:" + oploPixeldrainId(url)] = true;
+  });
+  const out = [];
+  ((episode && episode.downloadUrl) || []).forEach(function (format) {
+    ((format && format.resolutions) || []).forEach(function (res) {
+      ((res && res.download_links) || []).forEach(function (link) {
+        const url = safeString(link && link.url);
+        const filedon = oploFiledonKey(url);
+        const pixeldrain = oploPixeldrainId(url);
+        const key = filedon ? "f:" + filedon : pixeldrain ? "p:" + pixeldrain : "";
+        if (!key || seen[key]) return;
+        seen[key] = true;
+        out.push({ url: url, quality: safeString(res && res.quality), host: filedon ? "Filedon" : "Pixeldrain" });
+      });
+    });
+  });
+  return out;
+}
+
+/** "https://pixeldrain.com/u/AbC" (or /api/file/AbC) -> "AbC"; "" otherwise. */
+function oploPixeldrainId(url) {
+  const m = /pixeldrain\.[a-z]+\/(?:u|api\/file)\/([A-Za-z0-9]+)/i.exec(safeString(url));
+  return m ? m[1] : "";
+}
+
+/** "720p" -> "720p", "4k"/"2160p" -> "2160p", "HD"/"M-HADE" -> "". */
+function oploResolution(label) {
+  const text = safeString(label);
+  if (/\b4k\b/i.test(text)) return "2160p";
+  return resolutionOf(text);
+}
+
+/** "https://filedon.co/view/AbC" -> "AbC"; "" for anything that is not a Filedon file. */
+function oploFiledonKey(url) {
+  const m = /filedon\.[a-z]+\/(?:view|embed|download)\/([^/?#]+)/i.exec(safeString(url));
+  return m ? m[1] : "";
+}
+
+/**
+ * A download file without a known resolution sorts last in sortVideos, behind
+ * even Blogger's 360p. Every such file measured (30 Nov 2026: AOT, Naruto,
+ * One Piece episode 1) was 480p-720p, so it is placed just before the first
+ * video below 480p instead, or kept where it is when there is none.
+ */
+function oploPlaceUnknownFiles(videos) {
+  const unknown = [];
+  const rest = [];
+  videos.forEach(function (v) {
+    if ((v.server === "Filedon" || v.server === "Pixeldrain") && !qualityHeight(v.quality)) unknown.push(v);
+    else rest.push(v);
+  });
+  if (!unknown.length) return videos;
+  let at = rest.length;
+  for (let i = 0; i < rest.length; i++) {
+    const h = qualityHeight(rest[i].quality);
+    if (h && h < 480) { at = i; break; }
+  }
+  return rest.slice(0, at).concat(unknown, rest.slice(at));
 }
 
 /** Milliseconds as a string, the form the app stores; "" for the API's 1970 placeholder. */

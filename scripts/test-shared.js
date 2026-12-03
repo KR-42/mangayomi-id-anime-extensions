@@ -75,7 +75,7 @@ function loadShared() {
        b64Decode, b64DecodeUtf8, utf8Decode, resolveUrl, hostOf, pathOf, toRelative,
        cleanText, decodeEntities, cleanTitle, cleanEpisodeName, qualityHeight,
        sortVideos, qualityLabel, lastPageNumber, hasNextPage, iframeSrc,
-       resolutionOf, googleItagResolution, bloggerSources, youtubeEmbed, unwrapBloggerWrapper,
+       resolutionOf, googleItagResolution, mp4UploadFileUrl, mp4UploadEmbedUrl, bloggerSources, youtubeEmbed, unwrapBloggerWrapper,
        unpackScripts, mergeHeaders, unsupportedReason, isSupportedHost,
        extractDesustream, extractIframeWrapper, extractAbyss, extractGdplayer,
        extractStreampoi, extractDoodJs, streampoiQuality,
@@ -257,6 +257,22 @@ function testExtractors(api) {
     api.googleItagResolution("https://rr1---sn-x.googlevideo.com/videoplayback?itag=180&id=a"),
     "",
     "googleItagResolution ignores unknown itags",
+  );
+  eq(
+    api.mp4UploadFileUrl('<video src="https://a3.mp4upload.com:183/d/abc/video.mp4" poster="x.jpg" preload="metadata">'),
+    "https://a3.mp4upload.com:183/d/abc/video.mp4",
+    "mp4UploadFileUrl reads the Dec 2026 <video src> page",
+  );
+  eq(
+    api.mp4UploadFileUrl('player.src({\n  src: "https://a1.mp4upload.com:183/d/xyz/video.mp4"\n});'),
+    "https://a1.mp4upload.com:183/d/xyz/video.mp4",
+    "mp4UploadFileUrl still reads the old player.src page",
+  );
+  eq(api.mp4UploadFileUrl("File was deleted"), "", "mp4UploadFileUrl: deleted file");
+  eq(
+    api.mp4UploadEmbedUrl("https://www.mp4upload.com/HDut8275ggqx"),
+    "https://www.mp4upload.com/embed-hdut8275ggqx.html",
+    "mp4UploadEmbedUrl turns a download link into its embed page",
   );
   eq(
     api.googleItagResolution("https://example.com/video.mp4?itag=22"),

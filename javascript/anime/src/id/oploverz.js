@@ -26,10 +26,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.2.10",
+  "version": "0.2.11",
   "pkgPath": "anime/src/id/oploverz.js",
   "hasCloudflare": true,
-  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum."
+  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -757,7 +757,12 @@ var NATIVE_EXTRACTORS = [
     name: "mp4upload",
     display: "Mp4Upload",
     match: /mp4upload\./i,
-    fn: function (provider, url) {
+    // Our own reader first: the app's extractor only knows the old
+    // `player.src({...})` page and comes back empty since Mp4Upload moved to
+    // a plain <video src> player (Dec 2026). It stays as the fallback.
+    fn: async function (provider, url) {
+      var own = await extractMp4Upload(provider, url);
+      if (own.length) return own;
       return mp4UploadExtractor(
         url,
         provider.headersFor("https://mp4upload.com/"),
@@ -981,6 +986,37 @@ function googleItagResolution(url) {
   if (!/googlevideo\.com\/videoplayback/i.test(text)) return "";
   var m = /[?&]itag=(\d+)(?:&|$)/.exec(text);
   return (m && GOOGLE_ITAG_HEIGHT[m[1]]) || "";
+}
+
+/**
+ * The video file named by an mp4upload embed page, or "" (deleted file).
+ * Since Dec 2026 the page is a plain `<video src="https://aN.mp4upload.com:183/
+ * .../video.mp4">`; before that it was `player.src({ src: "..." })`. Both are
+ * read so an old cached page or a rollback still works.
+ */
+function mp4UploadFileUrl(html) {
+  var text = safeString(html);
+  var m = /<video\b[^>]*\ssrc="(https?:\/\/[^"]+\.mp4[^"]*)"/i.exec(text) ||
+    /\bsrc\s*:\s*"(https?:\/\/[^"]+\.mp4[^"]*)"/.exec(text);
+  return m ? m[1] : "";
+}
+
+/** Any mp4upload link ("/abc123", "/embed-abc123.html") -> its embed page. */
+function mp4UploadEmbedUrl(url) {
+  var m = /mp4upload\.com\/(?:embed-)?([a-z0-9]{8,})/i.exec(safeString(url));
+  return m ? "https://www.mp4upload.com/embed-" + m[1].toLowerCase() + ".html" : safeString(url);
+}
+
+async function extractMp4Upload(provider, url) {
+  try {
+    var html = await provider.fetch(mp4UploadEmbedUrl(url), provider.headersFor("https://www.mp4upload.com/"));
+    var file = mp4UploadFileUrl(html);
+    if (!file) return [];
+    return [{ url: file, quality: "", headers: { Referer: "https://www.mp4upload.com/" } }];
+  } catch (e) {
+    console.log("mp4upload: halaman embed gagal dibuka: " + e);
+    return [];
+  }
 }
 
 /** "Mp4Upload - 360p " -> "360p"; "" when the label carries no resolution. */
@@ -2338,8 +2374,7 @@ function gdMp4UploadUrl(provider, id, referer) {
   return provider
     .fetch(page, provider.headersFor("https://www.mp4upload.com/"))
     .then(function (html) {
-      var m = /src\s*:\s*"([^"]+\.mp4[^"]*)"/.exec(html);
-      return m ? m[1] : "";
+      return mp4UploadFileUrl(html);
     })
     .catch(function (e) {
       console.log("gdplayer: mp4upload embed failed: " + e);

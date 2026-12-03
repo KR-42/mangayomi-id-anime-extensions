@@ -21,10 +21,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.11",
+  "version": "0.1.12",
   "pkgPath": "anime/src/id/samehadaku.js",
   "hasCloudflare": true,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal). v0.1.10: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.11: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal). v0.1.10: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.11: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.12: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class

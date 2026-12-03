@@ -23,10 +23,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.11",
+  "version": "0.1.12",
   "pkgPath": "anime/src/id/samehadaku.js",
   "hasCloudflare": true,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal). v0.1.10: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.11: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal). v0.1.10: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.11: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.12: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -754,7 +754,12 @@ var NATIVE_EXTRACTORS = [
     name: "mp4upload",
     display: "Mp4Upload",
     match: /mp4upload\./i,
-    fn: function (provider, url) {
+    // Our own reader first: the app's extractor only knows the old
+    // `player.src({...})` page and comes back empty since Mp4Upload moved to
+    // a plain <video src> player (Dec 2026). It stays as the fallback.
+    fn: async function (provider, url) {
+      var own = await extractMp4Upload(provider, url);
+      if (own.length) return own;
       return mp4UploadExtractor(
         url,
         provider.headersFor("https://mp4upload.com/"),
@@ -978,6 +983,37 @@ function googleItagResolution(url) {
   if (!/googlevideo\.com\/videoplayback/i.test(text)) return "";
   var m = /[?&]itag=(\d+)(?:&|$)/.exec(text);
   return (m && GOOGLE_ITAG_HEIGHT[m[1]]) || "";
+}
+
+/**
+ * The video file named by an mp4upload embed page, or "" (deleted file).
+ * Since Dec 2026 the page is a plain `<video src="https://aN.mp4upload.com:183/
+ * .../video.mp4">`; before that it was `player.src({ src: "..." })`. Both are
+ * read so an old cached page or a rollback still works.
+ */
+function mp4UploadFileUrl(html) {
+  var text = safeString(html);
+  var m = /<video\b[^>]*\ssrc="(https?:\/\/[^"]+\.mp4[^"]*)"/i.exec(text) ||
+    /\bsrc\s*:\s*"(https?:\/\/[^"]+\.mp4[^"]*)"/.exec(text);
+  return m ? m[1] : "";
+}
+
+/** Any mp4upload link ("/abc123", "/embed-abc123.html") -> its embed page. */
+function mp4UploadEmbedUrl(url) {
+  var m = /mp4upload\.com\/(?:embed-)?([a-z0-9]{8,})/i.exec(safeString(url));
+  return m ? "https://www.mp4upload.com/embed-" + m[1].toLowerCase() + ".html" : safeString(url);
+}
+
+async function extractMp4Upload(provider, url) {
+  try {
+    var html = await provider.fetch(mp4UploadEmbedUrl(url), provider.headersFor("https://www.mp4upload.com/"));
+    var file = mp4UploadFileUrl(html);
+    if (!file) return [];
+    return [{ url: file, quality: "", headers: { Referer: "https://www.mp4upload.com/" } }];
+  } catch (e) {
+    console.log("mp4upload: halaman embed gagal dibuka: " + e);
+    return [];
+  }
 }
 
 /** "Mp4Upload - 360p " -> "360p"; "" when the label carries no resolution. */
@@ -2335,8 +2371,7 @@ function gdMp4UploadUrl(provider, id, referer) {
   return provider
     .fetch(page, provider.headersFor("https://www.mp4upload.com/"))
     .then(function (html) {
-      var m = /src\s*:\s*"([^"]+\.mp4[^"]*)"/.exec(html);
-      return m ? m[1] : "";
+      return mp4UploadFileUrl(html);
     })
     .catch(function (e) {
       console.log("gdplayer: mp4upload embed failed: " + e);

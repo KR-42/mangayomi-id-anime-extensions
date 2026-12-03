@@ -20,10 +20,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "Video dari mirror (mp4upload, pixeldrain, vidhide). Bila semua episode kosong, kunci player situs mungkin berubah: perbarui ekstensi. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Video dari mirror (mp4upload, pixeldrain, vidhide). Bila semua episode kosong, kunci player situs mungkin berubah: perbarui ekstensi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.4: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -751,7 +751,12 @@ var NATIVE_EXTRACTORS = [
     name: "mp4upload",
     display: "Mp4Upload",
     match: /mp4upload\./i,
-    fn: function (provider, url) {
+    // Our own reader first: the app's extractor only knows the old
+    // `player.src({...})` page and comes back empty since Mp4Upload moved to
+    // a plain <video src> player (Dec 2026). It stays as the fallback.
+    fn: async function (provider, url) {
+      var own = await extractMp4Upload(provider, url);
+      if (own.length) return own;
       return mp4UploadExtractor(
         url,
         provider.headersFor("https://mp4upload.com/"),
@@ -975,6 +980,37 @@ function googleItagResolution(url) {
   if (!/googlevideo\.com\/videoplayback/i.test(text)) return "";
   var m = /[?&]itag=(\d+)(?:&|$)/.exec(text);
   return (m && GOOGLE_ITAG_HEIGHT[m[1]]) || "";
+}
+
+/**
+ * The video file named by an mp4upload embed page, or "" (deleted file).
+ * Since Dec 2026 the page is a plain `<video src="https://aN.mp4upload.com:183/
+ * .../video.mp4">`; before that it was `player.src({ src: "..." })`. Both are
+ * read so an old cached page or a rollback still works.
+ */
+function mp4UploadFileUrl(html) {
+  var text = safeString(html);
+  var m = /<video\b[^>]*\ssrc="(https?:\/\/[^"]+\.mp4[^"]*)"/i.exec(text) ||
+    /\bsrc\s*:\s*"(https?:\/\/[^"]+\.mp4[^"]*)"/.exec(text);
+  return m ? m[1] : "";
+}
+
+/** Any mp4upload link ("/abc123", "/embed-abc123.html") -> its embed page. */
+function mp4UploadEmbedUrl(url) {
+  var m = /mp4upload\.com\/(?:embed-)?([a-z0-9]{8,})/i.exec(safeString(url));
+  return m ? "https://www.mp4upload.com/embed-" + m[1].toLowerCase() + ".html" : safeString(url);
+}
+
+async function extractMp4Upload(provider, url) {
+  try {
+    var html = await provider.fetch(mp4UploadEmbedUrl(url), provider.headersFor("https://www.mp4upload.com/"));
+    var file = mp4UploadFileUrl(html);
+    if (!file) return [];
+    return [{ url: file, quality: "", headers: { Referer: "https://www.mp4upload.com/" } }];
+  } catch (e) {
+    console.log("mp4upload: halaman embed gagal dibuka: " + e);
+    return [];
+  }
 }
 
 /** "Mp4Upload - 360p " -> "360p"; "" when the label carries no resolution. */
@@ -2332,8 +2368,7 @@ function gdMp4UploadUrl(provider, id, referer) {
   return provider
     .fetch(page, provider.headersFor("https://www.mp4upload.com/"))
     .then(function (html) {
-      var m = /src\s*:\s*"([^"]+\.mp4[^"]*)"/.exec(html);
-      return m ? m[1] : "";
+      return mp4UploadFileUrl(html);
     })
     .catch(function (e) {
       console.log("gdplayer: mp4upload embed failed: " + e);
@@ -2735,16 +2770,16 @@ class DefaultExtension extends IdBaseProvider {
     return found.videos.map(label);
   }
 
-  /** The embed page names its file as `src: "https://aN.mp4upload.com:183/.../video.mp4"`. */
+  /** The embed page's `.mp4` file (see mp4UploadFileUrl for both page formats). */
   async mp4upload(embedUrl) {
     try {
       const html = await this.fetch(embedUrl, this.headersFor(this.getBaseUrl() + "/"));
-      const match = /src:\s*"(https?:\/\/[^"]+\.mp4[^"]*)"/.exec(html);
-      if (!match) {
+      const file = mp4UploadFileUrl(html);
+      if (!file) {
         console.log("kuronime: mp4upload tanpa file: " + embedUrl);
         return null;
       }
-      return { url: match[1], originalUrl: embedUrl, quality: "", headers: this.headersFor("https://www.mp4upload.com/") };
+      return { url: file, originalUrl: embedUrl, quality: "", headers: this.headersFor("https://www.mp4upload.com/") };
     } catch (e) {
       console.log("kuronime: mp4upload gagal: " + e);
       return null;

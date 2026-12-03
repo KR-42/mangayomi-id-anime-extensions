@@ -302,8 +302,7 @@ function gdMp4UploadUrl(provider, id, referer) {
   return provider
     .fetch(page, provider.headersFor("https://www.mp4upload.com/"))
     .then(function (html) {
-      var m = /src\s*:\s*"([^"]+\.mp4[^"]*)"/.exec(html);
-      return m ? m[1] : "";
+      return mp4UploadFileUrl(html);
     })
     .catch(function (e) {
       console.log("gdplayer: mp4upload embed failed: " + e);

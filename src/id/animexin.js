@@ -29,10 +29,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "pkgPath": "anime/src/id/animexin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; sub Indonesia ditampilkan paling atas. Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar."
+  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; sub Indonesia ditampilkan paling atas. Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class

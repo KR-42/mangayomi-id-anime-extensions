@@ -29,10 +29,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": true,
-  "version": "0.2.10",
+  "version": "0.2.11",
   "pkgPath": "anime/src/id/nekopoi.js",
   "hasCloudflare": true,
-  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). Domain bisa berpindah; atur di Pengaturan sumber. v0.2.10: tantangan Cloudflare di playmogo ternyata dipicu bentuk permintaan (klien HTTP + User-Agent yang diaku), bukan IP Indonesia — dari IP yang sama, permintaan yang mengaku Chrome desktop dari klien non-browser ditantang, sementara bentuk lain lolos. Permintaan ke playmogo kini memakai User-Agent aplikasi (cocok dengan cookie Cloudflare hasil WebView); bila tetap ditantang, diulang lewat klien HTTP kedua aplikasi lalu dengan User-Agent Android WebView, baru jatuh ke WebView; video cukup membawa Referer; WebView memblokir semua tautan intent:/market: dan iklan toko, serta mengunci halaman begitu player terdeteksi. Riwayat: Video/episode memang lambat dibuka: tunggu 1-2 menit dulu sebelum menganggapnya gagal. v0.2.5: pemutar tidak lagi menggantung lama — host mirror yang sudah mati dilewati dalam sekejap (tes HEAD dulu), jatah coba di WebView dipotong jadi 20 detik dan berhenti di stream pertama, stream DoodStream dibekali User-Agent + Referer aslinya supaya CDN mengirim video (bukan pengalihan kosong), dan posting [NEW Release] sekarang bisa dibuka kembali ke folder serinya. Server 1/2 (playmogo/plamogo) sering mati di sisi situs — pakai Server 3 (streampoi) bila ada. v0.2.6: iframe yang masih menunjuk domain mirror mati plamogo.com kini otomatis dialihkan ke playmogo.com yang hidup (id embed-nya sama), jadi Server 1/2 kembali bisa diputar tanpa menunggu Server 3. v0.2.7: jalur WebView dikebalkan terhadap iklan popunder DoodStream (intent://rm358.com) yang tadinya membajak handshake, dan pesan error mengarahkan ke solusi nyata. CATATAN PENTING: kalau player tetap gagal, penyebabnya Cloudflare menantang playmogo.com dari IP Indonesia (403 cf-mitigated) — ini TIDAK bisa ditembus kode ekstensi; aktifkan VPN atau isi FlareSolverr/Byparr di Pengaturan > Umum. v0.2.8: jalur WebView kini membiarkan Managed Challenge Cloudflare terpecah sendiri lalu membaca handshake langsung dari DOM (tahan terhadap reload pasca-challenge), dan diberi waktu lebih (35 detik). Pakai DNS AdGuard (dns.adguard-dns.com) untuk memblokir iklan popunder rm358.com sekaligus membuka blokir situs — ini membuat challenge auto-solve tanpa VPN. v0.2.9: episode bisa diunduh (tombol unduh Mangayomi). Server 3 (Streampoi) kini lolos syarat unduhan aplikasi dan mengikuti Kualitas yang diutamakan. Server 1/2 (DoodStream) memberi file .mp4 dan didahulukan aplikasi bila tersedia."
+  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). Domain bisa berpindah; atur di Pengaturan sumber. v0.2.10: tantangan Cloudflare di playmogo ternyata dipicu bentuk permintaan (klien HTTP + User-Agent yang diaku), bukan IP Indonesia — dari IP yang sama, permintaan yang mengaku Chrome desktop dari klien non-browser ditantang, sementara bentuk lain lolos. Permintaan ke playmogo kini memakai User-Agent aplikasi (cocok dengan cookie Cloudflare hasil WebView); bila tetap ditantang, diulang lewat klien HTTP kedua aplikasi lalu dengan User-Agent Android WebView, baru jatuh ke WebView; video cukup membawa Referer; WebView memblokir semua tautan intent:/market: dan iklan toko, serta mengunci halaman begitu player terdeteksi. Riwayat: Video/episode memang lambat dibuka: tunggu 1-2 menit dulu sebelum menganggapnya gagal. v0.2.5: pemutar tidak lagi menggantung lama — host mirror yang sudah mati dilewati dalam sekejap (tes HEAD dulu), jatah coba di WebView dipotong jadi 20 detik dan berhenti di stream pertama, stream DoodStream dibekali User-Agent + Referer aslinya supaya CDN mengirim video (bukan pengalihan kosong), dan posting [NEW Release] sekarang bisa dibuka kembali ke folder serinya. Server 1/2 (playmogo/plamogo) sering mati di sisi situs — pakai Server 3 (streampoi) bila ada. v0.2.6: iframe yang masih menunjuk domain mirror mati plamogo.com kini otomatis dialihkan ke playmogo.com yang hidup (id embed-nya sama), jadi Server 1/2 kembali bisa diputar tanpa menunggu Server 3. v0.2.7: jalur WebView dikebalkan terhadap iklan popunder DoodStream (intent://rm358.com) yang tadinya membajak handshake, dan pesan error mengarahkan ke solusi nyata. CATATAN PENTING: kalau player tetap gagal, penyebabnya Cloudflare menantang playmogo.com dari IP Indonesia (403 cf-mitigated) — ini TIDAK bisa ditembus kode ekstensi; aktifkan VPN atau isi FlareSolverr/Byparr di Pengaturan > Umum. v0.2.8: jalur WebView kini membiarkan Managed Challenge Cloudflare terpecah sendiri lalu membaca handshake langsung dari DOM (tahan terhadap reload pasca-challenge), dan diberi waktu lebih (35 detik). Pakai DNS AdGuard (dns.adguard-dns.com) untuk memblokir iklan popunder rm358.com sekaligus membuka blokir situs — ini membuat challenge auto-solve tanpa VPN. v0.2.9: episode bisa diunduh (tombol unduh Mangayomi). Server 3 (Streampoi) kini lolos syarat unduhan aplikasi dan mengikuti Kualitas yang diutamakan. Server 1/2 (DoodStream) memberi file .mp4 dan didahulukan aplikasi bila tersedia. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -760,7 +760,12 @@ var NATIVE_EXTRACTORS = [
     name: "mp4upload",
     display: "Mp4Upload",
     match: /mp4upload\./i,
-    fn: function (provider, url) {
+    // Our own reader first: the app's extractor only knows the old
+    // `player.src({...})` page and comes back empty since Mp4Upload moved to
+    // a plain <video src> player (Dec 2026). It stays as the fallback.
+    fn: async function (provider, url) {
+      var own = await extractMp4Upload(provider, url);
+      if (own.length) return own;
       return mp4UploadExtractor(
         url,
         provider.headersFor("https://mp4upload.com/"),
@@ -984,6 +989,37 @@ function googleItagResolution(url) {
   if (!/googlevideo\.com\/videoplayback/i.test(text)) return "";
   var m = /[?&]itag=(\d+)(?:&|$)/.exec(text);
   return (m && GOOGLE_ITAG_HEIGHT[m[1]]) || "";
+}
+
+/**
+ * The video file named by an mp4upload embed page, or "" (deleted file).
+ * Since Dec 2026 the page is a plain `<video src="https://aN.mp4upload.com:183/
+ * .../video.mp4">`; before that it was `player.src({ src: "..." })`. Both are
+ * read so an old cached page or a rollback still works.
+ */
+function mp4UploadFileUrl(html) {
+  var text = safeString(html);
+  var m = /<video\b[^>]*\ssrc="(https?:\/\/[^"]+\.mp4[^"]*)"/i.exec(text) ||
+    /\bsrc\s*:\s*"(https?:\/\/[^"]+\.mp4[^"]*)"/.exec(text);
+  return m ? m[1] : "";
+}
+
+/** Any mp4upload link ("/abc123", "/embed-abc123.html") -> its embed page. */
+function mp4UploadEmbedUrl(url) {
+  var m = /mp4upload\.com\/(?:embed-)?([a-z0-9]{8,})/i.exec(safeString(url));
+  return m ? "https://www.mp4upload.com/embed-" + m[1].toLowerCase() + ".html" : safeString(url);
+}
+
+async function extractMp4Upload(provider, url) {
+  try {
+    var html = await provider.fetch(mp4UploadEmbedUrl(url), provider.headersFor("https://www.mp4upload.com/"));
+    var file = mp4UploadFileUrl(html);
+    if (!file) return [];
+    return [{ url: file, quality: "", headers: { Referer: "https://www.mp4upload.com/" } }];
+  } catch (e) {
+    console.log("mp4upload: halaman embed gagal dibuka: " + e);
+    return [];
+  }
 }
 
 /** "Mp4Upload - 360p " -> "360p"; "" when the label carries no resolution. */
@@ -2341,8 +2377,7 @@ function gdMp4UploadUrl(provider, id, referer) {
   return provider
     .fetch(page, provider.headersFor("https://www.mp4upload.com/"))
     .then(function (html) {
-      var m = /src\s*:\s*"([^"]+\.mp4[^"]*)"/.exec(html);
-      return m ? m[1] : "";
+      return mp4UploadFileUrl(html);
     })
     .catch(function (e) {
       console.log("gdplayer: mp4upload embed failed: " + e);

@@ -18,10 +18,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "Video dari mirror (mp4upload, pixeldrain, vidhide). Bila semua episode kosong, kunci player situs mungkin berubah: perbarui ekstensi. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Video dari mirror (mp4upload, pixeldrain, vidhide). Bila semua episode kosong, kunci player situs mungkin berubah: perbarui ekstensi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.4: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -311,16 +311,16 @@ class DefaultExtension extends IdBaseProvider {
     return found.videos.map(label);
   }
 
-  /** The embed page names its file as `src: "https://aN.mp4upload.com:183/.../video.mp4"`. */
+  /** The embed page's `.mp4` file (see mp4UploadFileUrl for both page formats). */
   async mp4upload(embedUrl) {
     try {
       const html = await this.fetch(embedUrl, this.headersFor(this.getBaseUrl() + "/"));
-      const match = /src:\s*"(https?:\/\/[^"]+\.mp4[^"]*)"/.exec(html);
-      if (!match) {
+      const file = mp4UploadFileUrl(html);
+      if (!file) {
         console.log("kuronime: mp4upload tanpa file: " + embedUrl);
         return null;
       }
-      return { url: match[1], originalUrl: embedUrl, quality: "", headers: this.headersFor("https://www.mp4upload.com/") };
+      return { url: file, originalUrl: embedUrl, quality: "", headers: this.headersFor("https://www.mp4upload.com/") };
     } catch (e) {
       console.log("kuronime: mp4upload gagal: " + e);
       return null;

@@ -69,18 +69,18 @@
 
 | 🎬 Sumber | 🏷️ Versi | ⬇️ Download | 📺 Kualitas | 🕒 Terakhir Update |
 |:---|:---:|:---:|:---:|:---:|
-| **Otaku Desu** | `0.3.6` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
-| **Samehadaku** | `0.1.11` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
-| **AnimeIndo** | `0.1.4` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
-| **Nonton Anime ID** | `0.1.2` | ✅ Bisa | 🟢 1080p | 12 Nov 2026 |
-| **Anibatch** | `0.1.5` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
-| **Kuronime** | `0.1.3` | ✅ Bisa | 🟢 1080p | 12 Nov 2026 |
-| **Oploverz** | `0.2.10` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
-| **Anoboy** | `0.1.4` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
-| **Animangahub** | `0.1.5` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
-| **Astronime** | `0.1.1` | ✅ Bisa | 🟢 1080p | 26 Nov 2026 |
-| **Anichin (Donghua)** 🐉 | `0.1.1` | ✅ Bisa | 🟢 1080p | 26 Nov 2026 |
-| **AnimeXin (Donghua)** 🐉 | `0.1.1` | ✅ Bisa | 🟢 1080p | 30 Nov 2026 |
+| **Otaku Desu** | `0.3.7` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Samehadaku** | `0.1.12` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **AnimeIndo** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Nonton Anime ID** | `0.1.3` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Anibatch** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Kuronime** | `0.1.4` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Oploverz** | `0.2.11` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Anoboy** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Astronime** | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Anichin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **AnimeXin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 
 <sub>🟢 = tersedia hingga 1080p · 🟡 = maksimal 720p · 🐉 = khusus donghua (animasi China).</sub>
 

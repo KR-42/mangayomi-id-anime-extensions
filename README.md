@@ -80,7 +80,7 @@
 | **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Astronime** | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **AnimeXin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **AnimeXin (Donghua)** 🐉 | `0.1.3` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
 
 <sub>🟢 = tersedia hingga 1080p · 🟡 = maksimal 720p · 🐉 = khusus donghua (animasi China).</sub>
 
@@ -180,7 +180,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **Animangahub** | Filedon dll. | — | |
 | **Astronime** | Hydrax (.mp4) | 🟢 Cepat | Diuji di HP: download 1080p lebih cepat dari Oploverz. |
 | **Anichin (Donghua)** | OK.ru (.mp4), Abyss | ±0,8 MB/s | Sampai 1080p (±10 menit per episode). Sub Indonesia. |
-| **AnimeXin (Donghua)** | OK.ru (.mp4) | ±0,8 MB/s | Sampai 1080p. Sub Indonesia didahulukan; sub English juga tersedia. |
+| **AnimeXin (Donghua)** | OK.ru (.mp4) | ±0,8 MB/s | Sampai 1080p. Bawaan hanya Sub Indo; ganti lewat Pengaturan sumber → Bahasa subtitle (Sub English / semua bahasa). |
 
 **Kenapa ada yang lambat?** Mangayomi mengunduh satu episode per sumber dengan satu koneksi.
 Server Abyss (Oploverz) dan Blogger (Google) membatasi kecepatan per koneksi, jadi ini tidak bisa

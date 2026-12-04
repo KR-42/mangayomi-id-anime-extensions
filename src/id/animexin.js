@@ -29,10 +29,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "pkgPath": "anime/src/id/animexin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; sub Indonesia ditampilkan paling atas. Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; secara bawaan hanya server Sub Indo yang ditampilkan (bisa diubah di Pengaturan sumber → Bahasa subtitle). Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Pengaturan baru 'Bahasa subtitle': tampilkan Sub Indo saja (bawaan; episode tanpa Sub Indo tetap bisa diputar dengan bahasa lain), hanya Sub Indo, Sub English, atau semua bahasa. Memuat video juga lebih cepat karena server bahasa lain tidak ikut dibuka."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -230,8 +230,36 @@ class DefaultExtension extends IdBaseProvider {
     if (!doc) return [];
 
     const embeds = axEmbeds(doc, this);
+    const mode = this.subtitleMode();
+    const split = axSplitLanguage(embeds, mode);
     const results = [];
     const tried = [];
+    await this.resolveEmbeds(split.wanted, pageUrl, results, tried);
+    // The chosen language is missing or none of its servers played: fall
+    // back to the other languages so the episode still plays, unless the user
+    // asked for that language only.
+    if (!results.length && split.rest.length && !/^only_/.test(mode)) {
+      console.log("animexin: " + (split.wanted.length ? "server " + AX_MODE_LANG[mode] + " gagal" : "tidak ada " + AX_MODE_LANG[mode]) +
+        ", memakai bahasa lain");
+      await this.resolveEmbeds(split.rest, pageUrl, results, tried);
+    }
+    if (!results.length) {
+      if (/^only_/.test(mode) && !split.wanted.length) {
+        throw new Error("AnimeXin: episode ini tidak punya " + AX_MODE_LANG[mode] +
+          ". Ganti 'Bahasa subtitle' di Pengaturan sumber untuk memutar bahasa lain.");
+      }
+      throw new Error("AnimeXin: tidak ada server yang bisa diputar" +
+        (tried.length ? " (" + tried.join(", ") + ")" : "") + ".");
+    }
+    const self = this;
+    await this.mapLimit(results, 3, function (video) {
+      return self.followAbyssRedirect(video);
+    });
+    return sortVideos(results, this.preferredQualities(), this.preferredServers());
+  }
+
+  /** Resolve embeds into `results`, recording each server tried. */
+  async resolveEmbeds(embeds, pageUrl, results, tried) {
     // DoodStream goes last and only runs when nothing else played: from
     // Indonesia its host usually answers with a Cloudflare challenge.
     const ordered = embeds.filter(function (e) { return e.host !== "DoodStream"; })
@@ -255,15 +283,13 @@ class DefaultExtension extends IdBaseProvider {
       }
       if (!videos.length) console.log("animexin: " + embed.server + " tidak menghasilkan stream");
     }
-    if (!results.length) {
-      throw new Error("AnimeXin: tidak ada server yang bisa diputar" +
-        (tried.length ? " (" + tried.join(", ") + ")" : "") + ".");
-    }
-    const self = this;
-    await this.mapLimit(results, 3, function (video) {
-      return self.followAbyssRedirect(video);
-    });
-    return sortVideos(results, this.preferredQualities(), this.preferredServers());
+  }
+
+  /** The "Bahasa subtitle" preference; "indo" when unset or unknown. */
+  subtitleMode() {
+    let value = "";
+    try { value = safeString(this.prefs.get("subtitle_bahasa")); } catch (_) { value = ""; }
+    return AX_MODE_LANG[value] ? value : "indo";
   }
 
   /**
@@ -348,7 +374,18 @@ class DefaultExtension extends IdBaseProvider {
   }
 
   getSourcePreferences() {
-    return this.basePreferences(AX_SERVERS);
+    const prefs = this.basePreferences(AX_SERVERS);
+    prefs.unshift({
+      key: "subtitle_bahasa",
+      listPreference: {
+        title: "Bahasa subtitle",
+        summary: "Tiap episode punya server Sub Indo dan Sub English terpisah. Pilih yang ditampilkan.",
+        valueIndex: 0,
+        entries: AX_MODES.map(function (m) { return m[1]; }),
+        entryValues: AX_MODES.map(function (m) { return m[0]; }),
+      },
+    });
+    return prefs;
   }
 }
 
@@ -392,6 +429,29 @@ function axEmbeds(doc, provider) {
 }
 
 const AX_LANG_LABEL = { Indo: "Sub Indo", English: "Sub English", Multi: "Multi Sub" };
+
+/** "Bahasa subtitle" choices: [value, label shown in the settings]. */
+const AX_MODES = [
+  ["indo", "Sub Indo (bila tidak ada, bahasa lain)"],
+  ["only_indo", "Hanya Sub Indo"],
+  ["english", "Sub English (bila tidak ada, bahasa lain)"],
+  ["all", "Semua bahasa"],
+];
+const AX_MODE_LANG = { indo: "Sub Indo", only_indo: "Sub Indo", english: "Sub English", all: "semua bahasa" };
+
+/**
+ * Split embeds into the language the preference asks for and the rest.
+ * Old episodes (e.g. Supreme God Emperor 1) carry only English or "All Sub"
+ * servers, so the rest is the fallback that keeps them playable.
+ */
+function axSplitLanguage(embeds, mode) {
+  const want = /indo$/.test(mode) ? "Indo" : mode === "english" ? "English" : "";
+  if (!want) return { wanted: embeds.slice(), rest: [] };
+  return {
+    wanted: embeds.filter(function (e) { return e.lang === want; }),
+    rest: embeds.filter(function (e) { return e.lang !== want; }),
+  };
+}
 
 /** "Hardsub Indonesia Ok.ru AX" -> Indo, "Hardsub English ..." -> English, "All Sub Player ..." -> Multi. */
 function axLanguage(label) {

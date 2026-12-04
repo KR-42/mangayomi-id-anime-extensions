@@ -23,6 +23,21 @@ const nativeHelpers = require("./native-helpers");
 
 // ---------------------------------------------------------------- Document
 
+/**
+ * The app parses selectors with Dart's csslib, which rejects an unquoted
+ * attribute value that is not a plain identifier (`a[href*=mp4upload.com]`),
+ * while the DOM used here accepts it. Fail loudly so the harness never passes
+ * a selector the app would answer with nothing.
+ */
+function strictCss(css) {
+  const bad = /\[\s*[\w-]+\s*[*^$~|]?=\s*(?!["'])[^\]\s]*[^\w\-\]\s][^\]]*\]/.exec(String(css));
+  if (bad) {
+    throw new Error("selector " + JSON.stringify(css) + ": quote the attribute value in " + bad[0] +
+      " (the app's CSS parser rejects it unquoted)");
+  }
+  return css;
+}
+
 class Element {
   constructor(node) {
     this.node = node;
@@ -98,12 +113,12 @@ class Element {
 
   select(css) {
     if (!this.node) return [];
-    return Array.from(this.node.querySelectorAll(css)).map((n) => new Element(n));
+    return Array.from(this.node.querySelectorAll(strictCss(css))).map((n) => new Element(n));
   }
 
   selectFirst(css) {
     if (!this.node) return new Element(null);
-    return new Element(this.node.querySelector(css));
+    return new Element(this.node.querySelector(strictCss(css)));
   }
 
   getElementsByTagName(name) {
@@ -156,13 +171,13 @@ class Document {
   }
 
   select(css) {
-    return Array.from(this.doc.querySelectorAll(css)).map((n) => new Element(n));
+    return Array.from(this.doc.querySelectorAll(strictCss(css))).map((n) => new Element(n));
   }
 
   selectFirst(css) {
     // The app's pseudom selectFirst resolves to null when nothing matches and
     // wraps it in an Element; every getter then answers "". The mock matches.
-    return new Element(this.doc.querySelector(css));
+    return new Element(this.doc.querySelector(strictCss(css)));
   }
 
   getElementsByTagName(name) {

@@ -93,6 +93,15 @@ function checkDetail(detail, label) {
 }
 
 // Sources whose fixture episode must stay downloadable in the app.
+/**
+ * Sources whose site hands its streams only to its own protected player, which
+ * this repo does not work around. Their getVideoList must fail with this
+ * explanation, never with an empty list or an unrelated error.
+ */
+const NO_STREAM = new Map([
+  ["Kuronime", /pemutar terenkripsi/],
+]);
+
 const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)"]);
 
 /**
@@ -230,6 +239,23 @@ async function testSource(source) {
     log(`detail: "${detail.name}" with ${detail.episodes.length} episode(s)`);
 
     const episode = detail.episodes[detail.episodes.length - 1];
+    if (NO_STREAM.has(name)) {
+      await step("getVideoList() explains the missing stream", async () => {
+        let message = "";
+        try {
+          const got = await extension.getVideoList(episode.url);
+          // Should the site start listing servers again, playing them is fine.
+          if (Array.isArray(got) && got.length) return got;
+        } catch (error) {
+          message = String((error && error.message) || error);
+        }
+        assert(NO_STREAM.get(name).test(message),
+          `${name} getVideoList: expected the "no stream" explanation, got "${message}"`);
+        log(`videos: none, as expected ("${message.slice(0, 70)}...")`);
+      });
+      results.push({ name, ok: true, steps });
+      return;
+    }
     const videos = await step("getVideoList()", async () =>
       checkVideos(
         await extension.getVideoList(episode.url),

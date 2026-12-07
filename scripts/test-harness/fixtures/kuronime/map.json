@@ -1,41 +1,23 @@
 {
   "source": "Kuronime",
-  "captured": "2026-11-11",
-  "note": "HTML as served to a desktop Chrome UA. Every series path is served by the capture of one series (Chitose-kun wa Ramune Bin no Naka Part 2) and every episode path by its episode 1, because only the first link of each listing is exercised. api.json is the player API's real (encrypted) answer for that episode. mp4upload.html is a hand-written minimal stand-in; the other mirror hosts answer 404.",
+  "captured": "2026-12-07",
+  "note": "Situs baru (Laravel + Inertia.js) sejak Des 2026. Tiap berkas adalah halaman asli yang dipangkas menjadi blok <script data-page=\"app\"> saja, dan hanya props yang dibaca ekstensi (props.site, teks antarmuka, komentar, dan skema SEO dibuang). home.html melayani Populer dan Terbaru. Semua halaman seri dilayani detail.html dan semua halaman episode dilayani episode.html (Fool Night, episode 1). props.episode.servers memang kosong di situs asli: daftar video hanya datang lewat pemutar terenkripsi, jadi getVideoList diharapkan gagal dengan pesan yang jelas (lihat NO_STREAM di run.js).",
   "responses": [
     {
-      "url": "https://kuronime.sbs/anime/?order=popular",
-      "file": "popular.html"
+      "url": "https://kuronime.sbs/",
+      "file": "home.html"
     },
     {
-      "url": "https://kuronime.sbs/anime/?order=update",
-      "file": "latest.html"
-    },
-    {
-      "url": "https://kuronime.sbs/?s=naruto",
+      "url": "https://kuronime.sbs/anime?q=naruto",
       "file": "search.html"
     },
     {
-      "match": "kuronime\\.sbs/anime/[^/?]+/$",
+      "match": "kuronime\\.sbs/anime/[^/?]+$",
       "file": "detail.html"
     },
     {
-      "match": "kuronime\\.sbs/nonton-[^/?]+/$",
+      "match": "kuronime\\.sbs/[a-z0-9-]+-episode-[^/?]+$",
       "file": "episode.html"
-    },
-    {
-      "method": "POST",
-      "url": "https://animeku.org/api/v9/sources",
-      "file": "api.json"
-    },
-    {
-      "match": "mp4upload\\.com/embed-",
-      "file": "mp4upload.html"
-    },
-    {
-      "match": "pixeldrain\\.com|vidhide|dsvplay|dood|krakenfiles",
-      "file": "empty.html",
-      "status": 404
     }
   ]
 }

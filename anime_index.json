@@ -166,14 +166,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/kuronime.js",
     "apiUrl": "",
-    "version": "0.1.4",
+    "version": "0.2.0",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Video dari mirror (mp4upload, pixeldrain, vidhide). Bila semua episode kosong, kunci player situs mungkin berubah: perbarui ekstensi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.4: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+    "notes": "v0.2.0: Kuronime merombak total situsnya (Des 2026). Daftar anime, pencarian, filter, detail, dan daftar episode sudah berfungsi lagi. VIDEO BELUM BISA DIPUTAR: situs baru hanya memberi daftar video lewat pemutar terenkripsinya, dan ekstensi ini tidak membongkar proteksi semacam itu. Untuk menonton, buka episodenya lewat WebView. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Nekopoi",
@@ -254,14 +254,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/otakudesu.js",
     "apiUrl": "",
-    "version": "0.3.7",
+    "version": "0.3.8",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+    "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.3.8: Daftar episode kini juga muncul di AnymeX (tanggal episode diurai sendiri, tidak lagi lewat fungsi yang hanya ada di Mangayomi)."
   },
   {
     "name": "Samehadaku",

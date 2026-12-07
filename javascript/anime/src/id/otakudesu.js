@@ -27,10 +27,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.3.7",
+  "version": "0.3.8",
   "pkgPath": "anime/src/id/otakudesu.js",
   "hasCloudflare": false,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.3.8: Daftar episode kini juga muncul di AnymeX (tanggal episode diurai sendiri, tidak lagi lewat fungsi yang hanya ada di Mangayomi)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -2543,11 +2543,12 @@ function otakuDownloadableHls(url) {
   return value + "&_=.m3u8";
 }
 
-const OTAKU_MONTHS = {
-  januari: "January", februari: "February", maret: "March", april: "April",
-  mei: "May", juni: "June", juli: "July", agustus: "August",
-  september: "September", oktober: "October", november: "November",
-  desember: "December",
+// Month names as the site prints them (Indonesian, sometimes English) -> 0-11.
+const OTAKU_MONTH_INDEX = {
+  januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5, juli: 6,
+  agustus: 7, september: 8, oktober: 9, november: 10, desember: 11,
+  january: 0, february: 1, march: 2, may: 4, june: 5, july: 6, august: 7,
+  october: 9, december: 11,
 };
 
 // Servers offered in the preference, ordered by how often they actually
@@ -2881,17 +2882,12 @@ class DefaultExtension extends IdBaseProvider {
 
     rows.reverse();
 
-    const dates = parseDates(
-      rows.map(function (row) { return otakuDate(row.date); }),
-      "d MMMM yyyy",
-      "en",
-    );
     const out = [];
     for (let i = 0; i < rows.length; i++) {
       out.push({
         name: rows[i].name || "Episode",
         url: rows[i].url,
-        dateUpload: dates[i] || "",
+        dateUpload: otakuDate(rows[i].date),
         scanlator: "",
       });
     }
@@ -3250,15 +3246,17 @@ function otakuStatus(value) {
 }
 
 /**
- * "9 November,2026" -> "9 November 2026". The site writes Indonesian month
- * names with no space after the comma; parseDates' fallback chain does not
- * recognise "Oktober", so months are translated before parsing.
+ * "9 November,2026" -> milliseconds since epoch as a string (what the app
+ * stores in dateUpload), "" when it does not parse. Done here instead of with
+ * the app's parseDates: AnymeX does not provide that helper, so the episode
+ * list failed there the way Samehadaku's did (reported 7 Dec 2026), and
+ * parseDates also drops empty inputs, which shifts every later date.
  */
 function otakuDate(value) {
-  const text = cleanText(value).replace(/,/g, " ");
-  if (!text) return "";
-  return text.replace(/[A-Za-z]+/g, function (word) {
-    const translated = OTAKU_MONTHS[word.toLowerCase()];
-    return translated || word;
-  });
+  const m = /(\d{1,2})\s+([A-Za-z]+)[\s,]+(\d{4})/.exec(safeString(value));
+  if (!m) return "";
+  const month = OTAKU_MONTH_INDEX[m[2].toLowerCase()];
+  if (month === undefined) return "";
+  const time = new Date(Number(m[3]), month, Number(m[1])).getTime();
+  return isNaN(time) ? "" : String(time);
 }

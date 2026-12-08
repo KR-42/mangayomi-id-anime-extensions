@@ -1,0 +1,255 @@
+// ---------------------------------------------------------------------------
+// Kuronime sealed-stream scenarios.
+//
+// Since the December 2026 rebuild the episode page lists no servers: the player
+// asks POST /api/v1/episodes/<slug>/stream and gets {v:1, k, n, c}, an
+// ECDH-P256/HKDF-SHA256/AES-GCM envelope whose key exists only for that one
+// request. These scenarios seal an answer the same way the server does (with
+// Node's WebCrypto) and assert the extension opens it, so the arithmetic in
+// src-shared/26-p256.js is checked against a real implementation rather than
+// against itself.
+//
+// Offline and deterministic: pages come from fixtures/kuronime/.
+// ---------------------------------------------------------------------------
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const { createRuntime } = require("./runtime");
+const { JS_ROOT } = require("../lib/sources");
+
+const FIXTURES = path.join(__dirname, "fixtures", "kuronime");
+const BUILT = path.join(JS_ROOT, "anime", "src", "id", "kuronime.js");
+const EPISODE = "/fool-night-episode-1-subtitle-indonesia";
+const SITE = "https://kuronime.sbs";
+
+const failures = [];
+let checks = 0;
+
+function ok(condition, message) {
+  checks++;
+  if (!condition) failures.push(message);
+}
+
+function fixture(name) {
+  return fs.readFileSync(path.join(FIXTURES, name), "utf8");
+}
+
+const b64u = (buf) => Buffer.from(buf).toString("base64url");
+const unb64u = (s) => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+const H = new TextEncoder();
+
+/** The master covers 240p..1080p; its variants point at the fixture host. */
+const MASTER = fixture("master.m3u8");
+
+/**
+ * Seal a payload exactly the way the site does: ECDH with our key, HKDF with
+ * our public key as salt, AES-GCM with "v1:<kind>" as AAD, tag appended.
+ */
+async function seal(payload, clientPublicB64, kind) {
+  const clientRaw = unb64u(clientPublicB64);
+  const server = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"],
+  );
+  const serverRaw = Buffer.from(await crypto.subtle.exportKey("raw", server.publicKey));
+  const clientKey = await crypto.subtle.importKey(
+    "raw", clientRaw, { name: "ECDH", namedCurve: "P-256" }, false, [],
+  );
+  const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: clientKey }, server.privateKey, 256);
+  const hkdf = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  const aes = await crypto.subtle.deriveKey(
+    {
+      name: "HKDF", hash: "SHA-256", salt: clientRaw,
+      info: H.encode("kuro-response-v1:" + kind),
+    },
+    hkdf, { name: "AES-GCM", length: 256 }, false, ["encrypt"],
+  );
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const sealedBits = new Uint8Array(await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: nonce, additionalData: H.encode("v1:" + kind) },
+    aes, H.encode(JSON.stringify(payload)),
+  ));
+  return {
+    v: 1,
+    k: b64u(serverRaw),
+    n: b64u(nonce),
+    c: b64u(Buffer.from(sealedBits)),
+  };
+}
+
+/**
+ * Transport that answers like the site: pages from fixtures, the CSRF endpoint
+ * with its cookies, and a freshly sealed stream answer built for the caller's
+ * own public key.
+ */
+function siteTransport(state, options) {
+  const opts = options || {};
+  return async function transport(method, url, headers, body) {
+    state.calls.push({ method, url, headers: Object.assign({}, headers), body });
+    if (url === SITE + EPISODE) {
+      return { status: 200, headers: {}, body: fixture("episode.html") };
+    }
+    if (url === SITE + "/api/v1/csrf-token") {
+      return {
+        status: 204,
+        headers: {
+          "set-cookie":
+            "__Host-kucinghitam-xsrf=fixture-xsrf; path=/; secure, " +
+            "__Host-kucinghitam-session=fixture-session; path=/; secure; httponly",
+        },
+        body: "",
+      };
+    }
+    if (method === "POST" && /\/api\/v1\/episodes\/[^/]+\/stream$/.test(url)) {
+      const sent = JSON.parse(String(body || "{}"));
+      state.clientKey = sent.k;
+      state.streamHeaders = Object.assign({}, headers);
+      if (opts.refuse) {
+        return { status: 400, headers: {}, body: '{"code":"key_required"}' };
+      }
+      const answer = opts.answer || {
+        url: "https://rr1---nl-23uuxa3vh-0tj1cmkx46v7ie8j.kuroplayer.xyz/v/4/4/HKqT63FBL67S5Aixq029FA/1796756400/12/c437e5b51e4bf45b7a36418d5da00dbd/f-e67ceda2b7db/read.m3u8",
+        mirrors: [],
+        downloads: [],
+      };
+      return { status: 200, headers: { "content-type": "application/json" }, body: JSON.stringify(await seal(answer, sent.k, "stream")) };
+    }
+    if (/kuroplayer\.xyz\/.+\/read\.m3u8$/.test(url)) {
+      return { status: 200, headers: { "content-type": "application/vnd.apple.mpegurl" }, body: MASTER };
+    }
+    throw new Error("no scenario response for " + method + " " + url);
+  };
+}
+
+function runtimeWith(state, options) {
+  return createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Kuronime", id: 1, baseUrl: SITE, lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/kuronime.js",
+    },
+    transport: siteTransport(state, options),
+  });
+}
+
+async function opensTheSealedAnswer() {
+  const state = { calls: [] };
+  const rt = runtimeWith(state);
+  const videos = await rt.extension.getVideoList(EPISODE);
+
+  ok(videos.length === 5, "the master's five renditions become five videos, got " + videos.length);
+  ok(videos[0].quality.indexOf("1080p") === 0, "1080p leads, got " + videos[0].quality);
+  ok(videos.every((v) => /kuroplayer\.xyz\/.*\.m3u8$/.test(v.url)),
+    "every url is one of the master's variant playlists");
+  ok(videos.every((v) => v.originalUrl === SITE + EPISODE),
+    "originalUrl is the episode page, not the CDN");
+  ok(videos.every((v) => /Mozilla/i.test(String((v.headers || {})["User-Agent"] || ""))),
+    "every rendition carries a browser User-Agent");
+
+  const post = state.calls.find((c) => c.method === "POST");
+  ok(post && String(post.headers.Cookie || "").indexOf("__Host-kucinghitam-session=fixture-session") !== -1,
+    "the stream POST carries the session cookie it was just given, got: " + (post && post.headers.Cookie));
+  ok(post && post.headers["X-XSRF-TOKEN"] === "fixture-xsrf",
+    "the stream POST carries the XSRF token (URL-decoded)");
+  ok(post && typeof post.body === "string" && JSON.parse(post.body).k,
+    "the body is JSON with our public key, sent once (not double-encoded)");
+  ok(state.clientKey && unb64u(state.clientKey).length === 65,
+    "we send a 65-byte uncompressed P-256 public key");
+}
+
+async function plainAnswerIsAccepted() {
+  // If the site ever stops sealing, a plain answer must still play.
+  const rt = createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Kuronime", id: 1, baseUrl: SITE, lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/kuronime.js",
+    },
+    transport: async function (method, url, body) {
+      if (url === SITE + EPISODE) return { status: 200, headers: {}, body: fixture("episode.html") };
+      if (url === SITE + "/api/v1/csrf-token") {
+        return { status: 204, headers: { "set-cookie": "__Host-kucinghitam-xsrf=fixture-xsrf; path=/" }, body: "" };
+      }
+      if (method === "POST") {
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify({ url: "https://rr1---nl-23uuxa3vh-0tj1cmkx46v7ie8j.kuroplayer.xyz/x/read.m3u8" }),
+        };
+      }
+      if (/read\.m3u8$/.test(url)) return { status: 200, headers: {}, body: MASTER };
+      throw new Error("unexpected " + method + " " + url);
+    },
+  });
+  const videos = await rt.extension.getVideoList(EPISODE);
+  ok(videos.length === 5, "an unsealed answer still plays, got " + videos.length);
+}
+
+async function refusalExplainsItself() {
+  const state = { calls: [] };
+  const rt = runtimeWith(state, { refuse: true });
+  let message = "";
+  try {
+    await rt.extension.getVideoList(EPISODE);
+  } catch (error) {
+    message = String(error && error.message);
+  }
+  ok(/tidak bisa diambil/.test(message) && /key_required/.test(message),
+    "a refused stream request explains itself, got: " + message.slice(0, 100));
+}
+
+async function tamperedCiphertextIsRejected() {
+  const state = { calls: [] };
+  const transport = siteTransport(state);
+  const rt = createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Kuronime", id: 1, baseUrl: SITE, lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/kuronime.js",
+    },
+    transport: async (method, url, headers, body) => {
+      const res = await transport(method, url, headers, body);
+      if (method === "POST" && /\/stream$/.test(url)) {
+        const sealed = JSON.parse(res.body);
+        const raw = unb64u(sealed.c);
+        raw[raw.length - 17] ^= 0x01; // flip a ciphertext bit, leave the tag
+        sealed.c = b64u(raw);
+        return { status: 200, headers: {}, body: JSON.stringify(sealed) };
+      }
+      return res;
+    },
+  });
+  let message = "";
+  try {
+    await rt.extension.getVideoList(EPISODE);
+  } catch (error) {
+    message = String(error && error.message);
+  }
+  ok(/tag tidak cocok/.test(message),
+    "a tampered answer is refused by the GCM tag, got: " + message.slice(0, 100));
+}
+
+(async () => {
+  const scenarios = [
+    ["opensTheSealedAnswer", opensTheSealedAnswer],
+    ["plainAnswerIsAccepted", plainAnswerIsAccepted],
+    ["refusalExplainsItself", refusalExplainsItself],
+    ["tamperedCiphertextIsRejected", tamperedCiphertextIsRejected],
+  ];
+  for (const [name, fn] of scenarios) {
+    const before = failures.length;
+    try {
+      await fn();
+    } catch (error) {
+      failures.push(name + ": threw " + (error && error.message));
+    }
+    console.log((failures.length === before ? "✔ " : "✖ ") + "kuronime " + name);
+  }
+  console.log("");
+  if (failures.length) {
+    for (const failure of failures) console.error("✖ " + failure);
+    console.error(`\n${failures.length} Kuronime scenario check(s) failed.`);
+    process.exit(1);
+  }
+  console.log(`${checks} Kuronime scenario check(s) passed.`);
+})();

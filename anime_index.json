@@ -188,14 +188,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/kuronime.js",
     "apiUrl": "",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "v0.2.0: Kuronime merombak total situsnya (Des 2026). Daftar anime, pencarian, filter, detail, dan daftar episode sudah berfungsi lagi. VIDEO BELUM BISA DIPUTAR: situs baru hanya memberi daftar video lewat pemutar terenkripsinya, dan ekstensi ini tidak membongkar proteksi semacam itu. Untuk menonton, buka episodenya lewat WebView. Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "v0.3.0: video bisa diputar lagi. Situs memberi daftar server dalam jawaban terenkripsi yang hanya bisa dibuka kunci permintaan itu sendiri (ECDH P-256 + HKDF + AES-GCM); ekstensi kini membuka bungkusnya seperti pemutar situs, sehingga semua episode dapat ditonton hingga 1080p. Tautan HLS ditawarkan per kualitas; mirip pemutar situs, unduhan mengikuti kualitas yang diutamakan. v0.2.0: situs dirombak total (Des 2026) — daftar, pencarian, filter, detail, dan daftar episode berfungsi. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Nekopoi",

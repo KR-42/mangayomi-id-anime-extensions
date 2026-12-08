@@ -99,10 +99,11 @@ function checkDetail(detail, label) {
  * explanation, never with an empty list or an unrelated error.
  */
 const NO_STREAM = new Map([
-  ["Kuronime", /pemutar terenkripsi/],
+  // Kuronime now plays: the player's sealed answer is opened in 26-p256.js, so
+  // its fixture supplies a plain answer plus a real HLS master (see map.json).
 ]);
 
-const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime"]);
+const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime", "Kuronime"]);
 
 /**
  * The selection rule of Mangayomi's download_provider.dart (0.9.96): a video

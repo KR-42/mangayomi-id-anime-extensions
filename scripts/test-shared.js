@@ -81,6 +81,7 @@ function loadShared() {
        extractStreampoi, extractDoodJs, streampoiQuality,
        cryptBytesOf, cryptStrOf, cryptHex, cryptSha256Hex, cryptHmacSha256,
        cryptPbkdf2Sha256, cryptAesCbcDecrypt,
+       cryptHkdfSha256, cryptAesGcmDecrypt, utf8Encode, p256Curve,
        gdUnseal, gdConfigOf, aaConfigValue, aaDecodeConfig,
        abyssMd5, abyssAesCtr, b64Encode
      };`,
@@ -408,6 +409,58 @@ function testCrypto(api) {
     threw = true;
   }
   ok(threw, "aes-256-cbc rejects a bad pkcs7 pad");
+}
+
+
+function testSealedEnvelope(api) {
+  // HKDF-SHA256, RFC 5869 test case 1.
+  const ikm = api.cryptStrOf(Array.from({ length: 22 }, (_, i) => 0x0b));
+  const salt = api.cryptStrOf([0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+    0x08, 0x09, 0x0a, 0x0b, 0x0c]);
+  // RFC 5869 case 1 uses the raw bytes 0xf0..0xf9 as info, not their hex text.
+  const info = api.cryptStrOf(Array.from({ length: 10 }, (_, i) => 0xf0 + i));
+  eq(
+    api.cryptHex(api.cryptHkdfSha256(ikm, salt, info, 42)),
+    "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf" +
+      "34007208d5b887185865",
+    "hkdf-sha256 (rfc 5869 case 1)",
+  );
+
+  // AES-256-GCM known answer (generated with Node's WebCrypto, which is the
+  // same implementation the site's player uses).
+  const gcmKey = api.cryptStrOf(new Array(32).fill(0x2a));
+  const nonce = api.cryptStrOf(Array.from({ length: 12 }, (_, i) => i + 1));
+  const aad = "v1:stream";
+  eq(
+    api.cryptAesGcmDecrypt(
+      gcmKey, nonce,
+      api.b64Decode("hwZ4Ou3yS6tudlzJn3uUB8O1bDYt2ibI3U4="),
+      api.b64Decode("r4SokAJ+noqT88QO1s018w=="),
+      aad,
+    ),
+    "sealed answer, bench side.",
+    "aes-256-gcm decrypt with aad",
+  );
+  let message = "";
+  const tampered = api.b64Decode("hwZ4Ou3yS6tudlzJn3uUB8O1bDYt2ibI3U4=");
+  try {
+    api.cryptAesGcmDecrypt(
+      gcmKey, nonce,
+      tampered.slice(0, 15) + String.fromCharCode(tampered.charCodeAt(15) ^ 1),
+      api.b64Decode("r4SokAJ+noqT88QO1s018w=="),
+      aad,
+    );
+  } catch (error) {
+    message = String(error && error.message);
+  }
+  ok(/tag tidak cocok/.test(message),
+    "a tampered ciphertext is refused by the GCM tag");
+
+  // The curve is only built when needed: importing the file must not throw on a
+  // runtime without BigInt, which is why nothing is a top-level BigInt().
+  ok(typeof api.p256Curve === "function", "p256Curve is available");
+  const curve = api.p256Curve();
+  ok(curve.p > curve.zero && curve.gx > curve.zero, "the curve constants build on demand");
 }
 
 function testGdplayerDecode(api) {
@@ -751,6 +804,7 @@ async function main() {
     unpack: () => testUnpack(api),
     pageHelpers: () => testPageHelpers(api),
     crypto: () => testCrypto(api),
+    sealedEnvelope: () => testSealedEnvelope(api),
     gdplayerDecode: () => testGdplayerDecode(api),
     gdplayerOffline: () => testGdplayerOffline(api),
     abyssUntrimmedMedia: () => testAbyssUntrimmedMedia(api),

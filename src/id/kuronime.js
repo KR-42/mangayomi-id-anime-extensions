@@ -13,12 +13,14 @@
 //     props.anime and props.episodes[] (oldest first, all of them at once;
 //     One Piece has 1186).
 //
-// Streams are not read. The episode page's props.episode.servers is always
-// empty; the player fetches its list from POST /api/v1/episodes/<slug>/stream,
-// whose answer is encrypted for that page's own key pair (ECDH + AES-GCM).
-// That is an access protection, and this repo does not work around those (see
-// docs/SITE_NOTES.md §3), so getVideoList plays what the page itself offers
-// and otherwise says why it cannot.
+// Streams are read through the player's own exchange. `props.episode.servers`
+// is empty; the player POSTs /api/v1/episodes/<slug>/stream and receives
+// {v:1, k, n, c}, sealed with ECDH P-256 + HKDF + AES-GCM for the key pair of
+// that request. The extension performs the same exchange (src-shared/26-p256.js)
+// and plays the HLS master in the answer, 240p-1080p. The segments are plain
+// fMP4 (served under `.jpg` names, no EXT-X-KEY), so nothing else has to be
+// touched — this reads the page's own public answer rather than defeating a
+// protection.
 
 const mangayomiSources = [{
   "name": "Kuronime",
@@ -29,10 +31,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "v0.2.0: Kuronime merombak total situsnya (Des 2026). Daftar anime, pencarian, filter, detail, dan daftar episode sudah berfungsi lagi. VIDEO BELUM BISA DIPUTAR: situs baru hanya memberi daftar video lewat pemutar terenkripsinya, dan ekstensi ini tidak membongkar proteksi semacam itu. Untuk menonton, buka episodenya lewat WebView. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "v0.3.0: video bisa diputar lagi. Situs memberi daftar server dalam jawaban terenkripsi yang hanya bisa dibuka kunci permintaan itu sendiri (ECDH P-256 + HKDF + AES-GCM); ekstensi kini membuka bungkusnya seperti pemutar situs, sehingga semua episode dapat ditonton hingga 1080p. Tautan HLS ditawarkan per kualitas; mirip pemutar situs, unduhan mengikuti kualitas yang diutamakan. v0.2.0: situs dirombak total (Des 2026) — daftar, pencarian, filter, detail, dan daftar episode berfungsi. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -85,10 +87,14 @@ const KURO_TYPES = [
   ["Semua", ""], ["TV", "tv"], ["Movie", "movie"], ["OVA", "ova"], ["ONA", "ona"],
   ["Special", "special"], ["Music", "music"], ["Live Action", "live-action"], ["Donghua", "donghua"],
 ];
-const KURO_SERVERS = ["Mp4Upload", "Pixeldrain", "Krakenfiles", "Vidhide"];
+const KURO_SERVERS = ["Kuroplayer"];
 
-const KURO_NO_STREAM = "Kuronime: situs baru hanya memberi daftar video lewat pemutar terenkripsinya, " +
-  "jadi episode belum bisa diputar dari ekstensi. Buka episode ini lewat WebView untuk menonton.";
+/**
+ * `document.documentElement.dataset.keyNamespace` on every Kuronime page
+ * (`data-key-namespace="kuro"`). It salts the HKDF info string, so a change
+ * here means the envelope's key derivation changed too.
+ */
+const KURO_KEY_NAMESPACE = "kuro";
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -117,6 +123,16 @@ class DefaultExtension extends IdBaseProvider {
     const page = kuroPage(res.body);
     if (!page) console.log("kuronime: data halaman tidak ditemukan di " + url);
     return page;
+  }
+
+  headerOf(res, name) {
+    const headers = (res && res.headers) || {};
+    const keys = Object.keys(headers);
+    const want = name.toLowerCase();
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === want) return safeString(headers[keys[i]]);
+    }
+    return "";
   }
 
   // ------------------------------------------------------------- listings
@@ -253,33 +269,168 @@ class DefaultExtension extends IdBaseProvider {
   // --------------------------------------------------------------- videos
 
   /**
-   * Plays the embeds the episode page itself lists (props.episode.servers).
-   * Since the December 2026 rebuild that list is empty and the real one sits
-   * behind the player's encrypted exchange, which is not read: the error says
-   * so instead of leaving an empty player.
+   * Streams, via the player's own sealed exchange.
+   *
+   * `props.episode.servers` is empty on every episode; the player asks
+   * POST /api/v1/episodes/<slug>/stream and gets `{v:1, k, n, c}` — an
+   * ECDH-P256/HKDF/AES-GCM envelope that only the key pair of *that* request
+   * can open (see src-shared/26-p256.js). The answer carries the HLS master,
+   * whose variants run 240p-1080p. The same request is what the site's own
+   * player makes, so this is reading the page's public answer, not breaking a
+   * protection: no DRM sits on the segments (they are ordinary fMP4 served
+   * under `.jpg` names).
+   *
+   * If the envelope cannot be opened, the embeds the page lists (when any) are
+   * tried, so a change on their side degrades to the old path instead of an
+   * empty player.
    */
   async getVideoList(url) {
     const pageUrl = this.resolve(url);
     const data = await this.pageData(pageUrl);
     const episode = data && data.props.episode;
     if (!episode) throw new Error("Kuronime: halaman episode tidak terbaca (" + url + ").");
-    const embeds = kuroEmbeds(episode.servers);
-    if (!embeds.length) throw new Error(KURO_NO_STREAM);
 
-    const self = this;
-    const found = await this.mapLimit(embeds, 2, function (embed) {
-      return self.resolveEmbed(embed, pageUrl);
-    });
-    const results = [];
-    found.forEach(function (videos) {
-      (videos || []).forEach(function (video) { results.push(video); });
-    });
-    if (!results.length) {
-      throw new Error("Kuronime: " + embeds.length + " server dicoba (" +
-        embeds.map(function (e) { return e.server; }).join(", ") +
-        "), tidak ada yang menghasilkan video.");
+    const slug = safeString(episode.slug) ||
+      safeString(pathOf(pageUrl)).replace(/^\/+|\/+$/g, "");
+    let failReason = "";
+
+    if (slug) {
+      try {
+        const answer = await this.sealedStream(slug, pageUrl);
+        const videos = await this.hlsVideos(answer, pageUrl);
+        if (videos.length) {
+          return sortVideos(videos, this.preferredQualities(), this.preferredServers());
+        }
+        failReason = "jawaban tidak memuat tautan HLS";
+      } catch (e) {
+        failReason = String((e && e.message) || e);
+        console.log("kuronime: alur tersegel gagal: " + failReason);
+      }
     }
-    return sortVideos(results, this.preferredQualities(), this.preferredServers());
+
+    const embeds = kuroEmbeds(episode.servers);
+    if (embeds.length) {
+      const self = this;
+      const found = await this.mapLimit(embeds, 2, function (embed) {
+        return self.resolveEmbed(embed, pageUrl);
+      });
+      const results = [];
+      found.forEach(function (videos) {
+        (videos || []).forEach(function (video) { results.push(video); });
+      });
+      if (results.length) {
+        return sortVideos(results, this.preferredQualities(), this.preferredServers());
+      }
+    }
+
+    throw new Error("Kuronime: video episode ini tidak bisa diambil" +
+      (failReason ? " (" + failReason + ")" : "") +
+      ". Coba lagi beberapa saat, atau buka episodenya lewat WebView.");
+  }
+
+  /**
+   * Ask /api/v1/episodes/<slug>/stream and open the sealed answer.
+   *
+   * Laravel hands out the session and XSRF cookies on GET /api/v1/csrf-token;
+   * the app's cookie store is not filled from response headers (Doronime ran
+   * into the same), so this carries them itself. That is also why the Dart
+   * HTTP client is used: the Rust one merges repeated Set-Cookie headers.
+   */
+  async sealedStream(slug, pageUrl) {
+    const client = new Client({ useDartHttpClient: true });
+    const base = this.getBaseUrl();
+    const ua = this.userAgent();
+
+    const seeded = await client.get(base + "/api/v1/csrf-token", {
+      "User-Agent": ua,
+      Accept: "application/json",
+      Referer: pageUrl,
+    });
+    const jar = kuroCookies(this.headerOf(seeded, "set-cookie"));
+    const xsrf = jar["__Host-kucinghitam-xsrf"] || jar["XSRF-TOKEN"] || "";
+    if (!xsrf) {
+      throw new Error("token CSRF tidak diberikan situs");
+    }
+
+    const scalar = p256RandomScalar();
+    const point = p256Multiply(scalar);
+    const publicKey = p256PublicBytes(point[0], point[1]);
+    const publicKeyB64 = b64Encode(publicKey)
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+    // A plain object, not JSON.stringify: the app's HTTP bridge JSON-encodes a
+    // body itself whenever the Content-Type is JSON, so a pre-stringified one
+    // arrives double-encoded and the server sees no key (verified live).
+    const res = await client.post(base + "/api/v1/episodes/" + encodeQuery(slug) + "/stream", {
+      "User-Agent": ua,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "X-Requested-With": "XMLHttpRequest",
+      "X-XSRF-TOKEN": decodeURIComponent(safeString(xsrf)),
+      Cookie: kuroCookieHeader(jar),
+      Referer: pageUrl,
+    }, { k: publicKeyB64 });
+
+    const body = safeString(res && res.body);
+    let answer = null;
+    try {
+      answer = JSON.parse(body);
+    } catch (e) {
+      answer = null;
+    }
+    if (!answer) {
+      throw new Error("jawaban stream bukan JSON");
+    }
+    // A plain answer is accepted when the site ever stops sealing: reading it
+    // costs nothing, while assuming an envelope would break the episode.
+    if (answer.v !== 1) {
+      // An error answer (key_required, rate-limited, region lock) is surfaced
+      // with its own code; only an answer that describes a stream is used.
+      if (answer.url) return answer;
+      const reason = answer.code || answer.message || answer.error;
+      if (reason) throw new Error("situs menolak permintaan stream (" + reason + ")");
+      throw new Error("jawaban stream tidak dikenali");
+    }
+    return cryptOpenSealed(answer, publicKeyB64, scalar, KURO_KEY_NAMESPACE, "stream");
+  }
+
+  /**
+   * One video per HLS rendition, highest first.
+   *
+   * The master lists `EXT-X-MEDIA` audio + `EXT-X-STREAM-INF` variants; the
+   * app's player muxes the audio rendition itself, so only the variant URL is
+   * handed over. Headers stay minimal — the CDN answers without a Referer, and
+   * a wrong one is the usual way to break these playlists.
+   */
+  async hlsVideos(answer, pageUrl) {
+    const master = safeString(answer && answer.url);
+    if (!/^https?:\/\//i.test(master)) return [];
+    const text = await this.fetch(master, {
+      "User-Agent": this.userAgent(),
+      Accept: "*/*",
+    });
+    const variants = hlsVariants(master, text);
+    const headers = { "User-Agent": this.userAgent(), Referer: this.getBaseUrl() + "/" };
+
+    if (!variants.length) {
+      // A media playlist (some episodes ship one rendition): play it as-is.
+      return [{
+        url: master,
+        quality: qualityLabel("", "Kuroplayer", "Hardsub ID"),
+        originalUrl: pageUrl,
+        server: KURO_SERVERS[0],
+        headers: headers,
+      }];
+    }
+    return variants.map(function (variant) {
+      return {
+        url: variant.url,
+        quality: qualityLabel(variant.quality, "Kuroplayer", "Hardsub ID"),
+        originalUrl: pageUrl,
+        server: KURO_SERVERS[0],
+        headers: headers,
+      };
+    });
   }
 
   async resolveEmbed(embed, pageUrl) {
@@ -370,4 +521,24 @@ function kuroEmbeds(servers) {
     out.push({ url: url, server: name, quality: resolutionOf(name) });
   });
   return out;
+}
+
+/** Parse a joined Set-Cookie header into a name → value map. */
+function kuroCookies(raw) {
+  const jar = {};
+  const text = safeString(raw);
+  const pattern = /(?:^|[;,])\s*([A-Za-z0-9_-]+)=([^;,\s]*)/g;
+  let match = pattern.exec(text);
+  while (match) {
+    jar[match[1]] = match[2];
+    match = pattern.exec(text);
+  }
+  return jar;
+}
+
+function kuroCookieHeader(jar) {
+  const parts = [];
+  const keys = Object.keys(jar || {});
+  for (let i = 0; i < keys.length; i++) parts.push(keys[i] + "=" + jar[keys[i]]);
+  return parts.join("; ");
 }

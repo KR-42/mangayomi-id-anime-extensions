@@ -1,0 +1,693 @@
+// Doronime (https://doronime.id) — a Laravel fansub site that serves downloads
+// only: every episode page lists .mkv files on Google Drive / AceFile instead
+// of a player. This source walks the site's own download chain to hand the
+// player a direct Google Drive URL.
+//
+// Chain (verified live 8 Dec 2026):
+//   episode page  -> #contentLink groups (1080p/720p/480p, Mkv/h265)
+//   /download?id=<Laravel-encrypted id>  sets uuid + session cookies and an
+//                                        inline CSRF token
+//   POST /safelink (cookies + meta token, X-Requested-With) -> /go/<n>
+//   GET /go/<n> (session cookie)       -> 302 to a shortener, whose url=
+//                                         parameter is the real Drive link
+//   drive.google.com/uc?export=download&id=... -> drive.usercontent.google.com
+//
+// Two shorteners are in use. The older `pemendek.mekatik.my.id` answers with a
+// plain 302 carrying `?url=<Drive>`, which the extension follows. Newer links
+// go through a JS gate (`teknosimple.com` -> `bahasteknologi.com`) that builds a
+// browser fingerprint and verifies it with POST /api/session, /api/verify and
+// /api/go, with an optional Turnstile. Replaying that fingerprint from a
+// script is evasion, so it is not attempted: for those links the extension
+// loads the download page in the app's own WebView and reads the address the
+// gate navigates to. That is the same "let a real browser solve it" path this
+// repo uses for Cloudflare, not a bypass.
+//
+// Only Google Drive is resolved into a playable URL: AceFile routes /d/<token>
+// to /login (verified), so those entries stay listed as page links only.
+//
+// The app downloads only URLs whose path ends in a video extension
+// (download_provider.dart isMediaVideo), and its cached UA is not trusted by
+// Google Drive (the "Lavf"/VLC UAs receive the virus-scan HTML), so the media
+// entries carry a `.mkv` path suffix plus an explicit browser User-Agent.
+
+const mangayomiSources = [{
+  "name": "Doronime",
+  "lang": "id",
+  "baseUrl": "https://doronime.id",
+  "apiUrl": "",
+  "iconUrl": "icons/doronime.png",
+  "typeSource": "single",
+  "itemType": 1,
+  "isNsfw": false,
+  "version": "0.1.0",
+  "pkgPath": "anime/src/id/doronime.js",
+  "hasCloudflare": false,
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.0: daftar anime, pencarian, filter genre/movie/batch, detail, dan daftar episode berfungsi. Video diambil dengan menelusuri alur unduhan situs sendiri (halaman unduhan -> safelink -> Google Drive), jadi episode bisa diputar dan diunduh langsung; hanya Google Drive yang diputar (AceFile meminta login). Tautan lama langsung menghasilkan berkas; tautan baru yang lewat gerbang iklan ber-skrip diselesaikan lewat WebView aplikasi, jadi buka Tampilan Web sekali bila tombol putar gagal. Berkasnya .mkv softsub: subtitle menempel di dalam berkas. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+}];
+
+// The shared helpers are inlined here, before the extension class: a class
+// declaration reads its superclass when it is evaluated, so IdBaseProvider has
+// to exist first. `npm run build` replaces this line.
+// @@INLINE_SHARED@@
+
+const DORO_SERVERS = ["GDrive"];
+
+// Genre slugs from /genre (8 Dec 2026).
+const DORO_GENRES = [
+  ["Aksi", "aksi"], ["Aktivitas Gadis Imut", "aktivitas-gadis-imut"],
+  ["Aktor Dewasa", "aktor-dewasa"], ["Antariksa", "antariksa"],
+  ["Antropomorfik", "antropomorfik"], ["Asmara", "asmara"],
+  ["Autobiografi", "autobiografi"], ["Avant Garde", "avant-garde"],
+  ["Bela Diri", "bela-diri"], ["Berandal", "berandal"],
+  ["Bertahan Hidup", "bertahan-hidup"], ["Bokep", "bokep"],
+  ["Boys Love", "boys-love"], ["Budaya Otaku", "budaya-otaku"],
+  ["Cerita", "cerita"], ["Detektif", "detektif"], ["Dokumenter", "dokumenter"],
+  ["Dukun", "dukun"], ["Dunia Hiburan", "dunia-hiburan"], ["Dunia Lain", "dunia-lain"],
+  ["Erotica", "erotica"], ["Gadis Berwibawa", "gadis-berwibawa"],
+  ["Gadis Idol", "gadis-idol"], ["Gadis Sihir", "gadis-sihir"],
+  ["Ganti Kemaluan", "ganti-kemaluan"], ["Gim Strategi", "gim-strategi"],
+  ["Hehe", "hehe"], ["High Stakes Game", "high-stakes-game"], ["Horor", "horor"],
+  ["Iblis", "iblis"], ["Idol", "idol"], ["Intelektual", "intelektual"],
+  ["Kalangan Anak-Anak", "kalangan-anak-anak"], ["Kalangan Remaja", "kalangan-remaja"],
+  ["Kemampuan Super", "kemampuan-super"], ["Keseharian", "keseharian"],
+  ["Khayalan", "khayalan"], ["Kids", "kids"], ["Komedi", "komedi"],
+  ["Konflik", "konflik"], ["Kuliner", "kuliner"], ["Lelucon", "lelucon"],
+  ["Lintas Busana", "lintas-busana"], ["Love Status Quo", "love-status-quo"],
+  ["Mafia", "mafia"], ["Mahluk Aneh", "mahluk-aneh"], ["Medis", "medis"],
+  ["Mengira Kelanjutan", "mengira-kelanjutan"], ["Mental Jebol", "mental-jebol"],
+  ["Militer", "militer"], ["Misteri", "misteri"], ["Mitologi", "mitologi"],
+  ["Musik", "musik"], ["Netorare", "netorare"], ["Olahraga", "olahraga"],
+  ["Olahraga Beregu", "olahraga-beregu"], ["Parodi", "parodi"],
+  ["Pekerja", "pekerja"], ["Pemerasan", "pemerasan"], ["Penjelajah", "penjelajah"],
+  ["Penjelajah Waktu", "penjelajah-waktu"], ["Penjelmaan", "penjelmaan"],
+  ["Pentas Seni", "pentas-seni"], ["Perebutan Pria", "perebutan-pria"],
+  ["Perebutan Wanita", "perebutan-wanita"], ["Permainan", "permainan"],
+  ["Permainan Elektronik", "permainan-elektronik"], ["Persahabatan", "persahabatan"],
+  ["Persahabatan Wanita", "persahabatan-wanita"], ["Persenggamaan", "persenggamaan"],
+  ["Porigami", "porigami"], ["Post-Apocalyptic", "post-apocalyptic"],
+  ["Pria Tampan", "pria-tampan"], ["Racing", "racing"], ["Religi", "religi"],
+  ["Robot", "robot"], ["Sadistis", "sadistis"], ["Samurai", "samurai"],
+  ["Sekolah", "sekolah"], ["Semi", "semi"], ["Sihir", "sihir"],
+  ["Subteks Romantis", "subteks-romantis"], ["Tegang", "tegang"],
+  ["Teknologi", "teknologi"], ["Urban Fantasy", "urban-fantasy"],
+  ["Vampir", "vampir"], ["Villainess", "villainess"], ["Wali", "wali"],
+];
+
+/** Episode paths look like /anime/<slug>/episode-11-end; batch is /batch. */
+const DORO_EPISODE = /\/(episode-[^/?#]+|batch)(?:[/?#]|$)/i;
+
+const DORO_CHAIN_ERROR =
+  "Doronime: tautan unduhan tidak bisa dibuka. Halaman unduhan, safelink, atau " +
+  "Google Drive menolak permintaan. Coba lagi beberapa saat, atau buka episode " +
+  "lewat tombol WebView aplikasi untuk mengambil tautannya sendiri.";
+
+/** Shorteners that only resolve inside a browser (see gateViaWebview). */
+const DORO_GATE_HOSTS = /^(.*\.)?(teknosimple|bahasteknologi|litetekno)\.com$/i;
+
+class DefaultExtension extends IdBaseProvider {
+  constructor() {
+    super("https://doronime.id");
+  }
+
+  get supportsLatest() {
+    return true;
+  }
+
+  // ------------------------------------------------------------ listings
+
+  /**
+   * Catalogue pages are 20 cards of `a.Card` (the grid). `div.Card` is used by
+   * the sidebar rows (Movie Terbaru / Anime Ongoing), so selecting anchors only
+   * keeps those out.
+   */
+  parseCards(doc) {
+    const list = [];
+    const seen = {};
+    const anchors = doc.select("a.Card[href]") || [];
+    for (let i = 0; i < anchors.length; i++) {
+      const anchor = anchors[i];
+      const href = safeString(anchor.attr("href"));
+      if (href.indexOf("/anime/") === -1) continue;
+      const link = this.relativize(href);
+      if (seen[link]) continue;
+      seen[link] = true;
+      const img = anchor.selectFirst(".Card__image img");
+      list.push(this.item(
+        anchor.attr("title") || anchor.selectFirst(".Card__caption small").text,
+        safeString(img.attr("src") || img.attr("data-src")),
+        href,
+      ));
+    }
+    return list;
+  }
+
+  /** The body of the tab whose header text matches, or null when absent. */
+  sectionBody(doc, match) {
+    const tabs = doc.select("div.Content__tabs") || [];
+    for (let i = 0; i < tabs.length; i++) {
+      const header = cleanText(tabs[i].selectFirst(".Content__tabs-header").text);
+      if (!match.test(header)) continue;
+      return tabs[i].selectFirst(".Content__tabs-body");
+    }
+    return null;
+  }
+
+  /** Episode/batch cards inside the "Anime Terbaru" tab (duplicated by design). */
+  parseLatestCards(doc) {
+    const body = this.sectionBody(doc, /^anime terbaru$/i);
+    if (!body) return [];
+    const anchors = body.select("a[href]") || [];
+    const seen = {};
+    const list = [];
+    for (let i = 0; i < anchors.length; i++) {
+      const anchor = anchors[i];
+      const href = safeString(anchor.attr("href"));
+      if (!DORO_EPISODE.test(href)) continue;
+      const link = this.relativize(href);
+      if (seen[link]) continue;
+      seen[link] = true;
+      const img = anchor.selectFirst("img");
+      list.push(this.item(
+        anchor.attr("title") || anchor.text,
+        safeString(img.attr("src") || img.attr("data-src")),
+        href,
+      ));
+    }
+    return list;
+  }
+
+  pageNumber(page) {
+    const n = parseInt(page, 10);
+    return n > 0 ? n : 1;
+  }
+
+  /**
+   * True when the pagination bar links to a page beyond `n`.
+   *
+   * lastPageNumber() would read the largest link on screen, which is only a
+   * window of nearby pages on some listings (the home page shows 1..4 while
+   * more exist), so it would stop the infinite scroll early. Looking for a
+   * higher page number is exact.
+   */
+  hasPageAfter(doc, n) {
+    const links = doc.select("nav.Pagination a.Pagination__page-link[href]") || [];
+    for (let i = 0; i < links.length; i++) {
+      const match = /[?&]page=(\d+)/.exec(safeString(links[i].attr("href")));
+      if (match && parseInt(match[1], 10) > n) return true;
+    }
+    return false;
+  }
+
+  async getPopular(page) {
+    const n = this.pageNumber(page);
+    const doc = await this.fetchDoc(this.resolve("/anime?page=" + n));
+    if (!doc) return this.emptyPage();
+    return { list: this.parseCards(doc), hasNextPage: this.hasPageAfter(doc, n) };
+  }
+
+  async getLatestUpdates(page) {
+    const n = this.pageNumber(page);
+    const doc = await this.fetchDoc(this.resolve(n === 1 ? "/" : "/?page=" + n));
+    if (!doc) return this.emptyPage();
+    return { list: this.parseLatestCards(doc), hasNextPage: this.hasPageAfter(doc, n) };
+  }
+
+  selectedRoute(filters) {
+    if (!filters || !filters.length) return "";
+    for (let i = 0; i < filters.length; i++) {
+      const filter = filters[i];
+      if (!filter || filter.name !== "Kategori") continue;
+      const option = (filter.values || [])[parseInt(filter.state, 10) || 0];
+      return option ? safeString(option.value) : "";
+    }
+    return "";
+  }
+
+  async search(query, page, filters) {
+    const n = this.pageNumber(page);
+    const text = cleanText(query);
+    const route = this.selectedRoute(filters);
+
+    if (text) {
+      const doc = await this.fetchDoc(this.resolve("/search?s=" + encodeQuery(text) + "&page=" + n));
+      if (!doc) return this.emptyPage();
+      // Only the "Pencarian Anime" tab is the answer; "Anime Lainnya" below it
+      // is a filler grid the site shows when nothing matches (verified live).
+      const body = this.sectionBody(doc, /^pencarian anime\b/i);
+      return {
+        list: body ? this.parseCards(body) : [],
+        hasNextPage: this.hasPageAfter(doc, n),
+      };
+    }
+
+    // A category only applies without a keyword, like the site's browse links.
+    if (!route) return this.emptyPage();
+    const doc = await this.fetchDoc(this.resolve(route + "?page=" + n));
+    if (!doc) return this.emptyPage();
+    return { list: this.parseCards(doc), hasNextPage: this.hasPageAfter(doc, n) };
+  }
+
+  // -------------------------------------------------------------- detail
+
+  /** /anime/<slug>/episode-X and /batch both belong to the series page. */
+  seriesUrl(url) {
+    const absolute = this.resolve(url);
+    const match = /^(https?:\/\/[^/]+\/anime\/[^/?#]+)/i.exec(absolute);
+    return match ? match[1] : absolute;
+  }
+
+  headerItemValue(doc, label) {
+    const items = doc.select("div.Content__header-caption-item") || [];
+    for (let i = 0; i < items.length; i++) {
+      const bold = cleanText(items[i].selectFirst("b").text).toLowerCase();
+      if (bold.indexOf(label) !== 0) continue;
+      return items[i].selectFirst("span");
+    }
+    return null;
+  }
+
+  async getDetail(url) {
+    const pageUrl = this.seriesUrl(url);
+    const empty = { name: "", imageUrl: "", link: this.relativize(pageUrl), description: "", episodes: [] };
+    const doc = await this.fetchDoc(pageUrl);
+    if (!doc) return empty;
+
+    const title = cleanText(doc.selectFirst("h5.Content__title").text)
+      .replace(/\s*subtitle\s+indonesia\s*$/i, "")
+      .replace(/^\[batch\]\s*/i, "");
+    if (!title) {
+      console.log("doronime: detail tidak terbaca: " + pageUrl);
+      return empty;
+    }
+
+    const statusSpan = this.headerItemValue(doc, "status");
+    const statusText = statusSpan ? cleanText(statusSpan.text).toLowerCase() : "";
+    const synopsis = this.sectionBody(doc, /^sinopsis$/i);
+    const description = synopsis
+      ? cleanText(decodeEntities((synopsis.select("p") || []).map(function (p) { return p.text; }).join(" ")))
+      : "";
+
+    return {
+      name: title,
+      imageUrl: safeString(doc.selectFirst("div.Content__header-image img").attr("src")),
+      link: this.relativize(pageUrl),
+      description: description,
+      author: "",
+      artist: "",
+      status: /ongoing/i.test(statusText) ? 0 : /completed|tamat/i.test(statusText) ? 1 : 5,
+      genre: this.genresOf(doc),
+      episodes: this.episodesOf(doc, pageUrl),
+    };
+  }
+
+  genresOf(doc) {
+    const out = [];
+    const anchors = doc.select("div.Content__header-caption a[href]") || [];
+    for (let i = 0; i < anchors.length; i++) {
+      const href = safeString(anchors[i].attr("href"));
+      if (href.indexOf("/genre/") === -1) continue;
+      const name = cleanText(anchors[i].text);
+      if (name && out.indexOf(name) === -1) out.push(name);
+    }
+    return out;
+  }
+
+  episodesOf(doc, pageUrl) {
+    const rows = doc.select("div.Content__table-body.form-row") || [];
+    const episodes = [];
+    for (let i = 0; i < rows.length; i++) {
+      const label = cleanText(rows[i].selectFirst("div.col a").text);
+      if (/^batch$/i.test(label)) continue;
+      const anchor = rows[i].selectFirst("div.col-9 a[href]");
+      const href = safeString(anchor.attr("href")) || safeString(rows[i].selectFirst("div.col a[href]").attr("href"));
+      if (!href) continue;
+      const url = this.relativize(href);
+      const name = cleanEpisodeName(anchor.text || label, "");
+      const date = cleanText(rows[i].selectFirst("div.d-none.d-md-block.col").text);
+      let dateUpload = "";
+      try {
+        dateUpload = (parseDates([date], "MMM d, yyyy", "en") || [""])[0] || "";
+      } catch (e) {
+        dateUpload = "";
+      }
+      episodes.push({
+        name: name || label,
+        url: url,
+        dateUpload: safeString(dateUpload),
+        scanlator: "",
+        thumbnailUrl: "",
+        description: "",
+        duration: "",
+        downloadSize: "",
+        isFiller: /filler/i.test(label),
+      });
+    }
+    void pageUrl;
+    return episodes;
+  }
+
+  // -------------------------------------------------------------- videos
+
+  /** Case-insensitive header lookup (rhttp lowercases, Dart http does not). */
+  headerOf(res, name) {
+    const headers = (res && res.headers) || {};
+    const keys = Object.keys(headers);
+    const want = name.toLowerCase();
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === want) return safeString(headers[keys[i]]);
+    }
+    return "";
+  }
+
+  /**
+   * Pick the session cookies out of Set-Cookie. Laravel sends `uuid` (the
+   * safelink guard), `XSRF-TOKEN` and `doronime_session`; the app's own cookie
+   * store is not populated from response headers, so the chain must carry
+   * them itself. Values are base64url without commas, but expiry dates are
+   * not, so only the three known names are matched.
+   */
+  absorbCookies(res, jar) {
+    const raw = this.headerOf(res, "set-cookie");
+    const names = ["uuid", "XSRF-TOKEN", "doronime_session"];
+    for (let i = 0; i < names.length; i++) {
+      const match = new RegExp("(?:^|[;,])\\s*" + names[i] + "=([^;,\\s]+)").exec(raw);
+      if (match) jar[names[i]] = match[1];
+    }
+    return jar;
+  }
+
+  cookieHeader(jar) {
+    const parts = [];
+    const keys = Object.keys(jar);
+    for (let i = 0; i < keys.length; i++) parts.push(keys[i] + "=" + jar[keys[i]]);
+    return parts.join("; ");
+  }
+
+  /**
+   * Walk /download?id= -> /safelink -> /go and report the result.
+   *
+   * Returns `{ target }` (a file-host URL) or `{ gate }` (a shortener that
+   * only resolves in a browser, see gateViaWebview). Uses the app's Dart HTTP
+   * client: it exposes Set-Cookie values joined, while the default Rust client
+   * collapses repeated headers into one, dropping the `uuid` the POST needs
+   * (verified live).
+   */
+  async resolveSafelink(downloadUrl) {
+    // followRedirects:false so the /go hop's Location is readable; the two GETs
+    // before it answer 200 directly.
+    const client = new Client({ useDartHttpClient: true, followRedirects: false });
+    const ua = this.userAgent();
+    const baseHeaders = {
+      "User-Agent": ua,
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8",
+    };
+    const jar = {};
+
+    let res = await client.get(downloadUrl, baseHeaders);
+    if (res && res.statusCode >= 300 && res.statusCode < 400) {
+      const next = this.headerOf(res, "location");
+      this.absorbCookies(res, jar);
+      res = next ? await client.get(resolveUrl(downloadUrl, next), baseHeaders) : null;
+    }
+    this.absorbCookies(res, jar);
+    const page = res ? safeString(res.body) : "";
+    const csrf = /name="csrf-token"\s+content="([^"]+)"/i.exec(page);
+    if (!csrf) throw new Error(DORO_CHAIN_ERROR);
+
+    const idMatch = /[?&]id=([^&#]+)/.exec(downloadUrl);
+    if (!idMatch) throw new Error(DORO_CHAIN_ERROR);
+    const id = idMatch[1];
+    const origin = this.getBaseUrl();
+
+    const post = await client.post(origin + "/safelink", {
+      "User-Agent": ua,
+      Accept: "application/json, text/javascript, */*; q=0.01",
+      "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8",
+      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      "X-Requested-With": "XMLHttpRequest",
+      "X-CSRF-TOKEN": csrf[1],
+      Cookie: this.cookieHeader(jar),
+      Referer: downloadUrl,
+    }, "id=" + encodeURIComponent(id));
+    this.absorbCookies(post, jar);
+
+    let payload = null;
+    try {
+      payload = JSON.parse(safeString(post && post.body));
+    } catch (e) {
+      payload = null;
+    }
+    const goUrl = payload && payload.data && payload.data.url ? safeString(payload.data.url) : "";
+    if (!goUrl) throw new Error(DORO_CHAIN_ERROR);
+
+    // The hop is authorised by the session cookie plus the download page as
+    // Referer; either alone redirects back to the home page (verified).
+    const go = await client.get(resolveUrl(origin, goUrl), {
+      "User-Agent": ua,
+      Accept: baseHeaders.Accept,
+      "Accept-Language": baseHeaders["Accept-Language"],
+      Cookie: this.cookieHeader(jar),
+      Referer: downloadUrl,
+    });
+    const location = this.headerOf(go, "location");
+    if (!location) throw new Error(DORO_CHAIN_ERROR);
+    // The older shortener puts the destination in ?url=; the newer one is a
+    // plain alias that only a browser can cash in.
+    const encoded = /[?&]url=([^&]+)/.exec(location);
+    if (!encoded) return { gate: resolveUrl(origin, location) };
+
+    let target = "";
+    try {
+      target = decodeURIComponent(encoded[1]);
+    } catch (e) {
+      target = "";
+    }
+    if (!target) return { gate: resolveUrl(origin, location) };
+    return { target: target };
+  }
+
+  /**
+   * Let the app's own WebView finish the JS gate and report where it goes.
+   *
+   * The gate (bahasteknologi.com) fingerprints the browser, confirms the
+   * answer with /api/session then /api/verify, and only then navigates to the
+   * file host — sometimes behind a Turnstile. Doing that in QuickJS would mean
+   * forging the fingerprint, so the page is opened in a real WebView instead
+   * and polled until it leaves for drive.usercontent / drive.google.
+   */
+  async gateViaWebview(gateUrl) {
+    const script =
+      "(function(){" +
+      "var done=function(v){try{window.flutter_inappwebview.callHandler('setResponse',v)}catch(e){}};" +
+      "var n=0;" +
+      "function check(){var h=location.href;" +
+      "if(/drive\\.(usercontent\\.)?google\\.com/.test(h)){done(h);return true}" +
+      "var a=document.querySelectorAll('a[href*=\"drive.google.com\"],a[href*=\"drive.usercontent\"]');" +
+      "if(a.length){done(a[0].href);return true}" +
+      "return false}" +
+      "if(check())return;" +
+      "var t=setInterval(function(){n++;if(check()||n>=180){clearInterval(t);done('')}},1000);" +
+      "})();";
+    try {
+      const out = safeString(await evaluateJavascriptViaWebview(gateUrl, {}, [script], 60));
+      return /^https?:\/\//i.test(out) ? out : "";
+    } catch (e) {
+      console.log("doronime: WebView gerbang gagal: " + e);
+      return "";
+    }
+  }
+
+  /**
+   * A Google Drive file id -> the direct download endpoint.
+   *
+   * `;.mkv` is a path suffix Google ignores but Mangayomi's download filter
+   * requires (it only downloads URLs whose path ends in a video extension).
+   * The endpoint answers 206 + application/octet-stream for browser UAs and
+   * ExoPlayer; Lavf/VLC are handed the virus-scan HTML instead, which is why
+   * every media entry carries an explicit User-Agent.
+   */
+  driveDirect(target) {
+    const match = /(?:drive\.google\.com\/(?:uc|open)|drive\.usercontent\.google\.com\/download)[^?#]*\?[^#]*\bid=([A-Za-z0-9_-]+)/.exec(target);
+    if (!match) return "";
+    return "https://drive.usercontent.google.com/download;.mkv?id=" + match[1] +
+      "&export=download&confirm=t";
+  }
+
+  /**
+   * Verify the direct URL really serves the file, so a deleted or login-walled
+   * entry is not offered. A Range-limited GET, not HEAD: Google answers HEAD
+   * with the virus-scan HTML while the same URL GETs the bytes (verified
+   * 8 Dec 2026). The Dart client is used so the Range header always reaches
+   * Google — it must, or the response would be the whole multi-hundred-MB file.
+   */
+  async drivePlayable(url) {
+    try {
+      const client = new Client({ useDartHttpClient: true });
+      const res = await client.get(url, {
+        "User-Agent": this.userAgent(),
+        Range: "bytes=0-15",
+      });
+      if (!res || res.statusCode !== 206) return false;
+      const type = this.headerOf(res, "content-type").toLowerCase();
+      return type.indexOf("text/html") === -1;
+    } catch (e) {
+      console.log("doronime: cek berkas gagal untuk " + url + ": " + e);
+      return false;
+    }
+  }
+
+  /**
+   * Groups inside #contentLink: several `Download__title` files (Mkv, h265),
+   * each holding `Download__group`s by quality, each listing hosts.
+   */
+  parseDownloads(doc) {
+    const container = (doc.select("#contentLink") || [])[0];
+    if (!container) return [];
+    const out = [];
+    const children = container.children || [];
+    let format = "";
+    for (let i = 0; i < children.length; i++) {
+      const child = children[i];
+      const cls = safeString(child.className);
+      if (cls.indexOf("Download__title") !== -1) {
+        format = cleanText(child.text);
+        continue;
+      }
+      if (cls.indexOf("Download__container") === -1) continue;
+      const groups = child.children || [];
+      for (let g = 0; g < groups.length; g++) {
+        const group = groups[g];
+        if (safeString(group.className).indexOf("Download__group") === -1) continue;
+        const quality = cleanText(group.selectFirst(".Download__group-title").text);
+        const anchors = group.select(".Download__link a[href]") || [];
+        for (let a = 0; a < anchors.length; a++) {
+          const href = safeString(anchors[a].attr("href"));
+          if (href.indexOf("/download?id=") === -1) continue;
+          out.push({
+            url: this.resolve(href),
+            quality: quality,
+            format: format,
+            host: cleanText(anchors[a].selectFirst("span.d-none.d-md-block").text),
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  async getVideoList(url) {
+    const pageUrl = this.resolve(url);
+    const doc = await this.fetchDoc(pageUrl);
+    if (!doc) throw new Error("Doronime: halaman episode tidak terbaca (" + url + ").");
+
+    const entries = this.parseDownloads(doc);
+    const drive = entries.filter(function (entry) {
+      return /gdrive|google/i.test(entry.host);
+    });
+    if (!drive.length) {
+      const hosts = entries.map(function (entry) { return entry.host; }).filter(function (h) { return !!h; });
+      throw new Error("Doronime: tidak ada tautan Google Drive di episode ini" +
+        (hosts.length ? " (hanya " + hosts.join(", ") + ")" : "") +
+        ". Buka halaman episode lewat WebView untuk mengunduh manual.");
+    }
+
+    // Highest-preferred qualities first, so the expensive per-link resolution
+    // (three requests, or a WebView for the JS gate) is spent on what the user
+    // actually wants. One four-host episode otherwise costs 20 chain walks.
+    const ordered = sortVideos(
+      drive.map(function (entry) {
+        return {
+          quality: entry.quality,
+          originalUrl: entry.url,
+          server: entry.format,
+          entry: entry,
+        };
+      }),
+      this.preferredQualities(),
+      this.preferredServers(),
+    );
+    const picks = [];
+    const seenQuality = {};
+    for (let i = 0; i < ordered.length && picks.length < 4; i++) {
+      const key = ordered[i].quality + "|" + String(ordered[i].server).toLowerCase();
+      if (seenQuality[key]) continue;
+      seenQuality[key] = true;
+      picks.push(ordered[i].entry);
+    }
+
+    // The JS gate needs a real browser and is slow; two solves per episode is
+    // enough to offer an alternative quality without minutes of waiting.
+    let gateBudget = 2;
+    const self = this;
+    const resolved = await this.mapLimit(picks, 2, async function (entry) {
+      const needsGate = async function (url) {
+        const first = await self.resolveSafelink(url);
+        if (first.target) return first.target;
+        // Only the known browser-only shorteners are worth a WebView; any other
+        // destination is a changed chain and is reported, not guessed at.
+        if (!first.gate || !DORO_GATE_HOSTS.test(hostOf(first.gate))) return "";
+        if (gateBudget <= 0) return "";
+        gateBudget--;
+        console.log("doronime: gerbang JS, memakai WebView: " + first.gate);
+        return self.gateViaWebview(first.gate);
+      };
+      const target = await needsGate(entry.url);
+      const direct = self.driveDirect(target);
+      if (!direct) {
+        if (target) console.log("doronime: bukan tautan Google Drive: " + target);
+        return null;
+      }
+      if (!(await self.drivePlayable(direct))) {
+        console.log("doronime: berkas tidak bisa diakses: " + entry.quality + " " + entry.url);
+        return null;
+      }
+      const label = entry.quality || "Default";
+      const quality = /h265/i.test(entry.format) ? label + " (h265)" : label;
+      return {
+        url: direct,
+        quality: quality,
+        originalUrl: entry.url,
+        headers: { "User-Agent": self.userAgent(), Referer: self.getBaseUrl() + "/" },
+        subtitles: [],
+        audios: [],
+      };
+    });
+
+    const results = [];
+    resolved.forEach(function (video) { if (video) results.push(video); });
+    if (!results.length) throw new Error(DORO_CHAIN_ERROR);
+    return sortVideos(results, this.preferredQualities(), this.preferredServers());
+  }
+
+  // ------------------------------------------------------------ filters
+
+  getFilterList() {
+    const options = [
+      { type_name: "SelectOption", name: "Semua anime", value: "/anime" },
+      { type_name: "SelectOption", name: "Movie", value: "/movie" },
+      { type_name: "SelectOption", name: "Batch", value: "/batch" },
+    ];
+    for (let i = 0; i < DORO_GENRES.length; i++) {
+      options.push({
+        type_name: "SelectOption",
+        name: "Genre: " + DORO_GENRES[i][0],
+        value: "/genre/" + DORO_GENRES[i][1],
+      });
+    }
+    return [
+      {
+        type_name: "SelectFilter",
+        type: "kategori",
+        name: "Kategori",
+        state: 0,
+        values: options,
+      },
+      { type_name: "HeaderFilter", type: "note", name: "Kategori dipakai saat kolom pencarian kosong." },
+    ];
+  }
+
+  getSourcePreferences() {
+    return this.basePreferences(DORO_SERVERS);
+  }
+}

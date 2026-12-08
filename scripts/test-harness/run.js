@@ -102,7 +102,7 @@ const NO_STREAM = new Map([
   ["Kuronime", /pemutar terenkripsi/],
 ]);
 
-const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)"]);
+const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime"]);
 
 /**
  * The selection rule of Mangayomi's download_provider.dart (0.9.96): a video

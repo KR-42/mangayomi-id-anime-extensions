@@ -154,6 +154,28 @@
     "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Video dari server Hydrax (sampai 1080p) dan bisa diunduh lewat tombol unduh Mangayomi; kualitas unduhan mengikuti Kualitas yang diutamakan. Server Apollo belum didukung. v0.1.1: peringatan unduhan 1080p lambat dihapus, karena di HP unduhannya ternyata cepat. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
   },
   {
+    "name": "Doronime",
+    "id": 441062476,
+    "baseUrl": "https://doronime.id",
+    "lang": "id",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/icons/doronime.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": false,
+    "hasCloudflare": false,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/doronime.js",
+    "apiUrl": "",
+    "version": "0.1.0",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Situs unduhan (tanpa pemutar). v0.1.0: daftar anime, pencarian, filter genre/movie/batch, detail, dan daftar episode berfungsi. Video diambil dengan menelusuri alur unduhan situs sendiri (halaman unduhan -> safelink -> Google Drive), jadi episode bisa diputar dan diunduh langsung; hanya Google Drive yang diputar (AceFile meminta login). Tautan lama langsung menghasilkan berkas; tautan baru yang lewat gerbang iklan ber-skrip diselesaikan lewat WebView aplikasi, jadi buka Tampilan Web sekali bila tombol putar gagal. Berkasnya .mkv softsub: subtitle menempel di dalam berkas. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+  },
+  {
     "name": "Kuronime",
     "id": 76699436,
     "baseUrl": "https://kuronime.sbs",

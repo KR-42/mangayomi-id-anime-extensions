@@ -1,0 +1,68 @@
+{
+  "source": "Doronime",
+  "captured": "2026-12-08",
+  "note": "Situs Laravel berisi unduhan saja. Semua berkas adalah potongan asli halaman (script/style/Loader/banner dibuang): catalog.html = bagian 'Daftar Anime' dari /anime?page=1, home.html = bagian 'Anime Terbaru' dari beranda, search.html = bagian 'Pencarian Anime: pernikahan' (satu hasil), detail.html = header+Sinopsis+Daftar Episode dari /anime/4-tukang-ngibul, episode.html = #contentLink dari /anime/4-tukang-ngibul/episode-1 (grup Mkv dan h265). download.html adalah halaman /download?id= yang dipangkas (meta csrf-token + tombol SafelinkChecker), dan entri sesudahnya meniru balasan safelink, /go, serta HEAD Google Drive. Aturan asli yang diuji di scripts/test-harness/doronime-scenarios.js, karena di sana cookie/CSRF/Referer bisa diperiksa.",
+  "responses": [
+    {
+      "url": "https://doronime.id/",
+      "file": "home.html"
+    },
+    {
+      "url": "https://doronime.id/anime?page=1",
+      "file": "catalog.html"
+    },
+    {
+      "url": "https://doronime.id/anime?page=2",
+      "file": "catalog.html"
+    },
+    {
+      "url": "https://doronime.id/search?s=naruto&page=1",
+      "file": "search.html"
+    },
+    {
+      "url": "https://doronime.id/search?s=one&page=1",
+      "file": "search.html"
+    },
+    {
+      "url": "https://doronime.id/anime/4-tukang-ngibul",
+      "file": "detail.html"
+    },
+    {
+      "match": "doronime\\.id/anime/[a-z0-9-]+/(?:episode-[a-z0-9-]+|batch)$",
+      "file": "episode.html"
+    },
+    {
+      "method": "GET",
+      "match": "^https://doronime\\.id/download\\?id=",
+      "file": "download.html",
+      "headers": {
+        "set-cookie": "uuid=fixture-uuid; Max-Age=7200; path=/; httponly, XSRF-TOKEN=fixture-xsrf; Max-Age=7200; path=/, doronime_session=fixture-session; Max-Age=7200; path=/; httponly"
+      }
+    },
+    {
+      "method": "POST",
+      "match": "^https://doronime\\.id/safelink$",
+      "body": "^id=",
+      "file": "safelink.json"
+    },
+    {
+      "method": "GET",
+      "match": "^https://doronime\\.id/go/",
+      "status": 302,
+      "file": "empty.txt",
+      "headers": {
+        "location": "https://pemendek.mekatik.my.id/st/?api=fixture&url=https%3A%2F%2Fdrive.google.com%2Fuc%3Fexport%3Ddownload%26id%3DFIXTURE1080"
+      }
+    },
+    {
+      "method": "GET",
+      "match": "^https://drive\\.usercontent\\.google\\.com/download",
+      "file": "empty.txt",
+      "headers": {
+        "content-type": "application/octet-stream",
+        "content-range": "bytes 0-15/1024"
+      },
+      "status": 206
+    }
+  ]
+}

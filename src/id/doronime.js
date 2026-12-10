@@ -39,10 +39,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.1: tautan Google Drive yang lewat gerbang iklan ber-skrip kini benar-benar dibuka. Gerbang itu tidak berpindah sendiri: halamannya menghitung sidik browser lalu menunggu tombolnya ditekan (Open -> tunggu -> Next -> Go to Link). Ekstensi membukanya di WebView aplikasi dan menekan tombol itu seperti pengguna, lalu memakai alamat Drive dari jawaban gerbangnya sendiri. Tautan lama yang masih memakai shortener biasa tetap langsung jalan. Untuk AnymeX: fitur WebView di sana ada, tetapi ekstensi ini hanya mengarahkan ke Drive, sehingga bila aplikasinya tidak memutar file Drive, pakai Mangayomi. Berkas .mkv softsub; unduhan mengikuti Kualitas yang diutamakan. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.2: PERBAIKAN PENTING — tautan Google Drive tidak lagi membawa Referer situs. Google menolak permintaan yang ber-Referer dengan halaman peringatan virus (HTML), sehingga pemutar menerima halaman, bukan video; tanpa Referer berkasnya keluar normal (206). Inilah sebab video tampak kosong meski tautannya benar. v0.1.1: tautan lewat gerbang iklan ber-skrip kini dibuka di WebView aplikasi dengan menekan tombol gerbangnya. Tautan lama (shortener biasa) langsung jalan; episode terbaru memakainya, jadi semua episode baru bisa diputar sampai 1080p. Berkas .mkv softsub; unduhan mengikuti Kualitas yang diutamakan. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Untuk AnymeX: ekstensi ini hanya memberi tautan Drive — bila pemutarnya menolak berkas Drive, pakai Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -699,7 +699,10 @@ class DefaultExtension extends IdBaseProvider {
         url: direct,
         quality: quality,
         originalUrl: entry.url,
-        headers: { "User-Agent": self.userAgent(), Referer: self.getBaseUrl() + "/" },
+        // No Referer: Google Drive answers a request carrying one with the
+        // virus-scan HTML (200 text/html) instead of the file (206). Verified
+        // 10 Dec 2026 — the same URL 206s without it.
+        headers: { "User-Agent": self.userAgent() },
         subtitles: [],
         audios: [],
       };

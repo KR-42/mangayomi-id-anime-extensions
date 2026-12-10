@@ -166,8 +166,8 @@ async function chainProducesPlayableDriveUrls() {
     "originalUrl stays on the site's download page");
   ok(videos.every((v) => /Mozilla/i.test(String((v.headers || {})["User-Agent"] || ""))),
     "every media entry carries a browser User-Agent (Drive refuses Lavf/VLC)");
-  ok(videos.every((v) => v.headers && v.headers.Referer === "https://doronime.id/"),
-    "every media entry carries the site Referer");
+  ok(videos.every((v) => v.headers && !v.headers.Referer),
+    "media entries carry no Referer: Google Drive serves the virus-scan HTML when one is sent");
 
   const post = state.calls.find((c) => c.method === "POST");
   ok(post && /doronime_session=/.test(post.headers.Cookie) && /uuid=/.test(post.headers.Cookie),

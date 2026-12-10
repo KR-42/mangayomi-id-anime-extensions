@@ -525,8 +525,19 @@ async function acefileMirrorsTheDriveFile() {
       if (url.indexOf("https://doronime.id/go/ace1") === 0) {
         return { status: 302, headers: { location: "https://pemendek.mekatik.my.id/st/?api=x&url=" + encodeURIComponent("https://acefile.co/f/112399825") }, body: "" };
       }
-      if (url.indexOf("https://doronime.id/go/") === 0) {
-        return { status: 302, headers: { location: "https://pemendek.mekatik.my.id/st/?api=x&url=" + encodeURIComponent("https://drive.google.com/uc?export=download&id=DRIVEID1") }, body: "" };
+      if (url.indexOf("https://doronime.id/go/gd1") === 0) {
+        // The GDrive route is dead here, so AceFile is the fallback under test.
+        return { status: 302, headers: { location: "https://doronime.id" }, body: "" };
+      }
+      if (url.indexOf("https://doronime.id/go/ace1") === 0) {
+        return {
+          status: 302,
+          headers: {
+            location: "https://pemendek.mekatik.my.id/st/?api=x&url=" +
+              encodeURIComponent("https://acefile.co/f/112399825"),
+          },
+          body: "",
+        };
       }
       if (url.indexOf("https://acefile.co/service/resource_check/") === 0) {
         return { status: 200, headers: {}, body: '{"code":200,"data":"DRIVEID1"}' };
@@ -538,11 +549,21 @@ async function acefileMirrorsTheDriveFile() {
     },
   });
   const videos = await rt.extension.getVideoList(EPISODE);
-  ok(videos.length === 2, "one GDrive plus one AceFile entry, got " + videos.length);
+  ok(videos.length === 1, "the AceFile fallback yields one video, got " + videos.length);
   ok(videos.some(function (v) { return v.server === "AceFile"; }),
-    "the AceFile entry is offered as its own server");
+    "when the GDrive route dies the AceFile entry is offered as its own server");
+  // The preference list is what the user sees under "Server yang diutamakan";
+  // a server offered in the video list but missing there cannot be ranked.
+  const declared = rt.extension.getSourcePreferences()
+    .find(function (p) { return p.key === "preferred_server"; });
+  const entries = (declared && declared.multiSelectListPreference.entries) || [];
+  ok(entries.indexOf("GDrive") !== -1 && entries.indexOf("AceFile") !== -1,
+    "both servers are declared in the preference, got: " + entries.join(", "));
+  ok(videos.every(function (v) { return v.server && v.server !== ""; }),
+    "every video carries a server label, got: " + videos.map(function (v) { return v.server; }).join(","));
   ok(videos.every(function (v) { return /id=DRIVEID1/.test(v.url); }),
-    "both play the same Drive file, got " + videos.map(function (v) { return v.url; }).join(" | "));
+    "the AceFile server plays the Drive file it mirrors, got " +
+      videos.map(function (v) { return v.url; }).join(" | "));
 }
 
 async function acefileWithNoIdIsDropped() {

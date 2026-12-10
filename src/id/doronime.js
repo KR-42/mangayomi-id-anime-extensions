@@ -39,10 +39,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.4: AceFile kini jadi server kedua. Pemutar AceFile sendiri tidak bisa dipakai (berkasnya dilindungi dan harus login untuk menyalin), tetapi endpoint publiknya menyebut berkas Google Drive yang sama, jadi entri AceFile diputar dari berkas Drive itu tanpa akun. Mirror situs (drive.mekatik.my.id) juga sudah bisa diunduh: akhiran .mkv ditaruh di query (?x=.mkv) karena path bersufiks ditolak. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -50,7 +50,7 @@ const mangayomiSources = [{
 // to exist first. `npm run build` replaces this line.
 // @@INLINE_SHARED@@
 
-const DORO_SERVERS = ["GDrive"];
+const DORO_SERVERS = ["GDrive", "AceFile"];
 
 // Genre slugs from /genre (8 Dec 2026).
 const DORO_GENRES = [
@@ -706,7 +706,7 @@ class DefaultExtension extends IdBaseProvider {
         return {
           quality: entry.quality,
           originalUrl: entry.url,
-          server: entry.format,
+          server: "GDrive",
           entry: entry,
         };
       }),
@@ -716,10 +716,13 @@ class DefaultExtension extends IdBaseProvider {
     const picks = [];
     const seenQuality = {};
     for (let i = 0; i < ordered.length && picks.length < 4; i++) {
-      const key = ordered[i].quality + "|" + String(ordered[i].server).toLowerCase();
+      // Format matters: the same quality exists twice (Mkv and h265), and both
+      // should be offered. The server label alone no longer tells them apart.
+      const entry = ordered[i].entry;
+      const key = ordered[i].quality + "|" + String(entry.format).toLowerCase();
       if (seenQuality[key]) continue;
       seenQuality[key] = true;
-      picks.push(ordered[i].entry);
+      picks.push(entry);
     }
 
     // The JS gate needs a real browser and is slow; two solves per episode is
@@ -754,6 +757,7 @@ class DefaultExtension extends IdBaseProvider {
         url: direct,
         quality: quality,
         originalUrl: entry.url,
+        server: "GDrive",
         // No Referer: Google Drive answers a request carrying one with the
         // virus-scan HTML (200 text/html) instead of the file (206). Verified
         // 10 Dec 2026 — the same URL 206s without it.
@@ -766,10 +770,12 @@ class DefaultExtension extends IdBaseProvider {
     const results = [];
     resolved.forEach(function (video) { if (video) results.push(video); });
 
-    // AceFile as a second server: same Drive file, different route. Only the
-    // top two qualities are resolved (one shortener walk each) so the list gains
-    // a real alternative without duplicating every quality label.
-    {
+    // AceFile as a fallback server: it plays the *same* Drive file through
+    // resource_check, so listing it alongside GDrive would duplicate every
+    // quality with an identical stream. It is offered when the GDrive path
+    // produced nothing (dead shortener, changed gate) — then it is the only way
+    // to watch the episode.
+    if (!results.length) {
       const ace = entries.filter(function (entry) {
         return /acefile/i.test(entry.host);
       });

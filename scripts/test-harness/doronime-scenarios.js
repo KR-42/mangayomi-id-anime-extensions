@@ -49,6 +49,8 @@ const SAFELINK_GATE =
   '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/gate1"}}';
 const SAFELINK_WEIRD =
   '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/weird1"}}';
+const SAFELINK_MIRROR =
+  '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/mirror1"}}';
 
 const SHORTENER_LOCATION =
   "https://pemendek.mekatik.my.id/st/?api=abc&url=" +
@@ -422,6 +424,69 @@ async function webviewScriptDrivesTheGate() {
     "the Drive address from /api/go is reported, got: " + String(page.reported).slice(0, 70));
 }
 
+
+/**
+ * The mekatik mirror (drive.mekatik.my.id) serves the file itself with no
+ * extension, and it rejects a path suffix with a 307 — unlike Google Drive,
+ * which needs `;.mkv` for Mangayomi's download picker. Both hosts must therefore
+ * be handled differently in the same run.
+ */
+async function mirrorHostPlaysWithoutSuffix() {
+  const state = { calls: [] };
+  const rt = createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Doronime", id: 441062476, baseUrl: "https://doronime.id", lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/doronime.js",
+    },
+    transport: async function (method, url, headers) {
+      state.calls.push({ method, url });
+      if (url === "https://doronime.id" + EPISODE) {
+        return {
+          status: 200,
+          headers: {},
+          body: '<div id="contentLink"><div class="Download__container"><div class="Download__group">' +
+            '<div class="Download__group-title">1080p</div><div class="Download__link">' +
+            '<span><a href="https://doronime.id/download?id=mirror1080"><span class="d-none d-md-block">GDrive</span></a></span>' +
+            "</div></div></div></div>",
+        };
+      }
+      if (method === "GET" && url === "https://doronime.id/download?id=mirror1080") {
+        return {
+          status: 200,
+          headers: { "set-cookie": "uuid=u; path=/, doronime_session=s; path=/; httponly" },
+          body: '<meta name="csrf-token" content="tok">',
+        };
+      }
+      if (method === "POST" && url === "https://doronime.id/safelink") {
+        return { status: 200, headers: {}, body: SAFELINK_MIRROR };
+      }
+      if (method === "GET" && url.indexOf("https://doronime.id/go/") === 0) {
+        return {
+          status: 302,
+          headers: {
+            location: "https://pemendek.mekatik.my.id/st/?api=x&url=" +
+              encodeURIComponent("https://drive.mekatik.my.id/zyyigkvzrzuzzcc"),
+          },
+          body: "",
+        };
+      }
+      if (method === "GET" && url.indexOf("https://drive.mekatik.my.id/") === 0) {
+        // The mirror answers 206 video/matroska; a path suffix would 307.
+        const suffixed = /;|%3B/.test(url);
+        return suffixed
+          ? { status: 307, headers: { "content-type": "text/html" }, body: "<html>" }
+          : { status: 206, headers: { "content-type": "video/matroska" }, body: "\u001aE" };
+      }
+      throw new Error("unexpected request " + method + " " + url);
+    },
+  });
+  const videos = await rt.extension.getVideoList(EPISODE);
+  ok(videos.length === 1, "the mirror link becomes one video, got " + videos.length);
+  ok(videos[0] && /^https:\/\/drive\.mekatik\.my\.id\/zyyigkvzrzuzzcc$/.test(videos[0].url),
+    "the mirror URL is used as-is, without a path suffix, got " + (videos[0] && videos[0].url));
+}
+
 (async () => {
   const scenarios = [
     ["chainProducesPlayableDriveUrls", chainProducesPlayableDriveUrls],
@@ -431,6 +496,7 @@ async function webviewScriptDrivesTheGate() {
     ["jsGateUsesTheAppWebview", jsGateUsesTheAppWebview],
     ["unknownShortenerIsNotGuessed", unknownShortenerIsNotGuessed],
     ["webviewScriptDrivesTheGate", webviewScriptDrivesTheGate],
+    ["mirrorHostPlaysWithoutSuffix", mirrorHostPlaysWithoutSuffix],
   ];
   for (const [name, fn] of scenarios) {
     const before = failures.length;

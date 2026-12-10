@@ -166,14 +166,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/doronime.js",
     "apiUrl": "",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Situs unduhan (tanpa pemutar). v0.1.2: PERBAIKAN PENTING — tautan Google Drive tidak lagi membawa Referer situs. Google menolak permintaan yang ber-Referer dengan halaman peringatan virus (HTML), sehingga pemutar menerima halaman, bukan video; tanpa Referer berkasnya keluar normal (206). Inilah sebab video tampak kosong meski tautannya benar. v0.1.1: tautan lewat gerbang iklan ber-skrip kini dibuka di WebView aplikasi dengan menekan tombol gerbangnya. Tautan lama (shortener biasa) langsung jalan; episode terbaru memakainya, jadi semua episode baru bisa diputar sampai 1080p. Berkas .mkv softsub; unduhan mengikuti Kualitas yang diutamakan. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Untuk AnymeX: ekstensi ini hanya memberi tautan Drive — bila pemutarnya menolak berkas Drive, pakai Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "Situs unduhan (tanpa pemutar). v0.1.3: dua jenis tautan berkas kini dikenali. Sebagian episode memakai Google Drive, sebagian lagi mirror berkas milik situs (drive.mekatik.my.id) yang isinya berkas .mkv langsung — itulah yang membuat episode seperti Kerjaan Solo Tabib Sableng S3 gagal padahal tautannya benar. Keduanya sekarang bisa diputar (206). Catatan: unduhan lewat tombol Mangayomi hanya berlaku untuk tautan Google Drive; mirror tidak berekstensi sehingga dilewati pemilih unduhan, tetapi tetap bisa ditonton. v0.1.2: tautan Google Drive tidak lagi membawa Referer (Google menjawab halaman HTML bila ada Referer). v0.1.1: gerbang iklan ber-skrip dibuka di WebView aplikasi. AceFile tidak dipakai: berkasnya dilindungi dan wajib login untuk menyalin. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Kuronime",

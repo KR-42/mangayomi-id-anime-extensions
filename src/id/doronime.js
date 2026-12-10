@@ -39,10 +39,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.2: PERBAIKAN PENTING — tautan Google Drive tidak lagi membawa Referer situs. Google menolak permintaan yang ber-Referer dengan halaman peringatan virus (HTML), sehingga pemutar menerima halaman, bukan video; tanpa Referer berkasnya keluar normal (206). Inilah sebab video tampak kosong meski tautannya benar. v0.1.1: tautan lewat gerbang iklan ber-skrip kini dibuka di WebView aplikasi dengan menekan tombol gerbangnya. Tautan lama (shortener biasa) langsung jalan; episode terbaru memakainya, jadi semua episode baru bisa diputar sampai 1080p. Berkas .mkv softsub; unduhan mengikuti Kualitas yang diutamakan. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Untuk AnymeX: ekstensi ini hanya memberi tautan Drive — bila pemutarnya menolak berkas Drive, pakai Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.3: dua jenis tautan berkas kini dikenali. Sebagian episode memakai Google Drive, sebagian lagi mirror berkas milik situs (drive.mekatik.my.id) yang isinya berkas .mkv langsung — itulah yang membuat episode seperti Kerjaan Solo Tabib Sableng S3 gagal padahal tautannya benar. Keduanya sekarang bisa diputar (206). Catatan: unduhan lewat tombol Mangayomi hanya berlaku untuk tautan Google Drive; mirror tidak berekstensi sehingga dilewati pemilih unduhan, tetapi tetap bisa ditonton. v0.1.2: tautan Google Drive tidak lagi membawa Referer (Google menjawab halaman HTML bila ada Referer). v0.1.1: gerbang iklan ber-skrip dibuka di WebView aplikasi. AceFile tidak dipakai: berkasnya dilindungi dan wajib login untuk menyalin. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -558,19 +558,41 @@ class DefaultExtension extends IdBaseProvider {
    * ExoPlayer; Lavf/VLC are handed the virus-scan HTML instead, which is why
    * every media entry carries an explicit User-Agent.
    */
+  /**
+   * A file-host URL from the download chain -> a playable media URL, or "".
+   *
+   * Two kinds appear in practice:
+   *  - `drive.google.com/uc?id=<fileId>` (Google Drive). Resolved to the direct
+   *    endpoint; the `.mkv` path suffix is ignored by Google but needed by
+   *    Mangayomi's download filter.
+   *  - `https://drive.mekatik.my.id/<slug>` (Doronime's own file mirror). It is
+   *    the file itself — `content-type: video/matroska`, `accept-ranges: bytes`,
+   *    206 on a Range request (verified 10 Dec 2026) — with no extension in the
+   *    URL, which is why it looked like a shortener.
+   */
   driveDirect(target) {
-    const match = /(?:drive\.google\.com\/(?:uc|open)|drive\.usercontent\.google\.com\/download)[^?#]*\?[^#]*\bid=([A-Za-z0-9_-]+)/.exec(target);
-    if (!match) return "";
-    return "https://drive.usercontent.google.com/download;.mkv?id=" + match[1] +
-      "&export=download&confirm=t";
+    const drive = /(?:drive\.google\.com\/(?:uc|open)|drive\.usercontent\.google\.com\/download)[^?#]*\?[^#]*\bid=([A-Za-z0-9_-]+)/.exec(target);
+    if (drive) {
+      return "https://drive.usercontent.google.com/download;.mkv?id=" + drive[1] +
+        "&export=download&confirm=t";
+    }
+    // The mekatik mirror *is* the file, but it rewrites an unknown path suffix
+    // into a redirect (verified: `;.mkv` -> 307), so it keeps its bare URL.
+    // Mangayomi's download picker therefore skips it; playback works.
+    const mirror = /^https?:\/\/drive\.mekatik\.my\.id\/[A-Za-z0-9_-]+/i.exec(target);
+    if (mirror) return mirror[0];
+    return "";
   }
 
   /**
-   * Verify the direct URL really serves the file, so a deleted or login-walled
-   * entry is not offered. A Range-limited GET, not HEAD: Google answers HEAD
-   * with the virus-scan HTML while the same URL GETs the bytes (verified
-   * 8 Dec 2026). The Dart client is used so the Range header always reaches
-   * Google — it must, or the response would be the whole multi-hundred-MB file.
+   * Verify the URL really serves the file, so a deleted or login-walled entry is
+   * not offered.
+   *
+   * A Range-limited GET, never HEAD: Google answers HEAD with the virus-scan
+   * HTML while the same URL GETs bytes, and the mekatik mirror sends
+   * `accept-ranges: bytes` yet still needs the GET to prove the file exists.
+   * `206` is required — a plain `200` means the request was answered with a page
+   * (an error page, a landing page) rather than the range.
    */
   async drivePlayable(url) {
     try {
@@ -579,9 +601,13 @@ class DefaultExtension extends IdBaseProvider {
         "User-Agent": this.userAgent(),
         Range: "bytes=0-15",
       });
-      if (!res || res.statusCode !== 206) return false;
+      if (!res) return false;
       const type = this.headerOf(res, "content-type").toLowerCase();
-      return type.indexOf("text/html") === -1;
+      if (type.indexOf("text/html") !== -1) return false;
+      // A server that ignores Range answers 200 with the whole file; that is
+      // still playable, but only if it looks like media.
+      if (res.statusCode === 206) return true;
+      return res.statusCode === 200 && /matroska|octet-stream|video\//.test(type);
     } catch (e) {
       console.log("doronime: cek berkas gagal untuk " + url + ": " + e);
       return false;

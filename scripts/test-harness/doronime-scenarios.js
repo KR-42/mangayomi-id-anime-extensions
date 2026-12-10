@@ -49,6 +49,16 @@ const SAFELINK_GATE =
   '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/gate1"}}';
 const SAFELINK_WEIRD =
   '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/weird1"}}';
+const ACE_EPISODE =
+  '<div id="contentLink"><div class="Download__container"><div class="Download__group">' +
+  '<div class="Download__group-title">1080p</div><div class="Download__link">' +
+  '<span><a href="https://doronime.id/download?id=gd1"><span class="d-none d-md-block">GDrive</span></a></span>' +
+  '<span><a href="https://doronime.id/download?id=ace1"><span class="d-none d-md-block">AceFile</span></a></span>' +
+  '</div></div></div></div>';
+const SAFELINK_GD1 =
+  '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/gd1"}}';
+const SAFELINK_ACE1 =
+  '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/ace1"}}';
 const SAFELINK_MIRROR =
   '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/mirror1"}}';
 
@@ -483,8 +493,92 @@ async function mirrorHostPlaysWithoutSuffix() {
   });
   const videos = await rt.extension.getVideoList(EPISODE);
   ok(videos.length === 1, "the mirror link becomes one video, got " + videos.length);
-  ok(videos[0] && /^https:\/\/drive\.mekatik\.my\.id\/zyyigkvzrzuzzcc$/.test(videos[0].url),
-    "the mirror URL is used as-is, without a path suffix, got " + (videos[0] && videos[0].url));
+  ok(videos[0] && /^https:\/\/drive\.mekatik\.my\.id\/zyyigkvzrzuzzcc\?x=\.mkv$/.test(videos[0].url),
+    "the mirror keeps its bare path and puts the .mkv suffix in the query " +
+      "(a path suffix would 307), got " + (videos[0] && videos[0].url));
+}
+
+
+/**
+ * AceFile cannot be played on its own (its player asks the visitor to copy the
+ * file into their own Drive, which needs an account), but its public
+ * `resource_check` names the same Drive file the GDrive entry points at. An
+ * AceFile entry is therefore offered as a second server playing that Drive file,
+ * and dropped when the id does not resolve.
+ */
+async function acefileMirrorsTheDriveFile() {
+  const rt = createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Doronime", id: 441062476, baseUrl: "https://doronime.id", lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/doronime.js",
+    },
+    transport: async function (method, url, headers, body) {
+      if (url === "https://doronime.id" + EPISODE) return { status: 200, headers: {}, body: ACE_EPISODE };
+      if (method === "GET" && url.indexOf("https://doronime.id/download?id=") === 0) {
+        return { status: 200, headers: { "set-cookie": "uuid=u; path=/, doronime_session=s; path=/" }, body: '<meta name="csrf-token" content="tok">' };
+      }
+      if (method === "POST" && url === "https://doronime.id/safelink") {
+        const ace = String(body || "").indexOf("ace1") !== -1;
+        return { status: 200, headers: {}, body: ace ? SAFELINK_ACE1 : SAFELINK_GD1 };
+      }
+      if (url.indexOf("https://doronime.id/go/ace1") === 0) {
+        return { status: 302, headers: { location: "https://pemendek.mekatik.my.id/st/?api=x&url=" + encodeURIComponent("https://acefile.co/f/112399825") }, body: "" };
+      }
+      if (url.indexOf("https://doronime.id/go/") === 0) {
+        return { status: 302, headers: { location: "https://pemendek.mekatik.my.id/st/?api=x&url=" + encodeURIComponent("https://drive.google.com/uc?export=download&id=DRIVEID1") }, body: "" };
+      }
+      if (url.indexOf("https://acefile.co/service/resource_check/") === 0) {
+        return { status: 200, headers: {}, body: '{"code":200,"data":"DRIVEID1"}' };
+      }
+      if (url.indexOf("https://drive.usercontent.google.com/download") === 0) {
+        return { status: 206, headers: { "content-type": "application/octet-stream" }, body: "\u001aE" };
+      }
+      throw new Error("unexpected request " + method + " " + url);
+    },
+  });
+  const videos = await rt.extension.getVideoList(EPISODE);
+  ok(videos.length === 2, "one GDrive plus one AceFile entry, got " + videos.length);
+  ok(videos.some(function (v) { return v.server === "AceFile"; }),
+    "the AceFile entry is offered as its own server");
+  ok(videos.every(function (v) { return /id=DRIVEID1/.test(v.url); }),
+    "both play the same Drive file, got " + videos.map(function (v) { return v.url; }).join(" | "));
+}
+
+async function acefileWithNoIdIsDropped() {
+  const rt = createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Doronime", id: 441062476, baseUrl: "https://doronime.id", lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/doronime.js",
+    },
+    transport: async function (method, url, headers, body) {
+      if (url === "https://doronime.id" + EPISODE) return { status: 200, headers: {}, body: ACE_EPISODE };
+      if (method === "GET" && url.indexOf("https://doronime.id/download?id=") === 0) {
+        return { status: 200, headers: { "set-cookie": "uuid=u; path=/, doronime_session=s; path=/" }, body: '<meta name="csrf-token" content="tok">' };
+      }
+      if (method === "POST" && url === "https://doronime.id/safelink") {
+        const ace = String(body || "").indexOf("ace1") !== -1;
+        return { status: 200, headers: {}, body: ace ? SAFELINK_ACE1 : SAFELINK_GD1 };
+      }
+      if (url.indexOf("https://doronime.id/go/ace1") === 0) {
+        return { status: 302, headers: { location: "https://pemendek.mekatik.my.id/st/?api=x&url=" + encodeURIComponent("https://acefile.co/f/112399825") }, body: "" };
+      }
+      if (url.indexOf("https://doronime.id/go/") === 0) {
+        return { status: 302, headers: { location: "https://pemendek.mekatik.my.id/st/?api=x&url=" + encodeURIComponent("https://drive.google.com/uc?export=download&id=DRIVEID1") }, body: "" };
+      }
+      if (url.indexOf("https://acefile.co/service/resource_check/") === 0) {
+        return { status: 200, headers: {}, body: '{"code":404}' };
+      }
+      if (url.indexOf("https://drive.usercontent.google.com/download") === 0) {
+        return { status: 206, headers: { "content-type": "application/octet-stream" }, body: "\u001aE" };
+      }
+      throw new Error("unexpected request " + method + " " + url);
+    },
+  });
+  const videos = await rt.extension.getVideoList(EPISODE);
+  ok(videos.length === 1 && !videos.some(function (v) { return v.server === "AceFile"; }),
+    "an unresolvable AceFile entry is dropped instead of listed broken");
 }
 
 (async () => {
@@ -497,6 +591,8 @@ async function mirrorHostPlaysWithoutSuffix() {
     ["unknownShortenerIsNotGuessed", unknownShortenerIsNotGuessed],
     ["webviewScriptDrivesTheGate", webviewScriptDrivesTheGate],
     ["mirrorHostPlaysWithoutSuffix", mirrorHostPlaysWithoutSuffix],
+    ["acefileMirrorsTheDriveFile", acefileMirrorsTheDriveFile],
+    ["acefileWithNoIdIsDropped", acefileWithNoIdIsDropped],
   ];
   for (const [name, fn] of scenarios) {
     const before = failures.length;

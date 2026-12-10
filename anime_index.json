@@ -166,14 +166,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/doronime.js",
     "apiUrl": "",
-    "version": "0.1.3",
+    "version": "0.1.4",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Situs unduhan (tanpa pemutar). v0.1.3: dua jenis tautan berkas kini dikenali. Sebagian episode memakai Google Drive, sebagian lagi mirror berkas milik situs (drive.mekatik.my.id) yang isinya berkas .mkv langsung — itulah yang membuat episode seperti Kerjaan Solo Tabib Sableng S3 gagal padahal tautannya benar. Keduanya sekarang bisa diputar (206). Catatan: unduhan lewat tombol Mangayomi hanya berlaku untuk tautan Google Drive; mirror tidak berekstensi sehingga dilewati pemilih unduhan, tetapi tetap bisa ditonton. v0.1.2: tautan Google Drive tidak lagi membawa Referer (Google menjawab halaman HTML bila ada Referer). v0.1.1: gerbang iklan ber-skrip dibuka di WebView aplikasi. AceFile tidak dipakai: berkasnya dilindungi dan wajib login untuk menyalin. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "Situs unduhan (tanpa pemutar). v0.1.4: AceFile kini jadi server kedua. Pemutar AceFile sendiri tidak bisa dipakai (berkasnya dilindungi dan harus login untuk menyalin), tetapi endpoint publiknya menyebut berkas Google Drive yang sama, jadi entri AceFile diputar dari berkas Drive itu tanpa akun. Mirror situs (drive.mekatik.my.id) juga sudah bisa diunduh: akhiran .mkv ditaruh di query (?x=.mkv) karena path bersufiks ditolak. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Kuronime",

@@ -41,10 +41,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.3: dua jenis tautan berkas kini dikenali. Sebagian episode memakai Google Drive, sebagian lagi mirror berkas milik situs (drive.mekatik.my.id) yang isinya berkas .mkv langsung — itulah yang membuat episode seperti Kerjaan Solo Tabib Sableng S3 gagal padahal tautannya benar. Keduanya sekarang bisa diputar (206). Catatan: unduhan lewat tombol Mangayomi hanya berlaku untuk tautan Google Drive; mirror tidak berekstensi sehingga dilewati pemilih unduhan, tetapi tetap bisa ditonton. v0.1.2: tautan Google Drive tidak lagi membawa Referer (Google menjawab halaman HTML bila ada Referer). v0.1.1: gerbang iklan ber-skrip dibuka di WebView aplikasi. AceFile tidak dipakai: berkasnya dilindungi dan wajib login untuk menyalin. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.4: AceFile kini jadi server kedua. Pemutar AceFile sendiri tidak bisa dipakai (berkasnya dilindungi dan harus login untuk menyalin), tetapi endpoint publiknya menyebut berkas Google Drive yang sama, jadi entri AceFile diputar dari berkas Drive itu tanpa akun. Mirror situs (drive.mekatik.my.id) juga sudah bisa diunduh: akhiran .mkv ditaruh di query (?x=.mkv) karena path bersufiks ditolak. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -3364,7 +3364,7 @@ class DefaultExtension extends IdBaseProvider {
       "(function(){" +
       "var done=function(v){try{window.flutter_inappwebview.callHandler('setResponse',v)}catch(e){}};" +
       "try{window.open=function(){return null};}catch(e){}" +
-      "var driveRe=/^https?:\\/\\/drive\\.(usercontent\\.)?google\\.com\\//i;" +
+      "var driveRe=/^https?:\\/\\/(drive\\.(usercontent\\.)?google\\.com|acefile\\.co)\\//i;" +
       // 1) Observe the gate's own answers: /api/go -> {url}, /api/verify -> {target}.
       "try{" +
       "var of=window.fetch;" +
@@ -3446,11 +3446,13 @@ class DefaultExtension extends IdBaseProvider {
       return "https://drive.usercontent.google.com/download;.mkv?id=" + drive[1] +
         "&export=download&confirm=t";
     }
-    // The mekatik mirror *is* the file, but it rewrites an unknown path suffix
-    // into a redirect (verified: `;.mkv` -> 307), so it keeps its bare URL.
-    // Mangayomi's download picker therefore skips it; playback works.
+    // The mekatik mirror *is* the file (206 video/matroska, accept-ranges), but
+    // it rewrites a path suffix into a redirect (`/<id>.mkv` -> 307), so the
+    // suffix has to go in the query instead: `?x=.mkv` still answers 206 and
+    // keeps the playable path. That suffix is what makes Mangayomi's download
+    // picker accept the entry; without it the mirror is stream-only.
     const mirror = /^https?:\/\/drive\.mekatik\.my\.id\/[A-Za-z0-9_-]+/i.exec(target);
-    if (mirror) return mirror[0];
+    if (mirror) return mirror[0] + "?x=.mkv";
     return "";
   }
 
@@ -3521,6 +3523,33 @@ class DefaultExtension extends IdBaseProvider {
       }
     }
     return out;
+  }
+
+  /**
+   * AceFile mirror id -> the Google Drive file it mirrors, or "".
+   *
+   * AceFile itself is not playable: its player only offers "VIDEO DILINDUNGI",
+   * a page that tells the visitor to copy the file into their own Drive, which
+   * needs an account (`/d/<token>` answers 307 to /login). Its public
+   * `resource_check` endpoint however names the same Drive file the GDrive
+   * entry points at (verified 10 Dec 2026: both returned
+   * `1XGw2_ApYYbn1lbNQN-5EaMY2CI-U47TH` for the same episode), so an AceFile
+   * link can be offered as a second server without any account — as long as the
+   * resolution is done from the AceFile page, once, and the result is playable.
+   */
+  async acefileDriveId(fileId) {
+    try {
+      const res = await this.fetch("https://acefile.co/service/resource_check/" + fileId + "/", {
+        "User-Agent": this.userAgent(),
+        Accept: "application/json",
+        Referer: "https://acefile.co/player/" + fileId,
+      });
+      const info = JSON.parse(String(res || "{}"));
+      return info && info.code === 200 && typeof info.data === "string" ? info.data : "";
+    } catch (e) {
+      console.log("doronime: resource_check AceFile gagal: " + e);
+      return "";
+    }
   }
 
   async getVideoList(url) {
@@ -3606,8 +3635,57 @@ class DefaultExtension extends IdBaseProvider {
 
     const results = [];
     resolved.forEach(function (video) { if (video) results.push(video); });
+
+    // AceFile as a second server: same Drive file, different route. Only the
+    // top two qualities are resolved (one shortener walk each) so the list gains
+    // a real alternative without duplicating every quality label.
+    {
+      const ace = entries.filter(function (entry) {
+        return /acefile/i.test(entry.host);
+      });
+      ace.sort(function (a, b) {
+        return qualityHeight(b.quality) - qualityHeight(a.quality);
+      });
+      for (let i = 0; i < ace.length && i < 2; i++) {
+        const video = await this.acefileVideo(ace[i], pageUrl);
+        if (video) results.push(video);
+      }
+    }
+
     if (!results.length) throw new Error(DORO_CHAIN_ERROR);
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
+  }
+
+  /** One AceFile entry -> a video playing the Drive file it mirrors, or null. */
+  async acefileVideo(entry, pageUrl) {
+    try {
+      const first = await this.resolveSafelink(entry.url);
+      let target = first.target || "";
+      if (!target && first.gate) {
+        // AceFile sits behind the same ad gate as the newer Drive links.
+        if (!DORO_GATE_HOSTS.test(hostOf(first.gate))) return null;
+        target = await this.gateViaWebview(first.gate);
+      }
+      const id = /acefile\.co\/f\/(\d+)/.exec(target);
+      if (!id) return null;
+      const driveId = await this.acefileDriveId(id[1]);
+      if (!driveId) return null;
+      const direct = this.driveDirect("https://drive.google.com/uc?export=download&id=" + driveId);
+      if (!direct || !(await this.drivePlayable(direct))) return null;
+      const label = entry.quality || "Default";
+      return {
+        url: direct,
+        quality: qualityLabel(/h265/i.test(entry.format) ? label + " (h265)" : label, "AceFile", "Hardsub ID"),
+        originalUrl: entry.url,
+        server: "AceFile",
+        headers: { "User-Agent": this.userAgent() },
+        subtitles: [],
+        audios: [],
+      };
+    } catch (e) {
+      console.log("doronime: AceFile gagal untuk " + pageUrl + ": " + e);
+      return null;
+    }
   }
 
   // ------------------------------------------------------------ filters

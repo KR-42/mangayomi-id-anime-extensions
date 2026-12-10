@@ -81,7 +81,7 @@
 | **Astronime** | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **AnimeXin (Donghua)** 🐉 | `0.1.3` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
-| **Doronime** | `0.1.0` | ✅ Bisa | 🟢 1080p | 8 Des 2026 |
+| **Doronime** | `0.1.1` | ✅ Bisa | 🟢 1080p | 10 Des 2026 |
 
 <sub>🟢 = tersedia hingga 1080p · 🟡 = maksimal 720p · 🐉 = khusus donghua (animasi China).</sub>
 

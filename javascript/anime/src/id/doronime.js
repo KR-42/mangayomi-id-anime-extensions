@@ -41,10 +41,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.0: daftar anime, pencarian, filter genre/movie/batch, detail, dan daftar episode berfungsi. Video diambil dengan menelusuri alur unduhan situs sendiri (halaman unduhan -> safelink -> Google Drive), jadi episode bisa diputar dan diunduh langsung; hanya Google Drive yang diputar (AceFile meminta login). Tautan lama langsung menghasilkan berkas; tautan baru yang lewat gerbang iklan ber-skrip diselesaikan lewat WebView aplikasi, jadi buka Tampilan Web sekali bila tombol putar gagal. Berkasnya .mkv softsub: subtitle menempel di dalam berkas. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.1: tautan Google Drive yang lewat gerbang iklan ber-skrip kini benar-benar dibuka. Gerbang itu tidak berpindah sendiri: halamannya menghitung sidik browser lalu menunggu tombolnya ditekan (Open -> tunggu -> Next -> Go to Link). Ekstensi membukanya di WebView aplikasi dan menekan tombol itu seperti pengguna, lalu memakai alamat Drive dari jawaban gerbangnya sendiri. Tautan lama yang masih memakai shortener biasa tetap langsung jalan. Untuk AnymeX: fitur WebView di sana ada, tetapi ekstensi ini hanya mengarahkan ke Drive, sehingga bila aplikasinya tidak memutar file Drive, pakai Mangayomi. Berkas .mkv softsub; unduhan mengikuti Kualitas yang diutamakan. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -3340,27 +3340,78 @@ class DefaultExtension extends IdBaseProvider {
   /**
    * Let the app's own WebView finish the JS gate and report where it goes.
    *
-   * The gate (bahasteknologi.com) fingerprints the browser, confirms the
-   * answer with /api/session then /api/verify, and only then navigates to the
-   * file host — sometimes behind a Turnstile. Doing that in QuickJS would mean
-   * forging the fingerprint, so the page is opened in a real WebView instead
-   * and polled until it leaves for drive.usercontent / drive.google.
+   * The gate (`bahasteknologi.com`) is not an automatic redirect: the landing
+   * page hands off to an article page whose script fingerprints the browser,
+   * opens a session (POST /api/session), and waits for the visitor to press its
+   * buttons ("Open" -> 10 s wait -> "Next" -> verify -> "Go to Link"). Only
+   * then does /api/go answer with the file-host URL. Replaying those calls from
+   * a script does not work — the server answers "Unknown session" for a
+   * fingerprint it did not see a browser compute (verified live 10 Dec 2026),
+   * so the page must run in a real WebView and its own buttons must be pressed.
+   *
+   * Two things make this reliable:
+   *  - The final URL is read from the gate's *own* /api/go and /api/verify
+   *    responses (wrapped fetch), because the page navigates to it immediately
+   *    and an in-page timer would be destroyed by that navigation.
+   *  - Buttons are matched by their visible label and clicked once each, with a
+   *    cooldown, so the "Wait… 10s" phase is not spammed.
+   *
+   * Ads are neutralised: the gate opens its popunders through window.open, which
+   * returns null here, and the fake-download block is a link, not a button.
    */
   async gateViaWebview(gateUrl) {
     const script =
       "(function(){" +
       "var done=function(v){try{window.flutter_inappwebview.callHandler('setResponse',v)}catch(e){}};" +
-      "var n=0;" +
-      "function check(){var h=location.href;" +
-      "if(/drive\\.(usercontent\\.)?google\\.com/.test(h)){done(h);return true}" +
-      "var a=document.querySelectorAll('a[href*=\"drive.google.com\"],a[href*=\"drive.usercontent\"]');" +
-      "if(a.length){done(a[0].href);return true}" +
-      "return false}" +
-      "if(check())return;" +
-      "var t=setInterval(function(){n++;if(check()||n>=180){clearInterval(t);done('')}},1000);" +
+      "try{window.open=function(){return null};}catch(e){}" +
+      "var driveRe=/^https?:\\/\\/drive\\.(usercontent\\.)?google\\.com\\//i;" +
+      // 1) Observe the gate's own answers: /api/go -> {url}, /api/verify -> {target}.
+      "try{" +
+      "var of=window.fetch;" +
+      "if(of){window.fetch=function(input,init){" +
+      "var url=typeof input==='string'?input:(input&&input.url)||'';" +
+      "var p=of.apply(window,arguments);" +
+      "try{if(/\\/api\\/(go|verify)\\b/.test(url)&&p&&p.then){" +
+      "p.then(function(res){try{res.clone().json().then(function(j){" +
+      "var u=j&&(j.url||j.target);" +
+      "if(typeof u==='string'&&driveRe.test(u))done(u);" +
+      "});}catch(e){}});" +
+      "}}catch(e){}" +
+      "return p;};}" +
+      "}catch(e){}" +
+      // 2) Press the gate's buttons in order.
+      "var labels=['open','next','go to link','continue','lanjut','buka','klik','verify','verifikasi'];" +
+      "var lastEl=null,lastAt=0,n=0,idleAt=0;" +
+      "function findDrive(){" +
+      "if(driveRe.test(location.href))return location.href;" +
+      "var as=document.querySelectorAll('a[href]');" +
+      "for(var i=0;i<as.length;i++){var h=as[i].href;if(driveRe.test(h))return h;}" +
+      "return '';}" +
+      "function press(){" +
+      "var now=Date.now();" +
+      "var bs=document.querySelectorAll('button,[role=\"button\"]');" +
+      "for(var i=0;i<bs.length;i++){var b=bs[i];" +
+      "if(b.disabled||b.getAttribute('aria-disabled')==='true')continue;" +
+      "var t=(b.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();" +
+      "if(!t||t.indexOf('wait')===0||/^\\d+\\s*s?$/.test(t))continue;" +
+      "var hit=false;for(var j=0;j<labels.length;j++){if(t.indexOf(labels[j])===0){hit=true;break;}}" +
+      "if(!hit)continue;" +
+      "if(!(b.offsetParent!==null||b.getClientRects().length))continue;" +
+      "if(b===lastEl&&now-lastAt<6000)return;" +
+      "lastEl=b;lastAt=now;idleAt=now;" +
+      "try{b.scrollIntoView&&b.scrollIntoView({block:'center'});}catch(e){}" +
+      "try{b.click();}catch(e){try{b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}catch(e2){}}" +
+      "return;}}" +
+      "var t=setInterval(function(){n++;" +
+      "var d=findDrive();if(d){clearInterval(t);done(d);return;}" +
+      "press();" +
+      // Stop early when nothing has changed for a while, so a dead page does not
+      // burn the whole WebView budget.
+      "if(lastAt&&Date.now()-lastAt>20000){clearInterval(t);done('');return;}" +
+      "if(n>=115){clearInterval(t);done('');}},700);" +
       "})();";
     try {
-      const out = safeString(await evaluateJavascriptViaWebview(gateUrl, {}, [script], 60));
+      const out = safeString(await evaluateJavascriptViaWebview(gateUrl, {}, [script], 95));
       return /^https?:\/\//i.test(out) ? out : "";
     } catch (e) {
       console.log("doronime: WebView gerbang gagal: " + e);

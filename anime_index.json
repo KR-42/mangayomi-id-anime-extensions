@@ -166,14 +166,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/doronime.js",
     "apiUrl": "",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Situs unduhan (tanpa pemutar). v0.1.0: daftar anime, pencarian, filter genre/movie/batch, detail, dan daftar episode berfungsi. Video diambil dengan menelusuri alur unduhan situs sendiri (halaman unduhan -> safelink -> Google Drive), jadi episode bisa diputar dan diunduh langsung; hanya Google Drive yang diputar (AceFile meminta login). Tautan lama langsung menghasilkan berkas; tautan baru yang lewat gerbang iklan ber-skrip diselesaikan lewat WebView aplikasi, jadi buka Tampilan Web sekali bila tombol putar gagal. Berkasnya .mkv softsub: subtitle menempel di dalam berkas. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "Situs unduhan (tanpa pemutar). v0.1.1: tautan Google Drive yang lewat gerbang iklan ber-skrip kini benar-benar dibuka. Gerbang itu tidak berpindah sendiri: halamannya menghitung sidik browser lalu menunggu tombolnya ditekan (Open -> tunggu -> Next -> Go to Link). Ekstensi membukanya di WebView aplikasi dan menekan tombol itu seperti pengguna, lalu memakai alamat Drive dari jawaban gerbangnya sendiri. Tautan lama yang masih memakai shortener biasa tetap langsung jalan. Untuk AnymeX: fitur WebView di sana ada, tetapi ekstensi ini hanya mengarahkan ke Drive, sehingga bila aplikasinya tidak memutar file Drive, pakai Mangayomi. Berkas .mkv softsub; unduhan mengikuti Kualitas yang diutamakan. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Kuronime",

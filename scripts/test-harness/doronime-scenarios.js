@@ -347,6 +347,81 @@ async function unknownShortenerIsNotGuessed() {
     "an unknown shortener reports the chain error instead of opening a WebView");
 }
 
+
+/**
+ * The JS gate shipped to the WebView must actually drive the page: press
+ * "Open", then "Next", then "Go to Link", and report the Drive address from the
+ * gate's own /api/go answer. This runs the exact script string the extension
+ * passes to evaluateJavascriptViaWebview against a fake gate page, so a typo in
+ * the selector or the fetch hook fails here instead of on a phone.
+ */
+async function webviewScriptDrivesTheGate() {
+  const state = { calls: [] };
+  const rt = runtimeWith(state);
+  const source = rt.extension.gateViaWebview.toString();
+  const literal = /const script =\s*([\s\S]*?);\n\s*try \{/.exec(source);
+  ok(literal, "gateViaWebview still builds its script as a single expression");
+  if (!literal) return;
+  const text = (0, eval)("(" + literal[1] + ")");
+
+  const page = { phase: "open", calls: [], reported: null };
+  const button = {
+    textContent: "Open",
+    disabled: false,
+    offsetParent: {},
+    getAttribute() { return null; },
+    getClientRects() { return [{ width: 10, height: 10 }]; },
+    scrollIntoView() {},
+    click() { this.onclick && this.onclick(); },
+    dispatchEvent() {},
+  };
+  const win = {
+    open: () => null,
+    async fetch(url) {
+      page.calls.push(String(url));
+      const payload = String(url).indexOf("/api/go") !== -1
+        ? { url: "https://drive.usercontent.google.com/download?id=GATE1&export=download&confirm=t" }
+        : { target: null };
+      return { ok: true, clone() { return this; }, json: async () => payload };
+    },
+    flutter_inappwebview: { callHandler(name, value) { page.reported = value; } },
+  };
+  button.onclick = async () => {
+    if (page.phase === "open") {
+      button.textContent = "Wait... 10s";
+      button.disabled = true;
+      setTimeout(() => { button.textContent = "Next"; button.disabled = false; page.phase = "next"; }, 20);
+    } else if (page.phase === "next") {
+      page.phase = "go";
+      await win.fetch("https://bahasteknologi.com/api/verify", {});
+      button.textContent = "Go to Link";
+    } else if (page.phase === "go") {
+      await win.fetch("https://bahasteknologi.com/api/go", {});
+    }
+  };
+  const doc = {
+    querySelectorAll(sel) {
+      return /button|role/.test(sel) && button.offsetParent ? [button] : [];
+    },
+  };
+
+  const runner = new Function(
+    "window", "document", "location", "setInterval", "clearInterval", "setTimeout", "Date", "MouseEvent",
+    text,
+  );
+  runner(win, doc, { href: "https://bahasteknologi.com/alias" }, setInterval, clearInterval,
+    setTimeout, Date, class { constructor(type, init) { Object.assign(this, init || {}); } });
+
+  // The script polls every 0.7 s and rate-limits a repeated button to 6 s, so
+  // three presses need a little over two cooldowns.
+  await new Promise((resolve) => setTimeout(resolve, 14000));
+
+  ok(page.calls.some((u) => u.indexOf("/api/go") !== -1),
+    "the script reached /api/go, pressed buttons: " + page.calls.length);
+  ok(/GATE1/.test(String(page.reported)),
+    "the Drive address from /api/go is reported, got: " + String(page.reported).slice(0, 70));
+}
+
 (async () => {
   const scenarios = [
     ["chainProducesPlayableDriveUrls", chainProducesPlayableDriveUrls],
@@ -355,6 +430,7 @@ async function unknownShortenerIsNotGuessed() {
     ["acefileOnlyIsReported", acefileOnlyIsReported],
     ["jsGateUsesTheAppWebview", jsGateUsesTheAppWebview],
     ["unknownShortenerIsNotGuessed", unknownShortenerIsNotGuessed],
+    ["webviewScriptDrivesTheGate", webviewScriptDrivesTheGate],
   ];
   for (const [name, fn] of scenarios) {
     const before = failures.length;

@@ -112,9 +112,16 @@ function liveTransport() {
         body: body === undefined ? undefined : body,
         redirect: follow ? "follow" : "manual",
       });
+      // Headers iteration yields each Set-Cookie separately, so fromEntries
+      // would keep only the last one. The app's Dart client joins them with
+      // ", "; do the same so cookie chains (Doronime's uuid) see every value.
+      const outHeaders = Object.fromEntries(response.headers.entries());
+      const cookies = typeof response.headers.getSetCookie === "function"
+        ? response.headers.getSetCookie() : [];
+      if (cookies.length) outHeaders["set-cookie"] = cookies.join(", ");
       return {
         status: response.status,
-        headers: Object.fromEntries(response.headers.entries()),
+        headers: outHeaders,
         body: await response.text(),
       };
     },

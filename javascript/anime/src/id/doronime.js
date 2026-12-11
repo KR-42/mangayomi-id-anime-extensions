@@ -24,8 +24,9 @@
 // gate navigates to. That is the same "let a real browser solve it" path this
 // repo uses for Cloudflare, not a bypass.
 //
-// Only Google Drive is resolved into a playable URL: AceFile routes /d/<token>
-// to /login (verified), so those entries stay listed as page links only.
+// Only Google Drive files are played. AceFile's own player needs an account
+// (/d/<token> -> /login), but its public resource_check names the same Drive
+// file, so AceFile links are a fallback route to that file (acefileVideo).
 //
 // The app downloads only URLs whose path ends in a video extension
 // (download_provider.dart isMediaVideo), and its cached UA is not trusted by
@@ -41,10 +42,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.6: pesan error menyebut langkah yang gagal (halaman unduhan, safelink, /go, Google Drive) plus petunjuk DNS Pribadi bila situs terblokir; tanggal episode juga muncul di AnymeX; label AceFile disamakan dengan GDrive. v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -2967,12 +2968,45 @@ const DORO_GENRES = [
 const DORO_EPISODE = /\/(episode-[^/?#]+|batch)(?:[/?#]|$)/i;
 
 const DORO_CHAIN_ERROR =
-  "Doronime: tautan unduhan tidak bisa dibuka. Halaman unduhan, safelink, atau " +
-  "Google Drive menolak permintaan. Coba lagi beberapa saat, atau buka episode " +
-  "lewat tombol WebView aplikasi untuk mengambil tautannya sendiri.";
+  "Doronime: tautan unduhan tidak bisa dibuka. Coba lagi beberapa saat, atau buka " +
+  "episode lewat tombol WebView aplikasi untuk mengambil tautannya sendiri.";
+
+// The chain uses the app's Dart HTTP client (see resolveSafelink), which does
+// not go through the app's own DNS-over-HTTPS setting. On an Indonesian ISP the
+// site then resolves to the block page and the chain fails while listings
+// (default client, DoH-aware) still work. Android's Private DNS covers both.
+const DORO_DNS_HINT =
+  "Jika daftar anime tampil tetapi episode gagal: rantai unduhan tidak memakai " +
+  "DoH aplikasi, jadi pakai DNS Pribadi Android (Setelan > Jaringan > DNS " +
+  "Pribadi: dns.adguard-dns.com) atau VPN.";
+
+/** A failure of one chain step, kept so the final error can name it. */
+function doroStepError(step, detail) {
+  const err = new Error("langkah " + step + (detail ? ": " + detail : ""));
+  err.doroStep = true;
+  return err;
+}
 
 /** Shorteners that only resolve inside a browser (see gateViaWebview). */
 const DORO_GATE_HOSTS = /^(.*\.)?(teknosimple|bahasteknologi|litetekno)\.com$/i;
+
+const DORO_MONTHS = {
+  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, mei: 4, jun: 5, jul: 6,
+  aug: 7, agu: 7, agt: 7, sep: 8, oct: 9, okt: 9, nov: 10, dec: 11, des: 11,
+};
+
+/**
+ * "Dec 07, 2026" -> epoch milliseconds as a string, "" when it does not parse.
+ * Parsed here rather than with the app's parseDates, which AnymeX lacks.
+ */
+function doroDate(value) {
+  const m = /([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/.exec(safeString(value));
+  if (!m) return "";
+  const month = DORO_MONTHS[m[1].toLowerCase()];
+  if (month === undefined) return "";
+  const time = new Date(Number(m[3]), month, Number(m[2])).getTime();
+  return isNaN(time) ? "" : String(time);
+}
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -3166,7 +3200,7 @@ class DefaultExtension extends IdBaseProvider {
       artist: "",
       status: /ongoing/i.test(statusText) ? 0 : /completed|tamat/i.test(statusText) ? 1 : 5,
       genre: this.genresOf(doc),
-      episodes: this.episodesOf(doc, pageUrl),
+      episodes: this.episodesOf(doc),
     };
   }
 
@@ -3182,7 +3216,7 @@ class DefaultExtension extends IdBaseProvider {
     return out;
   }
 
-  episodesOf(doc, pageUrl) {
+  episodesOf(doc) {
     const rows = doc.select("div.Content__table-body.form-row") || [];
     const episodes = [];
     for (let i = 0; i < rows.length; i++) {
@@ -3194,16 +3228,10 @@ class DefaultExtension extends IdBaseProvider {
       const url = this.relativize(href);
       const name = cleanEpisodeName(anchor.text || label, "");
       const date = cleanText(rows[i].selectFirst("div.d-none.d-md-block.col").text);
-      let dateUpload = "";
-      try {
-        dateUpload = (parseDates([date], "MMM d, yyyy", "en") || [""])[0] || "";
-      } catch (e) {
-        dateUpload = "";
-      }
       episodes.push({
         name: name || label,
         url: url,
-        dateUpload: safeString(dateUpload),
+        dateUpload: doroDate(date),
         scanlator: "",
         thumbnailUrl: "",
         description: "",
@@ -3212,7 +3240,6 @@ class DefaultExtension extends IdBaseProvider {
         isFiller: /filler/i.test(label),
       });
     }
-    void pageUrl;
     return episodes;
   }
 
@@ -3274,19 +3301,29 @@ class DefaultExtension extends IdBaseProvider {
     };
     const jar = {};
 
-    let res = await client.get(downloadUrl, baseHeaders);
-    if (res && res.statusCode >= 300 && res.statusCode < 400) {
-      const next = this.headerOf(res, "location");
-      this.absorbCookies(res, jar);
-      res = next ? await client.get(resolveUrl(downloadUrl, next), baseHeaders) : null;
+    let res = null;
+    try {
+      res = await client.get(downloadUrl, baseHeaders);
+      if (res && res.statusCode >= 300 && res.statusCode < 400) {
+        const next = this.headerOf(res, "location");
+        this.absorbCookies(res, jar);
+        res = next ? await client.get(resolveUrl(downloadUrl, next), baseHeaders) : null;
+      }
+    } catch (e) {
+      // A TLS/handshake or lookup failure here is almost always the ISP block
+      // page answering for doronime.id (see DORO_DNS_HINT).
+      throw doroStepError("halaman unduhan", "koneksi gagal (" + e + ")");
     }
     this.absorbCookies(res, jar);
     const page = res ? safeString(res.body) : "";
     const csrf = /name="csrf-token"\s+content="([^"]+)"/i.exec(page);
-    if (!csrf) throw new Error(DORO_CHAIN_ERROR);
+    if (!csrf) {
+      throw doroStepError("halaman unduhan", "HTTP " + (res ? res.statusCode : "-") + ", token tidak ada");
+    }
+    if (!jar.uuid) throw doroStepError("halaman unduhan", "cookie uuid tidak terbaca");
 
     const idMatch = /[?&]id=([^&#]+)/.exec(downloadUrl);
-    if (!idMatch) throw new Error(DORO_CHAIN_ERROR);
+    if (!idMatch) throw doroStepError("halaman unduhan", "id tautan tidak ada");
     const id = idMatch[1];
     const origin = this.getBaseUrl();
 
@@ -3309,7 +3346,10 @@ class DefaultExtension extends IdBaseProvider {
       payload = null;
     }
     const goUrl = payload && payload.data && payload.data.url ? safeString(payload.data.url) : "";
-    if (!goUrl) throw new Error(DORO_CHAIN_ERROR);
+    if (!goUrl) {
+      throw doroStepError("safelink", "HTTP " + (post ? post.statusCode : "-") +
+        (payload && payload.message ? " " + payload.message : ""));
+    }
 
     // The hop is authorised by the session cookie plus the download page as
     // Referer; either alone redirects back to the home page (verified).
@@ -3321,7 +3361,7 @@ class DefaultExtension extends IdBaseProvider {
       Referer: downloadUrl,
     });
     const location = this.headerOf(go, "location");
-    if (!location) throw new Error(DORO_CHAIN_ERROR);
+    if (!location) throw doroStepError("/go", "HTTP " + (go ? go.statusCode : "-") + " tanpa pengalihan");
     // The older shortener puts the destination in ?url=; the newer one is a
     // plain alias that only a browser can cash in.
     const encoded = /[?&]url=([^&]+)/.exec(location);
@@ -3420,21 +3460,15 @@ class DefaultExtension extends IdBaseProvider {
   }
 
   /**
-   * A Google Drive file id -> the direct download endpoint.
-   *
-   * `;.mkv` is a path suffix Google ignores but Mangayomi's download filter
-   * requires (it only downloads URLs whose path ends in a video extension).
-   * The endpoint answers 206 + application/octet-stream for browser UAs and
-   * ExoPlayer; Lavf/VLC are handed the virus-scan HTML instead, which is why
-   * every media entry carries an explicit User-Agent.
-   */
-  /**
    * A file-host URL from the download chain -> a playable media URL, or "".
    *
    * Two kinds appear in practice:
    *  - `drive.google.com/uc?id=<fileId>` (Google Drive). Resolved to the direct
-   *    endpoint; the `.mkv` path suffix is ignored by Google but needed by
-   *    Mangayomi's download filter.
+   *    endpoint. `;.mkv` is a path suffix Google ignores but Mangayomi's
+   *    download filter requires (it only downloads URLs whose path ends in a
+   *    video extension). The endpoint answers 206 + octet-stream for browser
+   *    UAs and ExoPlayer; Lavf/VLC get the virus-scan HTML, which is why every
+   *    media entry carries an explicit User-Agent.
    *  - `https://drive.mekatik.my.id/<slug>` (Doronime's own file mirror). It is
    *    the file itself — `content-type: video/matroska`, `accept-ranges: bytes`,
    *    206 on a Range request (verified 10 Dec 2026) — with no extension in the
@@ -3598,6 +3632,7 @@ class DefaultExtension extends IdBaseProvider {
     // The JS gate needs a real browser and is slow; two solves per episode is
     // enough to offer an alternative quality without minutes of waiting.
     let gateBudget = 2;
+    let lastFailure = "";
     const self = this;
     const resolved = await this.mapLimit(picks, 2, async function (entry) {
       const needsGate = async function (url) {
@@ -3611,14 +3646,22 @@ class DefaultExtension extends IdBaseProvider {
         console.log("doronime: gerbang JS, memakai WebView: " + first.gate);
         return self.gateViaWebview(first.gate);
       };
-      const target = await needsGate(entry.url);
+      let target = "";
+      try {
+        target = await needsGate(entry.url);
+      } catch (e) {
+        lastFailure = String((e && e.message) || e);
+        throw e;
+      }
       const direct = self.driveDirect(target);
       if (!direct) {
         if (target) console.log("doronime: bukan tautan Google Drive: " + target);
+        lastFailure = target ? "tujuan bukan Google Drive (" + hostOf(target) + ")" : "gerbang iklan tidak selesai";
         return null;
       }
       if (!(await self.drivePlayable(direct))) {
         console.log("doronime: berkas tidak bisa diakses: " + entry.quality + " " + entry.url);
+        lastFailure = "berkas Google Drive tidak bisa diakses (dihapus atau kena kuota)";
         return null;
       }
       const label = entry.quality || "Default";
@@ -3658,7 +3701,10 @@ class DefaultExtension extends IdBaseProvider {
       }
     }
 
-    if (!results.length) throw new Error(DORO_CHAIN_ERROR);
+    if (!results.length) {
+      throw new Error(DORO_CHAIN_ERROR + (lastFailure ? " Penyebab: " + lastFailure + "." : "") +
+        (/halaman unduhan/.test(lastFailure) ? " " + DORO_DNS_HINT : ""));
+    }
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
   }
 
@@ -3681,7 +3727,7 @@ class DefaultExtension extends IdBaseProvider {
       const label = entry.quality || "Default";
       return {
         url: direct,
-        quality: qualityLabel(/h265/i.test(entry.format) ? label + " (h265)" : label, "AceFile", "Hardsub ID"),
+        quality: /h265/i.test(entry.format) ? label + " (h265)" : label,
         originalUrl: entry.url,
         server: "AceFile",
         headers: { "User-Agent": this.userAgent() },

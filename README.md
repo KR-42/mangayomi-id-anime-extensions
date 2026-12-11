@@ -74,14 +74,14 @@
 | **AnimeIndo** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Nonton Anime ID** | `0.1.3` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anibatch** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Kuronime** | `0.3.0` | ✅ Bisa | 🟢 1080p | 8 Des 2026 |
+| **Kuronime** | `0.3.1` | ❌ Belum | 🟢 1080p | 11 Des 2026 |
 | **Oploverz** | `0.2.11` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anoboy** | `0.1.6` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
 | **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Astronime** | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **AnimeXin (Donghua)** 🐉 | `0.1.3` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
-| **Doronime** | `0.1.5` | ✅ Bisa | 🟢 1080p | 10 Des 2026 |
+| **Doronime** | `0.1.6` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
 
 <sub>🟢 = tersedia hingga 1080p · 🟡 = maksimal 720p · 🐉 = khusus donghua (animasi China).</sub>
 
@@ -175,14 +175,14 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **AnimeIndo** | CEPAT (HLS) | 🟢 ±10 MB/s | Mengikuti Kualitas yang diutamakan. |
 | **Nonton Anime ID** | File .mp4 situs | — | |
 | **Anibatch** | BerkasDrive, HiAnime | 🟢 ±2 MB/s | Sampai 1080p. Sebagian 1080p berformat MKV, tetap bisa diputar. HiAnime ikut mengunduh subtitle Indonesia. |
-| **Kuronime** | Kuroplayer (HLS) | — | Sampai 1080p. Daftar video datang dari jawaban terenkripsi pemutar situs; ekstensi membuka kuncinya sendiri per permintaan, jadi semua episode bisa diputar dan diunduh. |
+| **Kuronime** | Kuroplayer (HLS) | — | Sampai 1080p. Daftar video datang dari jawaban terenkripsi pemutar situs; ekstensi membuka kuncinya sendiri per permintaan, jadi semua episode bisa diputar. **Belum bisa diunduh:** videonya fMP4 dengan audio di playlist terpisah, dan pengunduh HLS Mangayomi hanya menyambung segmen (tanpa segmen init dan tanpa audio), sehingga hasilnya tidak bisa diputar. Mirror Mp4upload/Pixeldrain di situs belum dibaca. |
 | **Oploverz** | Abyss (.mp4), Upbolt (HLS), Filedon (.mkv) | 🐢 1080p lambat | Abyss 1080p bisa ±10–20 menit per episode. **Disarankan 720p ke bawah.** Anime lama memakai file asli Filedon (480p–1080p), tidak lagi hanya 360p. |
 | **Anoboy** | YourUpload, Mp4Upload | 🟢 ±3 MB/s | Sampai 1080p (Mp4Upload dari daftar unduhan, bila filenya masih ada). Episode yang hanya punya Blogger: 🐢 ±12 menit. |
 | **Animangahub** | Filedon dll. | — | |
 | **Astronime** | Hydrax (.mp4) | 🟢 Cepat | Diuji di HP: download 1080p lebih cepat dari Oploverz. |
 | **Anichin (Donghua)** | OK.ru (.mp4), Abyss | ±0,8 MB/s | Sampai 1080p (±10 menit per episode). Sub Indonesia. |
 | **AnimeXin (Donghua)** | OK.ru (.mp4) | ±0,8 MB/s | Sampai 1080p. Bawaan hanya Sub Indo; ganti lewat Pengaturan sumber → Bahasa subtitle (Sub English / semua bahasa). |
-| **Doronime** | Google Drive (.mkv), AceFile, mirror situs | — | Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. |
+| **Doronime** | Google Drive (.mkv), AceFile, mirror situs | — | Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN. |
 
 **Kenapa ada yang lambat?** Mangayomi mengunduh satu episode per sumber dengan satu koneksi.
 Server Abyss (Oploverz) dan Blogger (Google) membatasi kecepatan per koneksi, jadi ini tidak bisa

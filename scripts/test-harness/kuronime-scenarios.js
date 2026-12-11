@@ -139,8 +139,12 @@ async function opensTheSealedAnswer() {
 
   ok(videos.length === 5, "the master's five renditions become five videos, got " + videos.length);
   ok(videos[0].quality.indexOf("1080p") === 0, "1080p leads, got " + videos[0].quality);
-  ok(videos.every((v) => /kuroplayer\.xyz\/.*\.m3u8$/.test(v.url)),
-    "every url is one of the master's variant playlists");
+  ok(videos.every((v) => /kuroplayer\.xyz\/.*\.m3u8\?kuro=stream$/.test(v.url)),
+    "every url is one of the master's variant playlists, kept out of the download filter");
+  // The variants are video only; the master's audio rendition rides along.
+  ok(videos.every((v) => v.audios && v.audios.length === 1 &&
+    /kuronime-f5-a1\.m3u8\?kuro=stream$/.test(v.audios[0].file)),
+    "every rendition carries the master's audio playlist as an audio track");
   ok(videos.every((v) => v.originalUrl === SITE + EPISODE),
     "originalUrl is the episode page, not the CDN");
   ok(videos.every((v) => /Mozilla/i.test(String((v.headers || {})["User-Agent"] || ""))),

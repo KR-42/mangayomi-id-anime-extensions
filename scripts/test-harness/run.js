@@ -92,7 +92,6 @@ function checkDetail(detail, label) {
   return detail;
 }
 
-// Sources whose fixture episode must stay downloadable in the app.
 /**
  * Sources whose site hands its streams only to its own protected player, which
  * this repo does not work around. Their getVideoList must fail with this
@@ -103,7 +102,16 @@ const NO_STREAM = new Map([
   // its fixture supplies a plain answer plus a real HLS master (see map.json).
 ]);
 
-const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime", "Kuronime"]);
+// Sources whose fixture episode must stay downloadable in the app.
+const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime"]);
+
+/**
+ * Sources whose streams must stay *out* of the download filter, because the
+ * app's downloader would write an unplayable file. Kuronime's HLS is fMP4 with
+ * a separate audio playlist; Mangayomi's downloader concatenates segment lines
+ * only (no EXT-X-MAP init, no audio), see hlsVideos in src/id/kuronime.js.
+ */
+const NOT_DOWNLOADABLE = new Set(["Kuronime"]);
 
 /**
  * The selection rule of Mangayomi's download_provider.dart (0.9.96): a video
@@ -269,6 +277,9 @@ async function testSource(source) {
     if (DOWNLOADABLE.has(name)) {
       assert(pick, `${name}: no video passes Mangayomi's download filter`);
     }
+    if (NOT_DOWNLOADABLE.has(name)) {
+      assert(!pick, `${name}: a video passes the download filter but would download broken`);
+    }
 
     if (!LIVE) {
       const unused = [];
@@ -306,6 +317,10 @@ function printReport() {
         if (!step.ok && step.error) {
           console.log(`        ${step.error.message.split("\n").join("\n        ")}`);
         }
+      }
+      // A failure between steps (a post-step check) has no step to show it.
+      if (result.error && !result.steps.some((step) => !step.ok)) {
+        console.log(`    ✖ ${String(result.error.message || result.error).split("\n").join("\n      ")}`);
       }
     }
   }

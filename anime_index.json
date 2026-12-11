@@ -166,14 +166,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/doronime.js",
     "apiUrl": "",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Situs unduhan (tanpa pemutar). v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "Situs unduhan (tanpa pemutar). v0.1.6: pesan error menyebut langkah yang gagal (halaman unduhan, safelink, /go, Google Drive) plus petunjuk DNS Pribadi bila situs terblokir; tanggal episode juga muncul di AnymeX; label AceFile disamakan dengan GDrive. v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Kuronime",
@@ -188,14 +188,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/kuronime.js",
     "apiUrl": "",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "v0.3.0: video bisa diputar lagi. Situs memberi daftar server dalam jawaban terenkripsi yang hanya bisa dibuka kunci permintaan itu sendiri (ECDH P-256 + HKDF + AES-GCM); ekstensi kini membuka bungkusnya seperti pemutar situs, sehingga semua episode dapat ditonton hingga 1080p. Tautan HLS ditawarkan per kualitas; mirip pemutar situs, unduhan mengikuti kualitas yang diutamakan. v0.2.0: situs dirombak total (Des 2026) — daftar, pencarian, filter, detail, dan daftar episode berfungsi. Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "v0.3.1: suara ikut diputar (audio situs ada di playlist terpisah dari video, kini diserahkan ke pemutar sebagai trek audio). Unduhan dimatikan: video situs berformat fMP4 dengan audio terpisah, yang tidak bisa disusun pengunduh HLS Mangayomi, jadi hasil unduhan dulu rusak (tanpa header dan tanpa suara). v0.3.0: video bisa diputar lagi. Situs memberi daftar server dalam jawaban terenkripsi yang hanya bisa dibuka kunci permintaan itu sendiri (ECDH P-256 + HKDF + AES-GCM); ekstensi kini membuka bungkusnya seperti pemutar situs, sehingga semua episode dapat ditonton hingga 1080p. Tautan HLS ditawarkan per kualitas; mirip pemutar situs, unduhan mengikuti kualitas yang diutamakan. v0.2.0: situs dirombak total (Des 2026) — daftar, pencarian, filter, detail, dan daftar episode berfungsi. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Nekopoi",

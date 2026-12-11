@@ -31,10 +31,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "v0.3.0: video bisa diputar lagi. Situs memberi daftar server dalam jawaban terenkripsi yang hanya bisa dibuka kunci permintaan itu sendiri (ECDH P-256 + HKDF + AES-GCM); ekstensi kini membuka bungkusnya seperti pemutar situs, sehingga semua episode dapat ditonton hingga 1080p. Tautan HLS ditawarkan per kualitas; mirip pemutar situs, unduhan mengikuti kualitas yang diutamakan. v0.2.0: situs dirombak total (Des 2026) — daftar, pencarian, filter, detail, dan daftar episode berfungsi. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "v0.3.1: suara ikut diputar (audio situs ada di playlist terpisah dari video, kini diserahkan ke pemutar sebagai trek audio). Unduhan dimatikan: video situs berformat fMP4 dengan audio terpisah, yang tidak bisa disusun pengunduh HLS Mangayomi, jadi hasil unduhan dulu rusak (tanpa header dan tanpa suara). v0.3.0: video bisa diputar lagi. Situs memberi daftar server dalam jawaban terenkripsi yang hanya bisa dibuka kunci permintaan itu sendiri (ECDH P-256 + HKDF + AES-GCM); ekstensi kini membuka bungkusnya seperti pemutar situs, sehingga semua episode dapat ditonton hingga 1080p. Tautan HLS ditawarkan per kualitas; mirip pemutar situs, unduhan mengikuti kualitas yang diutamakan. v0.2.0: situs dirombak total (Des 2026) — daftar, pencarian, filter, detail, dan daftar episode berfungsi. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -397,10 +397,22 @@ class DefaultExtension extends IdBaseProvider {
   /**
    * One video per HLS rendition, highest first.
    *
-   * The master lists `EXT-X-MEDIA` audio + `EXT-X-STREAM-INF` variants; the
-   * app's player muxes the audio rendition itself, so only the variant URL is
-   * handed over. Headers stay minimal — the CDN answers without a Referer, and
-   * a wrong one is the usual way to break these playlists.
+   * The master lists one `EXT-X-MEDIA` audio rendition plus `EXT-X-STREAM-INF`
+   * variants, and the variants are **video only** (verified 11 Dec 2026: the
+   * f5-v1 init segment holds one h264 track, the a1 playlist one aac track).
+   * Handing the player a bare variant therefore plays without sound, so the
+   * audio playlist travels along as an external audio track.
+   *
+   * Downloads: the variants are fMP4 (`#EXT-X-MAP` init segment, segments
+   * disguised as .jpg). Mangayomi's HLS downloader only concatenates the
+   * segment lines — it skips EXT-X-MAP and has no audio support — so a
+   * downloaded episode had no header and no sound and would not play. The URL
+   * gets a `?kuro=stream` suffix (the CDN ignores it, verified) so it no longer
+   * ends in `.m3u8`: the app then refuses to download instead of writing a
+   * broken file. Streaming is unaffected; players detect HLS by content.
+   *
+   * Headers stay minimal — the CDN answers without a Referer, and a wrong one
+   * is the usual way to break these playlists.
    */
   async hlsVideos(answer, pageUrl) {
     const master = safeString(answer && answer.url);
@@ -411,24 +423,30 @@ class DefaultExtension extends IdBaseProvider {
     });
     const variants = hlsVariants(master, text);
     const headers = { "User-Agent": this.userAgent(), Referer: this.getBaseUrl() + "/" };
+    const audio = kuroAudioRendition(master, text);
+    const audios = audio ? [{ file: kuroStreamOnly(audio), label: "Audio" }] : [];
 
     if (!variants.length) {
       // A media playlist (some episodes ship one rendition): play it as-is.
       return [{
-        url: master,
+        url: kuroStreamOnly(master),
         quality: qualityLabel("", "Kuroplayer", "Hardsub ID"),
         originalUrl: pageUrl,
         server: KURO_SERVERS[0],
         headers: headers,
+        subtitles: [],
+        audios: audios,
       }];
     }
     return variants.map(function (variant) {
       return {
-        url: variant.url,
+        url: kuroStreamOnly(variant.url),
         quality: qualityLabel(variant.quality, "Kuroplayer", "Hardsub ID"),
         originalUrl: pageUrl,
         server: KURO_SERVERS[0],
         headers: headers,
+        subtitles: [],
+        audios: audios,
       };
     });
   }
@@ -541,4 +559,22 @@ function kuroCookieHeader(jar) {
   const keys = Object.keys(jar || {});
   for (let i = 0; i < keys.length; i++) parts.push(keys[i] + "=" + jar[keys[i]]);
   return parts.join("; ");
+}
+
+/** The master's `EXT-X-MEDIA:TYPE=AUDIO` playlist as an absolute URL, or "". */
+function kuroAudioRendition(masterUrl, text) {
+  const match = /^#EXT-X-MEDIA:(?=[^\n]*TYPE=AUDIO)[^\n]*URI="([^"]+)"/m.exec(safeString(text));
+  if (!match) return "";
+  return resolveUrl(masterUrl, match[1]);
+}
+
+/**
+ * Keep a playlist URL from ending in `.m3u8`, so Mangayomi's downloader (which
+ * cannot handle these fMP4 + separate-audio playlists, see hlsVideos) declines
+ * it instead of writing an unplayable file. The CDN ignores the query.
+ */
+function kuroStreamOnly(url) {
+  const text = safeString(url);
+  if (!text) return text;
+  return text + (text.indexOf("?") === -1 ? "?" : "&") + "kuro=stream";
 }

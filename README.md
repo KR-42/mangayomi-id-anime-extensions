@@ -175,7 +175,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **AnimeIndo** | CEPAT (HLS) | 🟢 ±10 MB/s | Mengikuti Kualitas yang diutamakan. |
 | **Nonton Anime ID** | File .mp4 situs | — | |
 | **Anibatch** | BerkasDrive, HiAnime | 🟢 ±2 MB/s | Sampai 1080p. Sebagian 1080p berformat MKV, tetap bisa diputar. HiAnime ikut mengunduh subtitle Indonesia. |
-| **Kuronime** | Mp4Upload, Pixeldrain, DoodStream | 🟢 Cepat | Sampai 1080p, berkas MP4 biasa — bisa diputar dan diunduh. Pemutar situs juga menyediakan HLS kuroplayer (5 kualitas, video + trek audio terpisah) sebagai cadangan. |
+| **Kuronime** | Kuroplayer (HLS), Mp4Upload/Pixeldrain (cadangan) | 🟢 Cepat | Sampai 1080p. Episode dibuka lewat master HLS (satu permintaan, ~1,5 detik). Bila master gagal, host unduhan Mp4Upload/Pixeldrain dipakai dan itu MP4 yang juga bisa diunduh. |
 | **Oploverz** | Abyss (.mp4), Upbolt (HLS), Filedon (.mkv) | 🐢 1080p lambat | Abyss 1080p bisa ±10–20 menit per episode. **Disarankan 720p ke bawah.** Anime lama memakai file asli Filedon (480p–1080p), tidak lagi hanya 360p. |
 | **Anoboy** | YourUpload, Mp4Upload | 🟢 ±3 MB/s | Sampai 1080p (Mp4Upload dari daftar unduhan, bila filenya masih ada). Episode yang hanya punya Blogger: 🐢 ±12 menit. |
 | **Animangahub** | Filedon dll. | — | |

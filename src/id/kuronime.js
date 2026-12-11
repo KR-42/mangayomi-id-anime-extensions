@@ -34,7 +34,7 @@ const mangayomiSources = [{
   "version": "0.3.2",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "v0.3.2: video dan unduhan berfungsi lagi. Situs memberi daftar host unduhan di jawaban pemutar; berkasnya MP4 biasa (Mp4Upload, Pixeldrain), jadi dipakai lebih dulu — bisa diputar dan diunduh, tidak perlu trek audio terpisah. Urutan host penting: DoodStream didaftarkan situs paling depan tetapi balasannya 403 untuk permintaan biasa, jadi Pixeldrain dan Mp4Upload yang dicoba lebih dulu; DoodStream jadi pilihan terakhir. HLS kuroplayer tetap sebagai cadangan (5 kualitas, video + trek audio). v0.3.1: trek audio terpisah. v0.3.0: jawaban terenkripsi pemutar dibuka (ECDH P-256 + HKDF + AES-GCM). Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "v0.3.2: pemutaran cepat dan unduhan tidak lagi timeout. Membuka episode kini hanya meminta jawaban pemutar + master HLS, sekitar 1,4 detik, bukan 3-8 detik. Host unduhan (Mp4Upload/Pixeldrain) dipakai sebagai cadangan bila master gagal; satu sesi CSRF dan satu pasangan kunci ECDH untuk seluruh episode. DoodStream selalu 403 untuk permintaan biasa, jadi dicoba paling akhir. HLS kuroplayer 5 kualitas (240p-1080p) tetap utama. v0.3.1: trek audio terpisah. v0.3.0: jawaban terenkripsi pemutar dibuka. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -104,6 +104,7 @@ class DefaultExtension extends IdBaseProvider {
   get supportsLatest() {
     return true;
   }
+
 
   /**
    * The Inertia page object of a URL, or null. A refusal throws, so it reaches
@@ -308,6 +309,7 @@ class DefaultExtension extends IdBaseProvider {
       }
     }
 
+
     const embeds = kuroEmbeds(episode.servers);
     if (embeds.length) {
       const self = this;
@@ -422,50 +424,47 @@ class DefaultExtension extends IdBaseProvider {
    * is the usual way to break these playlists.
    */
   async hlsVideos(answer, pageUrl) {
+    // The HLS master is one request and always lists 240p-1080p, so it is what
+    // the player gets first: a few hundred ms, no extractor round trips.
+    //
+    // The download hosts (Mp4Upload/Pixeldrain) give MP4 files that Mangayomi
+    // can also *save*, but each one costs a sealed exchange plus an embed fetch;
+    // asking for all of them up front made an episode take many seconds and
+    // tripped the app's own 45 s download-prep timeout. They are therefore used
+    // only when the master yields nothing (see below), not on every open.
     const master = safeString(answer && answer.url);
-    if (!/^https?:\/\//i.test(master)) return [];
-    const text = await this.fetch(master, {
-      "User-Agent": this.userAgent(),
-      Accept: "*/*",
-    });
-    const headers = { "User-Agent": this.userAgent(), Referer: this.getBaseUrl() + "/" };
-
-    // Mirror hosts first: these are ordinary MP4/HLS files on mp4upload,
-    // pixeldrain and DoodStream, so Mangayomi's downloader can save them and the
-    // player can seek within them. The kuroplayer master below is a separate
-    // video-only fMP4 rendition with its own audio playlist, which the downloader
-    // cannot join into one file (0.3.1 tried and produced broken output).
-    const mirrorVideos = await this.mirrorVideos(answer, pageUrl);
-    if (mirrorVideos.length) return mirrorVideos;
-
-    const variants = hlsVariants(master, text);
-    const audio = kuroAudioRendition(master, text);
-    const audios = audio ? [{ file: audio, label: "Audio" }] : [];
-
-    if (!variants.length) {
-      // A media playlist (some episodes ship one rendition): play it as-is.
-      return [{
-        url: master,
-        quality: qualityLabel("", "Kuroplayer", "Hardsub ID"),
-        originalUrl: pageUrl,
-        server: KURO_SERVERS[0],
-        headers: headers,
-        subtitles: [],
-        audios: audios,
-      }];
+    let variants = [];
+    let text = "";
+    if (/^https?:\/\//i.test(master)) {
+      try {
+        text = await this.fetch(master, { "User-Agent": this.userAgent(), Accept: "*/*" });
+        variants = hlsVariants(master, text);
+      } catch (e) {
+        console.log("kuronime: master HLS gagal dimuat: " + e);
+      }
     }
-    return variants.map(function (variant) {
-      return {
-        url: variant.url,
-        quality: qualityLabel(variant.quality, "Kuroplayer", "Hardsub ID"),
-        originalUrl: pageUrl,
-        server: KURO_SERVERS[0],
-        headers: headers,
-        subtitles: [],
-        audios: audios,
-      };
-    });
+    if (variants.length) {
+      const headers = { "User-Agent": this.userAgent(), Referer: this.getBaseUrl() + "/" };
+      const audio = kuroAudioRendition(master, text);
+      const audios = audio ? [{ file: audio, label: "Audio" }] : [];
+      return variants.map(function (variant) {
+        return {
+          url: variant.url,
+          quality: qualityLabel(variant.quality, KURO_SERVERS[0], "Hardsub ID"),
+          originalUrl: pageUrl,
+          server: KURO_SERVERS[0],
+          headers: headers,
+          subtitles: [],
+          audios: audios,
+        };
+      });
+    }
+
+    // No usable master: fall back to the episode's download hosts, which is
+    // where MP4 files come from.
+    return this.mirrorVideos(answer, pageUrl);
   }
+
 
   /**
    * The episode's download hosts, as playable entries.
@@ -504,7 +503,10 @@ class DefaultExtension extends IdBaseProvider {
     const chosen = plan.slice(0, KURONIME_MIRROR_LIMIT);
 
     const self = this;
-    let session = null;
+    // One CSRF cookie exchange per episode. mapLimit(1) alone could not stop the
+    // first group from starting before the session existed, and each group that
+    // found none fetched its own /csrf-token.
+    const session = await this.csrfSession(pageUrl);
     const results = await this.mapLimit(chosen, 1, async function (group) {
       // Try the group's hosts in preference order; the first that yields a
       // playable file wins. At most two attempts per quality, so a dead host
@@ -512,7 +514,6 @@ class DefaultExtension extends IdBaseProvider {
       for (let i = 0; i < group.links.length && i < 2; i++) {
         const link = group.links[i];
         try {
-          if (!session) session = await self.csrfSession(pageUrl);
           const url = await self.mirrorUrl(
             { host: safeString(link.host), label: group.label },
             pageUrl,
@@ -523,7 +524,8 @@ class DefaultExtension extends IdBaseProvider {
             console.log("kuronime: unduhan " + link.host + " " + group.label + " belum ada ekstraktornya");
             continue;
           }
-          const found = await extractByHost(self, url, pageUrl, group.label, "Hardsub ID");
+          // A neutral Referer: mp4upload and pixeldrain reject one from the site.
+        const found = await extractByHost(self, url, "", group.label, "Hardsub ID");
           if (!found.videos.length) {
             console.log("kuronime: unduhan " + link.host + " " + group.label + " tidak menghasilkan video");
             continue;

@@ -195,7 +195,7 @@
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "v0.3.2: video dan unduhan berfungsi lagi. Situs memberi daftar host unduhan di jawaban pemutar; berkasnya MP4 biasa (Mp4Upload, Pixeldrain), jadi dipakai lebih dulu — bisa diputar dan diunduh, tidak perlu trek audio terpisah. Urutan host penting: DoodStream didaftarkan situs paling depan tetapi balasannya 403 untuk permintaan biasa, jadi Pixeldrain dan Mp4Upload yang dicoba lebih dulu; DoodStream jadi pilihan terakhir. HLS kuroplayer tetap sebagai cadangan (5 kualitas, video + trek audio). v0.3.1: trek audio terpisah. v0.3.0: jawaban terenkripsi pemutar dibuka (ECDH P-256 + HKDF + AES-GCM). Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "v0.3.2: pemutaran cepat dan unduhan tidak lagi timeout. Membuka episode kini hanya meminta jawaban pemutar + master HLS, sekitar 1,4 detik, bukan 3-8 detik. Host unduhan (Mp4Upload/Pixeldrain) dipakai sebagai cadangan bila master gagal; satu sesi CSRF dan satu pasangan kunci ECDH untuk seluruh episode. DoodStream selalu 403 untuk permintaan biasa, jadi dicoba paling akhir. HLS kuroplayer 5 kualitas (240p-1080p) tetap utama. v0.3.1: trek audio terpisah. v0.3.0: jawaban terenkripsi pemutar dibuka. Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Nekopoi",

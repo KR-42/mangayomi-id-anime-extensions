@@ -266,8 +266,10 @@ async function mirrorDownloadsBecomeVideos() {
         return {
           status: 200,
           headers: {},
+          // No master URL: the HLS path yields nothing, so the download hosts
+          // (the fallback this scenario is about) are what run.
           body: JSON.stringify(await seal({
-            url: "https://rr1---fixture.kuroplayer.xyz/x/read.m3u8",
+            url: "",
             downloads: [
               { label: "1080p", links: [{ host: "pixeldrain", name: "Pixeldrain" }] },
               { label: "720p", links: [{ host: "mp4upload", name: "Mp4upload" }] },
@@ -309,6 +311,24 @@ async function mirrorDownloadsBecomeVideos() {
     "every mirror video carries headers");
 }
 
+
+/**
+ * Opening an episode must be cheap. The HLS master alone answers in one request;
+ * resolving every download host (sealed exchange + embed fetch each) made an
+ * episode take seconds and tripped the app's 45 s download-prep timeout. This
+ * pins the flow: on a normal episode the master is used and no /mirror call is
+ * made at all.
+ */
+async function openingAnEpisodeAvoidsMirrorWork() {
+  const state = { calls: [] };
+  const rt = runtimeWith(state);
+  const videos = await rt.extension.getVideoList(EPISODE);
+  ok(videos.length === 5, "the master's renditions are used, got " + videos.length);
+  ok(state.calls.every(function (c) { return !/\/mirror$/.test(c.url); }),
+    "no download-host resolution on a plain open, got: " +
+      state.calls.map(function (c) { return c.url; }).join(" | "));
+}
+
 (async () => {
   const scenarios = [
     ["opensTheSealedAnswer", opensTheSealedAnswer],
@@ -316,6 +336,7 @@ async function mirrorDownloadsBecomeVideos() {
     ["refusalExplainsItself", refusalExplainsItself],
     ["tamperedCiphertextIsRejected", tamperedCiphertextIsRejected],
     ["mirrorDownloadsBecomeVideos", mirrorDownloadsBecomeVideos],
+    ["openingAnEpisodeAvoidsMirrorWork", openingAnEpisodeAvoidsMirrorWork],
   ];
   for (const [name, fn] of scenarios) {
     const before = failures.length;

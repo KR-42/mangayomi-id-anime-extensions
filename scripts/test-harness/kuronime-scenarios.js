@@ -110,6 +110,9 @@ function siteTransport(state, options) {
       const answer = opts.answer || {
         url: "https://rr1---nl-23uuxa3vh-0tj1cmkx46v7ie8j.kuroplayer.xyz/v/4/4/HKqT63FBL67S5Aixq029FA/1796756400/12/c437e5b51e4bf45b7a36418d5da00dbd/f-e67ceda2b7db/read.m3u8",
         mirrors: [],
+        // The real answer lists the episode's download hosts. The scenario
+        // fixture keeps this empty so the HLS path is what gets exercised;
+        // mirrorVideos has its own scenario below.
         downloads: [],
       };
       return { status: 200, headers: { "content-type": "application/json" }, body: JSON.stringify(await seal(answer, sent.k, "stream")) };
@@ -139,11 +142,12 @@ async function opensTheSealedAnswer() {
 
   ok(videos.length === 5, "the master's five renditions become five videos, got " + videos.length);
   ok(videos[0].quality.indexOf("1080p") === 0, "1080p leads, got " + videos[0].quality);
-  ok(videos.every((v) => /kuroplayer\.xyz\/.*\.m3u8\?kuro=stream$/.test(v.url)),
-    "every url is one of the master's variant playlists, kept out of the download filter");
-  // The variants are video only; the master's audio rendition rides along.
+  ok(videos.every((v) => /kuroplayer\.xyz\/.*\.m3u8$/.test(v.url)),
+    "every url is one of the master's variant playlists");
+  // The variants are video only; the master's audio rendition rides along so a
+  // player that wants a separate audio track has one.
   ok(videos.every((v) => v.audios && v.audios.length === 1 &&
-    /kuronime-f5-a1\.m3u8\?kuro=stream$/.test(v.audios[0].file)),
+    /kuronime-f5-a1\.m3u8$/.test(v.audios[0].file)),
     "every rendition carries the master's audio playlist as an audio track");
   ok(videos.every((v) => v.originalUrl === SITE + EPISODE),
     "originalUrl is the episode page, not the CDN");
@@ -233,12 +237,80 @@ async function tamperedCiphertextIsRejected() {
     "a tampered answer is refused by the GCM tag, got: " + message.slice(0, 100));
 }
 
+
+/**
+ * The download hosts in the sealed answer are ordinary files, so they are
+ * offered first: Mangayomi's downloader can save them, and mp4upload/pixeldrain
+ * play without the separate audio rendition the kuroplayer master needs.
+ */
+async function mirrorDownloadsBecomeVideos() {
+  const state = { calls: [] };
+  const rt = createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Kuronime", id: 1, baseUrl: SITE, lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/kuronime.js",
+    },
+    transport: async function (method, url, headers, body) {
+      state.calls.push({ method, url });
+      if (url === SITE + EPISODE) return { status: 200, headers: {}, body: fixture("episode.html") };
+      if (url === SITE + "/api/v1/csrf-token") {
+        return {
+          status: 204,
+          headers: { "set-cookie": "__Host-kucinghitam-xsrf=fixture-xsrf; path=/; secure" },
+          body: "",
+        };
+      }
+      if (method === "POST" && /\/stream$/.test(url)) {
+        const sent = JSON.parse(String(body || "{}"));
+        return {
+          status: 200,
+          headers: {},
+          body: JSON.stringify(await seal({
+            url: "https://rr1---fixture.kuroplayer.xyz/x/read.m3u8",
+            downloads: [
+              { label: "1080p", links: [{ host: "pixeldrain", name: "Pixeldrain" }] },
+              { label: "720p", links: [{ host: "mp4upload", name: "Mp4upload" }] },
+            ],
+          }, sent.k, "stream")),
+        };
+      }
+      if (method === "POST" && /\/mirror$/.test(url)) {
+        const sent = JSON.parse(String(body || "{}"));
+        if (sent.kind !== "download") throw new Error("mirror kind must be download, got " + sent.kind);
+        const target = sent.host === "pixeldrain"
+          ? "https://pixeldrain.com/u/FIXTURE"
+          : "https://www.mp4upload.com/fixture";
+        return { status: 200, headers: {}, body: JSON.stringify(await seal({ url: target }, sent.k, "mirror")) };
+      }
+      if (url.indexOf("https://pixeldrain.com/") === 0) {
+        return { status: 200, headers: { "content-type": "video/mp4" }, body: "" };
+      }
+      if (/kuroplayer\.xyz\/.+read\.m3u8$/.test(url)) {
+        return { status: 200, headers: { "content-type": "application/vnd.apple.mpegurl" }, body: MASTER };
+      }
+      throw new Error("unexpected request " + method + " " + url);
+    },
+  });
+  const videos = await rt.extension.getVideoList(EPISODE);
+  // mp4upload is extracted by the app's native helper, which the harness mocks
+  // as empty; pixeldrain is handled by the shared extractor, so exactly one
+  // video is expected here and that is the one under test.
+  ok(videos.length >= 1, "the download hosts yield video(s), got " + videos.length);
+  ok(videos.some((v) => /pixeldrain\.com\/api\/file\/FIXTURE/.test(v.url)),
+    "pixeldrain resolves to its file API, got " + videos.map((v) => v.url).join(" | "));
+  ok(videos.some((v) => v.quality.indexOf("1080p") === 0), "qualities come from the download group");
+  ok(videos.every((v) => v.headers && typeof v.headers === "object"),
+    "every mirror video carries headers");
+}
+
 (async () => {
   const scenarios = [
     ["opensTheSealedAnswer", opensTheSealedAnswer],
     ["plainAnswerIsAccepted", plainAnswerIsAccepted],
     ["refusalExplainsItself", refusalExplainsItself],
     ["tamperedCiphertextIsRejected", tamperedCiphertextIsRejected],
+    ["mirrorDownloadsBecomeVideos", mirrorDownloadsBecomeVideos],
   ];
   for (const [name, fn] of scenarios) {
     const before = failures.length;

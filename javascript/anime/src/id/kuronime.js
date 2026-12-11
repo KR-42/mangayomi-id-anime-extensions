@@ -33,10 +33,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "v0.3.1: suara ikut diputar (audio situs ada di playlist terpisah dari video, kini diserahkan ke pemutar sebagai trek audio). Unduhan dimatikan: video situs berformat fMP4 dengan audio terpisah, yang tidak bisa disusun pengunduh HLS Mangayomi, jadi hasil unduhan dulu rusak (tanpa header dan tanpa suara). v0.3.0: video bisa diputar lagi. Situs memberi daftar server dalam jawaban terenkripsi yang hanya bisa dibuka kunci permintaan itu sendiri (ECDH P-256 + HKDF + AES-GCM); ekstensi kini membuka bungkusnya seperti pemutar situs, sehingga semua episode dapat ditonton hingga 1080p. Tautan HLS ditawarkan per kualitas; mirip pemutar situs, unduhan mengikuti kualitas yang diutamakan. v0.2.0: situs dirombak total (Des 2026) — daftar, pencarian, filter, detail, dan daftar episode berfungsi. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "v0.3.2: video dan unduhan diperbaiki. Situs kini juga memberi daftar host unduhan (Mp4Upload, Pixeldrain, DoodStream) di jawaban pemutar; berkasnya MP4 biasa, jadi dipakai lebih dulu — bisa diputar dan diunduh, tidak perlu trek audio terpisah. Alur HLS kuroplayer tetap ada sebagai cadangan (5 kualitas, video + trek audio), tanpa lagi menyamar sebagai non-HLS: trik ?kuro=stream di 0.3.1 membuat unduhan menghasilkan berkas rusak, sedangkan pemutaran tidak). v0.3.1: trek audio terpisah dari master, unduhan fMP4 dimatikan. v0.3.0: jawaban terenkripsi pemutar dibuka (ECDH P-256 + HKDF + AES-GCM). Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -3206,27 +3206,34 @@ class DefaultExtension extends IdBaseProvider {
    * into the same), so this carries them itself. That is also why the Dart
    * HTTP client is used: the Rust one merges repeated Set-Cookie headers.
    */
-  async sealedStream(slug, pageUrl) {
+  /**
+   * CSRF + session cookies for the JSON API.
+   *
+   * Laravel hands them out on GET /api/v1/csrf-token, and the app's cookie store
+   * is not filled from response headers (Doronime hit the same), so each chain
+   * carries them itself. That is also why the Dart HTTP client is used: the Rust
+   * one merges repeated Set-Cookie headers.
+   */
+  async csrfSession(pageUrl) {
     const client = new Client({ useDartHttpClient: true });
-    const base = this.getBaseUrl();
-    const ua = this.userAgent();
-
-    const seeded = await client.get(base + "/api/v1/csrf-token", {
-      "User-Agent": ua,
+    const seeded = await client.get(this.getBaseUrl() + "/api/v1/csrf-token", {
+      "User-Agent": this.userAgent(),
       Accept: "application/json",
       Referer: pageUrl,
     });
     const jar = kuroCookies(this.headerOf(seeded, "set-cookie"));
     const xsrf = jar["__Host-kucinghitam-xsrf"] || jar["XSRF-TOKEN"] || "";
-    if (!xsrf) {
-      throw new Error("token CSRF tidak diberikan situs");
-    }
+    if (!xsrf) throw new Error("token CSRF tidak diberikan situs");
+    return { client: client, jar: jar, xsrf: xsrf };
+  }
 
-    const scalar = p256RandomScalar();
-    const point = p256Multiply(scalar);
-    const publicKey = p256PublicBytes(point[0], point[1]);
-    const publicKeyB64 = b64Encode(publicKey)
-      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  async sealedStream(slug, pageUrl) {
+    const base = this.getBaseUrl();
+    const ua = this.userAgent();
+    const csrf = await this.csrfSession(pageUrl);
+    const client = csrf.client;
+    const key = p256Session();
+    const publicKeyB64 = key.publicKeyB64;
 
     // A plain object, not JSON.stringify: the app's HTTP bridge JSON-encodes a
     // body itself whenever the Content-Type is JSON, so a pre-stringified one
@@ -3236,8 +3243,8 @@ class DefaultExtension extends IdBaseProvider {
       Accept: "application/json",
       "Content-Type": "application/json",
       "X-Requested-With": "XMLHttpRequest",
-      "X-XSRF-TOKEN": decodeURIComponent(safeString(xsrf)),
-      Cookie: kuroCookieHeader(jar),
+      "X-XSRF-TOKEN": decodeURIComponent(safeString(csrf.xsrf)),
+      Cookie: kuroCookieHeader(csrf.jar),
       Referer: pageUrl,
     }, { k: publicKeyB64 });
 
@@ -3261,7 +3268,7 @@ class DefaultExtension extends IdBaseProvider {
       if (reason) throw new Error("situs menolak permintaan stream (" + reason + ")");
       throw new Error("jawaban stream tidak dikenali");
     }
-    return cryptOpenSealed(answer, publicKeyB64, scalar, KURO_KEY_NAMESPACE, "stream");
+    return cryptOpenSealed(answer, publicKeyB64, key.scalar, KURO_KEY_NAMESPACE, "stream");
   }
 
   /**
@@ -3291,15 +3298,24 @@ class DefaultExtension extends IdBaseProvider {
       "User-Agent": this.userAgent(),
       Accept: "*/*",
     });
-    const variants = hlsVariants(master, text);
     const headers = { "User-Agent": this.userAgent(), Referer: this.getBaseUrl() + "/" };
+
+    // Mirror hosts first: these are ordinary MP4/HLS files on mp4upload,
+    // pixeldrain and DoodStream, so Mangayomi's downloader can save them and the
+    // player can seek within them. The kuroplayer master below is a separate
+    // video-only fMP4 rendition with its own audio playlist, which the downloader
+    // cannot join into one file (0.3.1 tried and produced broken output).
+    const mirrorVideos = await this.mirrorVideos(answer, pageUrl);
+    if (mirrorVideos.length) return mirrorVideos;
+
+    const variants = hlsVariants(master, text);
     const audio = kuroAudioRendition(master, text);
-    const audios = audio ? [{ file: kuroStreamOnly(audio), label: "Audio" }] : [];
+    const audios = audio ? [{ file: audio, label: "Audio" }] : [];
 
     if (!variants.length) {
       // A media playlist (some episodes ship one rendition): play it as-is.
       return [{
-        url: kuroStreamOnly(master),
+        url: master,
         quality: qualityLabel("", "Kuroplayer", "Hardsub ID"),
         originalUrl: pageUrl,
         server: KURO_SERVERS[0],
@@ -3310,7 +3326,7 @@ class DefaultExtension extends IdBaseProvider {
     }
     return variants.map(function (variant) {
       return {
-        url: kuroStreamOnly(variant.url),
+        url: variant.url,
         quality: qualityLabel(variant.quality, "Kuroplayer", "Hardsub ID"),
         originalUrl: pageUrl,
         server: KURO_SERVERS[0],
@@ -3320,6 +3336,84 @@ class DefaultExtension extends IdBaseProvider {
       };
     });
   }
+
+  /**
+   * The episode's download hosts, as playable entries.
+   *
+   * The sealed stream answer lists `downloads[].links[]` ({host, name}); asking
+   * POST /api/v1/episodes/<slug>/mirror with {kind:"download", host, label}
+   * returns the real file page (mp4upload /view, pixeldrain /u, DoodStream /d).
+   * Those are ordinary files, so the shared extractors turn them into a direct
+   * MP4 — playable *and* downloadable, unlike the player-only HLS master.
+   */
+  async mirrorVideos(answer, pageUrl) {
+    const groups = Array.isArray(answer && answer.downloads) ? answer.downloads : [];
+    const wanted = [];
+    groups.forEach(function (group) {
+      const label = safeString(group && group.label);
+      (Array.isArray(group && group.links) ? group.links : []).forEach(function (link) {
+        const host = safeString(link && link.host);
+        if (!host || !DORO_TRY_HOSTS.test(host)) return;
+        wanted.push({ host: host, label: label, name: safeString(link.name) || host });
+      });
+    });
+    if (!wanted.length) return [];
+
+    const self = this;
+    const resolved = await this.mapLimit(wanted, 2, async function (item) {
+      try {
+        const url = await self.mirrorUrl(item.host, item.label, pageUrl);
+        if (!url) return [];
+        if (!isSupportedHost(url)) {
+          console.log("kuronime: unduhan " + item.host + " " + item.label + " belum ada ekstraktornya");
+          return [];
+        }
+        const found = await extractByHost(self, url, pageUrl, item.label, "Hardsub ID");
+        return found.videos.map(function (video) {
+          video.server = item.name;
+          video.quality = qualityLabel(resolutionOf(video.quality) || item.label, item.name, "Hardsub ID");
+          return video;
+        });
+      } catch (e) {
+        console.log("kuronime: unduhan " + item.host + " gagal: " + e);
+        return [];
+      }
+    });
+
+    const out = [];
+    resolved.forEach(function (videos) {
+      (videos || []).forEach(function (video) { out.push(video); });
+    });
+    return out;
+  }
+
+  /** Sealed `mirror` answer for one download host -> the file-page URL. */
+  async mirrorUrl(host, label, pageUrl) {
+    const base = this.getBaseUrl();
+    const ua = this.userAgent();
+    const csrf = await this.csrfSession(pageUrl);
+    const key = p256Session();
+    const res = await csrf.client.post(
+      base + "/api/v1/episodes/" + encodeQuery(this.slugOf(pageUrl)) + "/mirror",
+      {
+        "User-Agent": ua,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest",
+        "X-XSRF-TOKEN": decodeURIComponent(safeString(csrf.xsrf)),
+        Cookie: kuroCookieHeader(csrf.jar),
+        Referer: pageUrl,
+      },
+      { kind: "download", host: host, label: label, k: key.publicKeyB64 },
+    );
+    const answer = kuroOpenSealed(res, key, "mirror");
+    return safeString(answer && answer.url);
+  }
+
+  slugOf(pageUrl) {
+    return safeString(pathOf(pageUrl)).replace(/^\/+|\/+$/g, "");
+  }
+
 
   async resolveEmbed(embed, pageUrl) {
     const reason = unsupportedReason(embed.url);
@@ -3411,6 +3505,43 @@ function kuroEmbeds(servers) {
   return out;
 }
 
+/**
+ * Read a sealed API answer into plain JSON.
+ *
+ * The server may answer plainly (no envelope) when it stops sealing; passing
+ * that through costs nothing, while assuming an envelope would break the call.
+ */
+function kuroOpenSealed(res, key, kind) {
+  const body = safeString(res && res.body);
+  let answer = null;
+  try {
+    answer = JSON.parse(body);
+  } catch (e) {
+    answer = null;
+  }
+  if (!answer) throw new Error("jawaban " + kind + " bukan JSON");
+  if (answer.v !== 1) {
+    if (answer.url || answer.target) return answer;
+    const reason = answer.code || answer.message || answer.error;
+    throw new Error("situs menolak permintaan " + kind + (reason ? " (" + reason + ")" : ""));
+  }
+  return cryptOpenSealed(answer, key.publicKeyB64, key.scalar, KURO_KEY_NAMESPACE, kind);
+}
+
+/** One ephemeral ECDH key pair for a sealed exchange. */
+function p256Session() {
+  const scalar = p256RandomScalar();
+  const point = p256Multiply(scalar);
+  const publicKey = p256PublicBytes(point[0], point[1]);
+  return {
+    scalar: scalar,
+    publicKeyB64: b64Encode(publicKey).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+  };
+}
+
+/** Hosts whose download pages the shared extractors already understand. */
+const DORO_TRY_HOSTS = /^(mp4upload|pixeldrain|doodstream|dood|playmogo|dsvplay|filemoon|vidhide|streamwish|voe|streamtape)$/i;
+
 /** Parse a joined Set-Cookie header into a name → value map. */
 function kuroCookies(raw) {
   const jar = {};
@@ -3438,13 +3569,3 @@ function kuroAudioRendition(masterUrl, text) {
   return resolveUrl(masterUrl, match[1]);
 }
 
-/**
- * Keep a playlist URL from ending in `.m3u8`, so Mangayomi's downloader (which
- * cannot handle these fMP4 + separate-audio playlists, see hlsVideos) declines
- * it instead of writing an unplayable file. The CDN ignores the query.
- */
-function kuroStreamOnly(url) {
-  const text = safeString(url);
-  if (!text) return text;
-  return text + (text.indexOf("?") === -1 ? "?" : "&") + "kuro=stream";
-}

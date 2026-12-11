@@ -103,15 +103,16 @@ const NO_STREAM = new Map([
 ]);
 
 // Sources whose fixture episode must stay downloadable in the app.
-const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime"]);
+const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime", "Kuronime"]);
 
 /**
  * Sources whose streams must stay *out* of the download filter, because the
- * app's downloader would write an unplayable file. Kuronime's HLS is fMP4 with
- * a separate audio playlist; Mangayomi's downloader concatenates segment lines
- * only (no EXT-X-MAP init, no audio), see hlsVideos in src/id/kuronime.js.
+ * app's downloader would write an unplayable file. Empty today: Kuronime now
+ * offers the episode's MP4 download hosts (Mp4Upload/Pixeldrain) ahead of the
+ * kuroplayer HLS, so what it lists is downloadable as-is. If the HLS fallback
+ * is ever the only option again, add the source back here.
  */
-const NOT_DOWNLOADABLE = new Set(["Kuronime"]);
+const NOT_DOWNLOADABLE = new Set([]);
 
 /**
  * The selection rule of Mangayomi's download_provider.dart (0.9.96): a video

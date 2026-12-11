@@ -74,7 +74,7 @@
 | **AnimeIndo** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Nonton Anime ID** | `0.1.3` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anibatch** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Kuronime** | `0.3.2` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
+| **Kuronime** | `0.3.3` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
 | **Oploverz** | `0.2.11` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anoboy** | `0.1.6` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
 | **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |

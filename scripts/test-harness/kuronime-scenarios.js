@@ -297,6 +297,11 @@ async function mirrorDownloadsBecomeVideos() {
   // as empty; pixeldrain is handled by the shared extractor, so exactly one
   // video is expected here and that is the one under test.
   ok(videos.length >= 1, "the download hosts yield video(s), got " + videos.length);
+  // The site lists DoodStream first, but its embed 403s from a plain request;
+  // the extractable hosts must win, or the episode looks dead.
+  ok(videos.every((v) => !/dood|playmogo/i.test(String(v.originalUrl || ""))),
+    "a DoodStream-first list still prefers the extractable hosts, got " +
+      videos.map((v) => v.originalUrl).join(" | "));
   ok(videos.some((v) => /pixeldrain\.com\/api\/file\/FIXTURE/.test(v.url)),
     "pixeldrain resolves to its file API, got " + videos.map((v) => v.url).join(" | "));
   ok(videos.some((v) => v.quality.indexOf("1080p") === 0), "qualities come from the download group");

@@ -195,7 +195,7 @@
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "v0.3.2: video dan unduhan diperbaiki. Situs kini juga memberi daftar host unduhan (Mp4Upload, Pixeldrain, DoodStream) di jawaban pemutar; berkasnya MP4 biasa, jadi dipakai lebih dulu — bisa diputar dan diunduh, tidak perlu trek audio terpisah. Alur HLS kuroplayer tetap ada sebagai cadangan (5 kualitas, video + trek audio), tanpa lagi menyamar sebagai non-HLS: trik ?kuro=stream di 0.3.1 membuat unduhan menghasilkan berkas rusak, sedangkan pemutaran tidak). v0.3.1: trek audio terpisah dari master, unduhan fMP4 dimatikan. v0.3.0: jawaban terenkripsi pemutar dibuka (ECDH P-256 + HKDF + AES-GCM). Domain bisa berpindah; atur di Pengaturan sumber."
+    "notes": "v0.3.2: video dan unduhan berfungsi lagi. Situs memberi daftar host unduhan di jawaban pemutar; berkasnya MP4 biasa (Mp4Upload, Pixeldrain), jadi dipakai lebih dulu — bisa diputar dan diunduh, tidak perlu trek audio terpisah. Urutan host penting: DoodStream didaftarkan situs paling depan tetapi balasannya 403 untuk permintaan biasa, jadi Pixeldrain dan Mp4Upload yang dicoba lebih dulu; DoodStream jadi pilihan terakhir. HLS kuroplayer tetap sebagai cadangan (5 kualitas, video + trek audio). v0.3.1: trek audio terpisah. v0.3.0: jawaban terenkripsi pemutar dibuka (ECDH P-256 + HKDF + AES-GCM). Domain bisa berpindah; atur di Pengaturan sumber."
   },
   {
     "name": "Nekopoi",

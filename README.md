@@ -74,7 +74,7 @@
 | **AnimeIndo** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Nonton Anime ID** | `0.1.3` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anibatch** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Kuronime** | `0.3.1` | ❌ Belum | 🟢 1080p | 11 Des 2026 |
+| **Kuronime** | `0.3.2` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
 | **Oploverz** | `0.2.11` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anoboy** | `0.1.6` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
 | **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
@@ -175,7 +175,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **AnimeIndo** | CEPAT (HLS) | 🟢 ±10 MB/s | Mengikuti Kualitas yang diutamakan. |
 | **Nonton Anime ID** | File .mp4 situs | — | |
 | **Anibatch** | BerkasDrive, HiAnime | 🟢 ±2 MB/s | Sampai 1080p. Sebagian 1080p berformat MKV, tetap bisa diputar. HiAnime ikut mengunduh subtitle Indonesia. |
-| **Kuronime** | Kuroplayer (HLS) | — | Sampai 1080p. Daftar video datang dari jawaban terenkripsi pemutar situs; ekstensi membuka kuncinya sendiri per permintaan, jadi semua episode bisa diputar. **Belum bisa diunduh:** videonya fMP4 dengan audio di playlist terpisah, dan pengunduh HLS Mangayomi hanya menyambung segmen (tanpa segmen init dan tanpa audio), sehingga hasilnya tidak bisa diputar. Mirror Mp4upload/Pixeldrain di situs belum dibaca. |
+| **Kuronime** | Mp4Upload, Pixeldrain, DoodStream | 🟢 Cepat | Sampai 1080p, berkas MP4 biasa — bisa diputar dan diunduh. Pemutar situs juga menyediakan HLS kuroplayer (5 kualitas, video + trek audio terpisah) sebagai cadangan. |
 | **Oploverz** | Abyss (.mp4), Upbolt (HLS), Filedon (.mkv) | 🐢 1080p lambat | Abyss 1080p bisa ±10–20 menit per episode. **Disarankan 720p ke bawah.** Anime lama memakai file asli Filedon (480p–1080p), tidak lagi hanya 360p. |
 | **Anoboy** | YourUpload, Mp4Upload | 🟢 ±3 MB/s | Sampai 1080p (Mp4Upload dari daftar unduhan, bila filenya masih ada). Episode yang hanya punya Blogger: 🐢 ±12 menit. |
 | **Animangahub** | Filedon dll. | — | |

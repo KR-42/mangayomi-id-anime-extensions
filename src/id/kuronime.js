@@ -34,7 +34,7 @@ const mangayomiSources = [{
   "version": "0.3.2",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "v0.3.2: video dan unduhan diperbaiki. Situs kini juga memberi daftar host unduhan (Mp4Upload, Pixeldrain, DoodStream) di jawaban pemutar; berkasnya MP4 biasa, jadi dipakai lebih dulu — bisa diputar dan diunduh, tidak perlu trek audio terpisah. Alur HLS kuroplayer tetap ada sebagai cadangan (5 kualitas, video + trek audio), tanpa lagi menyamar sebagai non-HLS: trik ?kuro=stream di 0.3.1 membuat unduhan menghasilkan berkas rusak, sedangkan pemutaran tidak). v0.3.1: trek audio terpisah dari master, unduhan fMP4 dimatikan. v0.3.0: jawaban terenkripsi pemutar dibuka (ECDH P-256 + HKDF + AES-GCM). Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "v0.3.2: video dan unduhan berfungsi lagi. Situs memberi daftar host unduhan di jawaban pemutar; berkasnya MP4 biasa (Mp4Upload, Pixeldrain), jadi dipakai lebih dulu — bisa diputar dan diunduh, tidak perlu trek audio terpisah. Urutan host penting: DoodStream didaftarkan situs paling depan tetapi balasannya 403 untuk permintaan biasa, jadi Pixeldrain dan Mp4Upload yang dicoba lebih dulu; DoodStream jadi pilihan terakhir. HLS kuroplayer tetap sebagai cadangan (5 kualitas, video + trek audio). v0.3.1: trek audio terpisah. v0.3.0: jawaban terenkripsi pemutar dibuka (ECDH P-256 + HKDF + AES-GCM). Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -478,51 +478,86 @@ class DefaultExtension extends IdBaseProvider {
    */
   async mirrorVideos(answer, pageUrl) {
     const groups = Array.isArray(answer && answer.downloads) ? answer.downloads : [];
-    const wanted = [];
+    // Per quality, keep the candidate hosts in the order this source can
+    // actually extract them. The site lists DoodStream first, but its embed
+    // answers 403 to a plain request (Cloudflare), and the app's native Dood
+    // extractor needs a browser-like session; Mp4Upload and Pixeldrain are
+    // plain files that work from QuickJS. DoodStream stays as a last resort.
+    const rank = function (host) {
+      if (/pixeldrain/i.test(host)) return 0;
+      if (/mp4upload/i.test(host)) return 1;
+      if (/dood|playmogo|dsvplay/i.test(host)) return 2;
+      return 3;
+    };
+    const plan = [];
     groups.forEach(function (group) {
       const label = safeString(group && group.label);
-      (Array.isArray(group && group.links) ? group.links : []).forEach(function (link) {
-        const host = safeString(link && link.host);
-        if (!host || !DORO_TRY_HOSTS.test(host)) return;
-        wanted.push({ host: host, label: label, name: safeString(link.name) || host });
-      });
+      if (!label) return;
+      const links = (Array.isArray(group && group.links) ? group.links : [])
+        .filter(function (link) { return link && KURONIME_DL_HOSTS.test(safeString(link.host)); })
+        .slice()
+        .sort(function (a, b) { return rank(a.host) - rank(b.host); });
+      if (links.length) plan.push({ label: label, links: links });
     });
-    if (!wanted.length) return [];
+    if (!plan.length) return [];
+    plan.sort(function (a, b) { return qualityHeight(b.label) - qualityHeight(a.label); });
+    const chosen = plan.slice(0, KURONIME_MIRROR_LIMIT);
 
     const self = this;
-    const resolved = await this.mapLimit(wanted, 2, async function (item) {
-      try {
-        const url = await self.mirrorUrl(item.host, item.label, pageUrl);
-        if (!url) return [];
-        if (!isSupportedHost(url)) {
-          console.log("kuronime: unduhan " + item.host + " " + item.label + " belum ada ekstraktornya");
-          return [];
+    let session = null;
+    const results = await this.mapLimit(chosen, 1, async function (group) {
+      // Try the group's hosts in preference order; the first that yields a
+      // playable file wins. At most two attempts per quality, so a dead host
+      // cannot spend the whole episode's time budget.
+      for (let i = 0; i < group.links.length && i < 2; i++) {
+        const link = group.links[i];
+        try {
+          if (!session) session = await self.csrfSession(pageUrl);
+          const url = await self.mirrorUrl(
+            { host: safeString(link.host), label: group.label },
+            pageUrl,
+            session,
+          );
+          if (!url) continue;
+          if (!isSupportedHost(url)) {
+            console.log("kuronime: unduhan " + link.host + " " + group.label + " belum ada ekstraktornya");
+            continue;
+          }
+          const found = await extractByHost(self, url, pageUrl, group.label, "Hardsub ID");
+          if (!found.videos.length) {
+            console.log("kuronime: unduhan " + link.host + " " + group.label + " tidak menghasilkan video");
+            continue;
+          }
+          const name = safeString(link.name) || safeString(link.host);
+          return found.videos.map(function (video) {
+            video.server = name;
+            video.quality = qualityLabel(resolutionOf(video.quality) || group.label, name, "Hardsub ID");
+            return video;
+          });
+        } catch (e) {
+          console.log("kuronime: unduhan " + link.host + " " + group.label + " gagal: " + e);
         }
-        const found = await extractByHost(self, url, pageUrl, item.label, "Hardsub ID");
-        return found.videos.map(function (video) {
-          video.server = item.name;
-          video.quality = qualityLabel(resolutionOf(video.quality) || item.label, item.name, "Hardsub ID");
-          return video;
-        });
-      } catch (e) {
-        console.log("kuronime: unduhan " + item.host + " gagal: " + e);
-        return [];
       }
+      return [];
     });
 
     const out = [];
-    resolved.forEach(function (videos) {
+    results.forEach(function (videos) {
       (videos || []).forEach(function (video) { out.push(video); });
     });
     return out;
   }
 
+
   /** Sealed `mirror` answer for one download host -> the file-page URL. */
-  async mirrorUrl(host, label, pageUrl) {
+  async mirrorUrl(item, pageUrl, session) {
     const base = this.getBaseUrl();
     const ua = this.userAgent();
-    const csrf = await this.csrfSession(pageUrl);
-    const key = p256Session();
+    const csrf = session;
+    // One key pair per episode, not per request: the scalar multiplication is
+    // the expensive part, and the server seals each answer to the key we send.
+    if (!this._mirrorKey) this._mirrorKey = p256Session();
+    const key = this._mirrorKey;
     const res = await csrf.client.post(
       base + "/api/v1/episodes/" + encodeQuery(this.slugOf(pageUrl)) + "/mirror",
       {
@@ -534,7 +569,7 @@ class DefaultExtension extends IdBaseProvider {
         Cookie: kuroCookieHeader(csrf.jar),
         Referer: pageUrl,
       },
-      { kind: "download", host: host, label: label, k: key.publicKeyB64 },
+      { kind: "download", host: item.host, label: item.label, k: key.publicKeyB64 },
     );
     const answer = kuroOpenSealed(res, key, "mirror");
     return safeString(answer && answer.url);
@@ -670,7 +705,15 @@ function p256Session() {
 }
 
 /** Hosts whose download pages the shared extractors already understand. */
-const DORO_TRY_HOSTS = /^(mp4upload|pixeldrain|doodstream|dood|playmogo|dsvplay|filemoon|vidhide|streamwish|voe|streamtape)$/i;
+/** Download hosts this source tries, in the order the site lists them. */
+const KURONIME_DL_HOSTS = /^(mp4upload|pixeldrain|doodstream|dood|playmogo|dsvplay)$/i;
+
+/**
+ * How many quality/host pairs to resolve. Each one costs a sealed round trip
+ * plus an extractor run; 3 keeps a typical episode to one quality per group
+ * (1080p/720p/480p) and stays responsive on a phone.
+ */
+const KURONIME_MIRROR_LIMIT = 3;
 
 /** Parse a joined Set-Cookie header into a name → value map. */
 function kuroCookies(raw) {

@@ -1,4 +1,4 @@
-// Astronime (https://astronime.id) — WordPress (theme "pureholic", east player).
+// Astronime (https://astronime.com, dulu astronime.id) — WordPress (theme "pureholic", east player).
 //
 // The anime list lives at /gomunime/, a list page Astronime titles "Gomunime"
 // for search traffic; it is Astronime's own catalogue, not the old Gomunime
@@ -17,16 +17,16 @@
 const mangayomiSources = [{
   "name": "Astronime",
   "lang": "id",
-  "baseUrl": "https://astronime.id",
+  "baseUrl": "https://astronime.com",
   "apiUrl": "",
   "iconUrl": "icons/astronime.png",
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "pkgPath": "anime/src/id/astronime.js",
   "hasCloudflare": true,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Video dari server Hydrax (sampai 1080p) dan bisa diunduh lewat tombol unduh Mangayomi; kualitas unduhan mengikuti Kualitas yang diutamakan. Server Apollo belum didukung. v0.1.1: peringatan unduhan 1080p lambat dihapus, karena di HP unduhannya ternyata cepat. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Video dari server Hydrax (sampai 1080p) dan bisa diunduh lewat tombol unduh Mangayomi; kualitas unduhan mengikuti Kualitas yang diutamakan. Server Apollo belum didukung. v0.1.1: peringatan unduhan 1080p lambat dihapus, karena di HP unduhannya ternyata cepat. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: domain pindah ke astronime.com (astronime.id sudah tidak aktif); jika kolom Domain situs di Pengaturan sumber berisi astronime.id, kosongkan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -68,7 +68,7 @@ const ASTRO_LIST = "/gomunime/";
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
-    super("https://astronime.id");
+    super("https://astronime.com");
   }
 
   get supportsLatest() {

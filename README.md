@@ -78,7 +78,7 @@
 | **Oploverz** | `0.2.11` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anoboy** | `0.1.6` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
 | **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Astronime** | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Astronime** | `0.1.3` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **AnimeXin (Donghua)** 🐉 | `0.1.3` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
 | **Doronime** | `0.1.6` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |

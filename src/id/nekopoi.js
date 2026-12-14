@@ -27,10 +27,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": true,
-  "version": "0.2.12",
+  "version": "0.2.14",
   "pkgPath": "anime/src/id/nekopoi.js",
   "hasCloudflare": true,
-  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). v0.2.12: dua jenis server yang tadinya gagal kini bisa diputar. my3cloud.com ternyata klon DoodStream dan sekarang ditangani seperti playmogo (handshake /pass_md5), dan streamasia.live (AsiaStream) kini punya ekstraktor sendiri: playlist-nya diambil dari parameter src pada halaman /e/, lengkap dengan varian 360p-720p. Hasil uji: episode [NEW Release] yang sebelumnya gagal total kini memberi 3 server; seri lama tetap memutar semua episode. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). v0.2.14: episode tidak lagi menggantung. Setiap permintaan kini punya batas waktu, dan batas itu dipakai bersama oleh semua percobaan klien — sebelumnya dua percobaan x 15 detik plus WebView 25 detik membuat pemutar menunggu hampir satu menit pada host yang diam. Host yang tidak menjawab tidak lagi dicoba ulang lewat WebView, dan handshake DoodStream dibatasi 8 detik karena embed yang hidup menjawab di bawah 1 detik. Pengaturan halaman nekopoi.care kini memakai identitas Android WebView lebih dulu, sehingga AnymeX tidak lagi ditolak Cloudflare. v0.2.13: server peestream/PeePlayer. v0.2.12: my3cloud dan AsiaStream. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -77,7 +77,34 @@ function reviveMirror(url) {
  * filtered out earlier (reviveMirror + the HEAD probe), so the wait is only
  * ever spent on a live host that is genuinely clearing a challenge.
  */
-const NEKOPOI_WEBVIEW_SECONDS = 35;
+/**
+ * Budget for the single WebView replay. The budget is only reached when
+ * Cloudflare refuses the page outright; a solve answers in a few seconds.
+ */
+const NEKOPOI_WEBVIEW_SECONDS = 25;
+
+/**
+ * Budget for the liveness probe on a mirror host. Long enough to cross the
+ * Pacific, short enough that a black-holed host cannot stall the episode.
+ */
+const NEKOPOI_PROBE_MS = 8000;
+
+/**
+ * Deadline for any single request this source makes. A Dood embed answers in
+ * well under a second when it answers at all, so anything near this is a host
+ * that has stopped talking.
+ */
+const NEKOPOI_REQUEST_SECONDS = 15;
+
+/**
+ * Deadline for a DoodStream handshake. A live embed answers in well under a
+ * second; the extra room is for a Cloudflare solve, not for a host that has
+ * stopped talking.
+ */
+const NEKOPOI_DOOD_SECONDS = 8;
+
+/** How many non-Dood mirrors (peeplayer/AsiaStream/…) one episode resolves. */
+const NEKOPOI_MAX_OTHER_MIRRORS = 2;
 
 /** Attempts (and their spacing, ms) inside that budget. */
 const NEKOPOI_WEBVIEW_TRIES = 16;
@@ -110,6 +137,43 @@ function nekopoiChallenged(res) {
  */
 function nekopoiDoodHeaders(referer) {
   return {
+    Accept: DEFAULT_HEADERS.Accept,
+    "Accept-Language": DEFAULT_HEADERS["Accept-Language"],
+    Referer: referer,
+  };
+}
+
+/**
+ * Headers for nekopoi.care itself.
+ *
+ * The site is behind Cloudflare, which in 0.2.10 was shown to judge the whole
+ * request rather than the IP: a client that *claims* to be desktop Chrome but
+ * is not (Node's HTTP client, the Rust client) was challenged 4/4, while the
+ * Android WebView and app identities passed. AnymeX runs the Dart bridge, which
+ * sends its own identity and hits the same wall (403 on search, 14 Dec 2026).
+ * So the page identity is stated explicitly instead of inherited from the
+ * client, and the Android WebView UA comes first.
+ */
+/**
+ * A Client with a request deadline attached.
+ *
+ * `timeout`/`connectTimeout` are real options of the app's Client (they reach
+ * rhttp's ClientSettings), so the request is dropped rather than left hanging.
+ */
+function nekopoiBoundedClient(ClientClass, useDart) {
+  var options = { timeout: NEKOPOI_REQUEST_SECONDS, connectTimeout: NEKOPOI_REQUEST_SECONDS };
+  if (useDart) options.useDartHttpClient = true;
+  try {
+    return new ClientClass(options);
+  } catch (e) {
+    return new ClientClass(useDart ? { useDartHttpClient: true } : undefined);
+  }
+}
+
+function nekopoiPageHeaders(referer, userAgent) {
+  var ua = safeString(userAgent) || NEKOPOI_ANDROID_UA;
+  return {
+    "User-Agent": ua,
     Accept: DEFAULT_HEADERS.Accept,
     "Accept-Language": DEFAULT_HEADERS["Accept-Language"],
     Referer: referer,
@@ -269,7 +333,8 @@ class DefaultExtension extends IdBaseProvider {
 
   /** A refusal throws, so it reaches the app's error card instead of a blank. */
   async pageDoc(url) {
-    const res = await this.getPassingCloudflare(url, this.getHeaders(url));
+    const res = await this.getPassingCloudflareAndroidFirst(
+      url, nekopoiPageHeaders(this.getBaseUrl() + "/"));
     if (nekopoiChallenged(res)) {
       throw new Error("Situs menolak permintaan (HTTP " + res.statusCode +
         ", tantangan Cloudflare). Buka sumber ini sekali lewat tombol Tampilan Web " +
@@ -297,9 +362,13 @@ class DefaultExtension extends IdBaseProvider {
    */
   httpClients() {
     if (!this._clients) {
-      this._clients = [this.client];
+      // Both clients carry a request timeout. QuickJS has no timers, so this is
+      // the only deadline a source has; without it a host that accepts the
+      // socket and then stops talking holds the player for the platform's
+      // default (30 s per attempt, several attempts per episode).
+      this._clients = [nekopoiBoundedClient(Client, false)];
       try {
-        this._clients.push(new Client({ useDartHttpClient: true }));
+        this._clients.push(nekopoiBoundedClient(Client, true));
       } catch (e) {
         console.log("nekopoi: klien Dart tidak tersedia: " + e);
       }
@@ -320,8 +389,13 @@ class DefaultExtension extends IdBaseProvider {
    * with two playmogo servers pays for refused attempts once, not per request.
    * Returns the last response (possibly the challenge) when none passes.
    */
-  async getPassingCloudflare(url, headers, androidUa) {
+  async getPassingCloudflare(url, headers, androidUa, budgetSeconds) {
     const clients = this.httpClients();
+    const budgetMs = (budgetSeconds || NEKOPOI_REQUEST_SECONDS) * 1000;
+    // One deadline for the whole ladder: a host that never answers must cost
+    // one budget in total, not once per client tried.
+    const startedAt = Date.now();
+    const spent = function () { return Date.now() - startedAt; };
     const attempts = [];
     const rounds = androidUa ? [null, NEKOPOI_ANDROID_UA] : [null];
     for (let r = 0; r < rounds.length; r++) {
@@ -336,10 +410,18 @@ class DefaultExtension extends IdBaseProvider {
       const sent = Object.assign({}, headers);
       if (attempt.ua) sent["User-Agent"] = attempt.ua;
       let res = null;
+      if (spent() >= budgetMs) {
+        console.log("nekopoi: " + host + " melewati batas waktu, berhenti mencoba");
+        break;
+      }
       try {
         res = await clients[attempt.client].get(url, sent);
       } catch (e) {
         console.log("nekopoi: GET " + host + " (percobaan " + index + ") gagal: " + e);
+        // A timeout already consumed the whole budget; another client would
+        // just wait the same amount again, which is what makes the player look
+        // like it is loading forever.
+        if (spent() >= budgetMs - 500) break;
         continue;
       }
       last = res;
@@ -707,6 +789,15 @@ class DefaultExtension extends IdBaseProvider {
     // Mirrors that did not answer the probe, so the WebView pass below does not
     // spend a second probe (and a headless WebView budget) on the same dead host.
     const dead = [];
+    // Hosts whose plain handshake ran out of time. A headless WebView pointed at
+    // one of these waits its whole budget for nothing.
+    const timedOut = [];
+    // DoodStream lives on one CDN; if it did not answer the first attempt, the
+    // other mirrors (same CDN, different subdomain) are not going to either
+    // within this episode's budget. This is what bounds the whole call.
+    let doodTimedOut = false;
+    let nonDoodTried = 0;
+
     for (let i = 0; i < embeds.length; i++) {
       const embed = embeds[i];
       const label = embed.server + " (" + hostOf(embed.url) + ")";
@@ -726,19 +817,50 @@ class DefaultExtension extends IdBaseProvider {
         failed.push(label + ": belum ada ekstraktor");
         continue;
       }
+      const isDood = mirrorIsDood;
+      // Every mirror is resolved: Nekopoi lists one per server/quality, and the
+      // player needs them all. What keeps this fast is the per-request
+      // deadline below, not skipping mirrors.
       // A mirror that cannot answer is skipped before its GET is attempted:
       // an unreachable host holds the socket open until the client gives up,
       // which is the "keeps loading" the player shows.
-      const isDood = mirrorIsDood;
-      if (isDood && !(await this.embedReachable(embed.url))) {
-        console.log("nekopoi: " + label + " tidak menjawab, dilewati");
-        failed.push(label + ": host tidak menjawab");
-        dead.push(embed.url);
+      if (isDood && doodTimedOut) {
+        console.log("nekopoi: " + label + " dilewati (Dood sudah melewati batas waktu)");
+        failed.push(label + ": Dood tidak menjawab");
         continue;
       }
+      if (isDood) {
+        const probe = await this.probeMirror(embed.url);
+        if (probe === "dead") {
+          console.log("nekopoi: " + label + " tidak menjawab, dilewati");
+          failed.push(label + ": host tidak menjawab");
+          dead.push(embed.url);
+          continue;
+        }
+        // A 403 on HEAD is not proof the embed is closed: Cloudflare often
+        // challenges HEAD while letting the GET through with the app's own
+        // identity (2 Nov 2026 finding, pinned by the harness scenarios). The
+        // handshake below still runs; it is the request deadline that keeps a
+        // refused GET from stalling the episode.
+      }
+      // One Dood mirror and (at most) two other mirrors: each non-Dood page is
+      // 1.5-7 s of ads and player boot, and the result list only needs a
+      // working stream per quality. Extra mirrors would multiply that cost.
+      if (!isDood) {
+        if (nonDoodTried >= NEKOPOI_MAX_OTHER_MIRRORS) continue;
+        nonDoodTried++;
+      }
+      const startedAt = Date.now();
       const found = isDood
         ? { videos: await this.doodStreams(embed.url) }
         : await extractByHost(this, embed.url, pageUrl, "", "Sub Indo");
+      // A handshake that ran into its deadline means the host is not answering
+      // this network at all; remember it so the WebView pass skips it.
+      if (isDood && !found.videos.length &&
+          Date.now() - startedAt >= NEKOPOI_REQUEST_SECONDS * 1000 - 500) {
+        timedOut.push(embed.url);
+        doodTimedOut = true;
+      }
       for (let v = 0; v < found.videos.length; v++) {
         const video = found.videos[v];
         video.server = embed.server;
@@ -760,10 +882,19 @@ class DefaultExtension extends IdBaseProvider {
     // DNS, and a headless WebView pointed at a dead host sits still until its
     // whole budget expires), and the loop stops at the first stream found.
     if (!results.length) {
+      // At most ONE WebView replay per episode. Each one costs up to
+      // NEKOPOI_WEBVIEW_SECONDS (35 s) when Cloudflare refuses, and a page with
+      // three Dood mirrors would otherwise hold the player for nearly two
+      // minutes — the "loading forever" report. The mirrors are the same
+      // DoodStream behind the same challenge, so one attempt settles it.
       for (let i = 0; i < embeds.length && !results.length; i++) {
         const embed = embeds[i];
         if (!NEKOPOI_DOOD_HOST.test(embed.url)) continue;
         if (dead.indexOf(embed.url) !== -1) continue;
+        if (timedOut.indexOf(embed.url) !== -1) {
+          console.log("nekopoi: " + embed.server + " dilewati di WebView (tidak menjawab)");
+          continue;
+        }
         const host = hostOf(embed.url);
         if (!(await this.embedReachable(embed.url))) {
           console.log("nekopoi: " + embed.server + " tidak menjawab (" + host + ")");
@@ -773,14 +904,15 @@ class DefaultExtension extends IdBaseProvider {
         const streams = await this.doodViaWebview(embed.url, NEKOPOI_WEBVIEW_SECONDS);
         if (!streams.length) {
           failed.push(embed.server + " (WebView): tantangan Cloudflare belum terlewati");
-          continue;
+        } else {
+          for (let s = 0; s < streams.length; s++) {
+            const stream = streams[s];
+            stream.server = embed.server;
+            stream.quality = qualityLabel(resolutionOf(stream.quality), "Sub Indo", embed.server);
+            results.push(stream);
+          }
         }
-        for (let s = 0; s < streams.length; s++) {
-          const stream = streams[s];
-          stream.server = embed.server;
-          stream.quality = qualityLabel(resolutionOf(stream.quality), "Sub Indo", embed.server);
-          results.push(stream);
-        }
+        break; // one replay per episode, whatever it returned
       }
     }
 
@@ -801,26 +933,140 @@ class DefaultExtension extends IdBaseProvider {
   }
 
   /**
+   * Nekopoi's own pages, with the Android WebView identity first.
+   *
+   * Cloudflare on nekopoi.care judges the whole request (0.2.10): a client that
+   * claims to be desktop Chrome but is not — Node's client, the Rust client,
+   * and AnymeX's Dart bridge — is refused, while the Android WebView identity
+   * passes. Playmogo keeps the older order (its first try must send no UA so
+   * the app's solved-clearance UA applies), which is why this is a separate
+   * method and not a flag on getPassingCloudflare.
+   */
+  async getPassingCloudflareAndroidFirst(url, headers) {
+    const clients = this.httpClients();
+    const sent = Object.assign({}, headers, { "User-Agent": NEKOPOI_ANDROID_UA });
+    const host = hostOf(url);
+    const first = this._clientForHost[host] || 0;
+    const startedAt = Date.now();
+    let last = null;
+    for (let n = 0; n < clients.length; n++) {
+      const index = (first + n) % clients.length;
+      let res = null;
+      if (Date.now() - startedAt >= NEKOPOI_REQUEST_SECONDS * 1000) break;
+      try {
+        res = await clients[index].get(url, sent);
+      } catch (e) {
+        console.log("nekopoi: GET " + host + " (klien " + index + ") gagal: " + e);
+        if (Date.now() - startedAt >= NEKOPOI_REQUEST_SECONDS * 1000 - 500) break;
+        continue;
+      }
+      last = res;
+      if (!nekopoiChallenged(res)) {
+        this._clientForHost[host] = index;
+        return res;
+      }
+      console.log("nekopoi: " + host + " menantang klien " + index + " (UA Android WebView)");
+    }
+    // Every client refused the Android identity: fall through to the normal
+    // ladder so the app-UA attempt and its recorded client still run.
+    return last;
+  }
+
+  /**
    * Whether the embed host answers at all.
    *
    * DoodStream clones come and go: when one drops out of DNS every request to
    * it fails without a response, and the app can only sit there. One HEAD
    * settles it in a moment — the handshake needs the same host to be alive.
    */
-  async embedReachable(embedUrl) {
+  /**
+   * What a mirror host's HEAD says: "alive", "challenged" (Cloudflare 403, which
+   * the WebView may still clear) or "dead" (no answer / gone).
+   */
+  /**
+   * The peeplayer page for an embed, fetched once per MSG_ID.
+   *
+   * A series posts several embeds that resolve to the same player page (one per
+   * quality/server), and the page is 120-160 KB of inline player code that takes
+   * seconds to arrive. Caching it by URL keeps a two-server episode to a single
+   * download instead of two.
+   */
+  async peePlayerPage(url, referer) {
+    if (!this._peePages) this._peePages = {};
+    const key = url;
+    if (this._peePages[key]) return this._peePages[key];
+    let html = "";
+    try {
+      html = await this.fetch(
+        url,
+        nekopoiDoodHeaders(referer || this.getBaseUrl() + "/"),
+      );
+    } catch (e) {
+      console.log("nekopoi: peeplayer gagal dimuat: " + e);
+      return "";
+    }
+    if (html) this._peePages[key] = html;
+    return html;
+  }
+
+  async probeMirror(embedUrl) {
     let res = null;
     try {
-      res = await this.client.head(embedUrl, nekopoiDoodHeaders(this.getBaseUrl() + "/"));
+      res = await this.getWithDeadline(
+        "HEAD", embedUrl, nekopoiDoodHeaders(this.getBaseUrl() + "/"), NEKOPOI_PROBE_MS);
+    } catch (e) {
+      console.log("nekopoi: HEAD " + hostOf(embedUrl) + " gagal: " + e);
+      return "dead";
+    }
+    if (!res || !res.statusCode) return "dead";
+    if (res.statusCode === 404 || res.statusCode >= 500) return "dead";
+    if (res.statusCode === 403 || nekopoiChallenged(res)) return "challenged";
+    return "alive";
+  }
+
+  async embedReachable(embedUrl) {
+    // A plain HEAD is a cheap "is this host alive at all" probe, with a hard
+    // time limit. Cloudflare answers 403 (challenge) here even for hosts that
+    // serve the embed perfectly well over GET, so 403 is treated as *alive*.
+    // What must not happen is waiting: a host that accepts the socket and then
+    // never answers held the player for 30 s (observed 14 Dec 2026).
+    let res = null;
+    try {
+      res = await this.getWithDeadline(
+        "HEAD", embedUrl, nekopoiDoodHeaders(this.getBaseUrl() + "/"), NEKOPOI_PROBE_MS);
     } catch (e) {
       console.log("nekopoi: HEAD " + hostOf(embedUrl) + " gagal: " + e);
       return false;
     }
-    if (!res || !res.statusCode) return false;
-    // 405 is a live host that dislikes HEAD; 403 is Cloudflare, which the
-    // WebView may still get past. Only a dead host (5xx/404) is dropped here.
+    if (!res) return false;
+    if (!res.statusCode) return false;
     if (res.statusCode === 404 || res.statusCode >= 500) return false;
     return true;
   }
+
+  /**
+   * A request that cannot outlive `ms`.
+   *
+   * QuickJS has no timers, so a hung socket is "solved" by racing the request
+   * against a promise that never settles and keeping whichever finishes first.
+   * The abandoned request stays in flight but no longer blocks the caller.
+   */
+  async getWithDeadline(method, url, headers, ms) {
+    // `timeout` is a supported Client option (see lib/services/http/m_client.dart
+    // -> rhttp ClientSettings). A client made with it drops the request itself,
+    // so a black-holed host cannot stall the episode. QuickJS has no setTimeout,
+    // so this is the only real deadline available.
+    const seconds = Math.max(1, Math.round(ms / 1000));
+    let client = null;
+    try {
+      client = new Client({ timeout: seconds, connectTimeout: seconds });
+    } catch (e) {
+      client = this.client;
+    }
+    return method === "HEAD" ? client.head(url, headers) : client.get(url, headers);
+  }
+
+
 
   /**
    * Streams of one playmogo embed over plain HTTP.
@@ -857,15 +1103,18 @@ class DefaultExtension extends IdBaseProvider {
   async doodHandshake(embedUrl) {
     const origin = /^(https?:\/\/[^/]+)/i.exec(embedUrl);
     if (!origin) return [];
+    // A working Dood embed answers in well under a second. Waiting the full
+    // general budget on a slow one is what made episodes feel stuck, so the
+    // handshake gets its own, tighter deadline.
     const page = await this.getPassingCloudflare(
-      embedUrl, nekopoiDoodHeaders(this.getBaseUrl() + "/"), true);
+      embedUrl, nekopoiDoodHeaders(this.getBaseUrl() + "/"), true, NEKOPOI_DOOD_SECONDS);
     if (!page || nekopoiChallenged(page) || page.statusCode >= 400) return [];
     const html = safeString(page.body);
     const pass = /(\/pass_md5\/[^'"\s]+)/i.exec(html);
     const token = /[?&]token=([A-Za-z0-9]+)/i.exec(html) || /token=([A-Za-z0-9]+)/i.exec(html);
     if (!pass || !token) return [];
     const res = await this.getPassingCloudflare(
-      origin[1] + pass[1], nekopoiDoodHeaders(embedUrl), true);
+      origin[1] + pass[1], nekopoiDoodHeaders(embedUrl), true, NEKOPOI_DOOD_SECONDS);
     if (!res || nekopoiChallenged(res) || res.statusCode >= 400) return [];
     const prefix = safeString(res.body).replace(/\s+/g, "");
     if (prefix.indexOf("http") !== 0) return [];

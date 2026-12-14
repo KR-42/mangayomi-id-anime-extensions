@@ -859,6 +859,9 @@ var HOST_EXTRACTORS = [
   // local walker has to claim the clones explicitly.
   { name: "doodclone", display: "DoodStream", match: /(?:my3cloud|playmogo|plamogo|doodstream\.com|dood\.[a-z]+)\//i, fn: extractDoodJs },
   { name: "streamasia", display: "AsiaStream", match: /streamasia\.live\/e\//i, fn: extractStreamAsia },
+  // peestream redirects to peeplayer, a Video.js page whose globals carry the
+  // signed HLS master: STOK (token) + MSG_ID.
+  { name: "peeplayer", display: "PeePlayer", match: /pee(?:stream|player)\.com\/e\//i, fn: extractPeePlayer },
   { name: "wibufile", display: "Wibufile", match: /wibufile\.com\/embed\//i, fn: extractWibufile },
   { name: "streampoi", display: "Streampoi", match: /streampoi\./i, fn: extractStreampoi },
   // Only the dood clones: the native extractor runs first and this is the
@@ -1473,6 +1476,50 @@ async function extractStreamAsia(provider, url, referer, siteQuality) {
     });
   } catch (e) {
     console.log("streamasia: gagal: " + e);
+    return [];
+  }
+}
+
+// -------------------------------------------------------------- peeplayer
+//
+// `peestream.com/e/<id>` 302s to `peeplayer.com/e/<id>`, a Video.js page whose
+// inline globals hold everything: `STOK` (a signed token) and `MSG_ID`. The
+// master is `https://peeplayer.com/m/<MSG_ID>/master.m3u8?t=<STOK>`; its variant
+// and segments live under `/b/<MSG_ID>/` and answer 206 with video/mp2t.
+async function extractPeePlayer(provider, url, referer, siteQuality) {
+  try {
+    // A source may cache this page per episode (Nekopoi does: the same player
+    // page is referenced by several embeds and is 120-160 KB).
+    var html = provider.peePlayerPage
+      ? await provider.peePlayerPage(url, referer)
+      : await provider.fetch(url, provider.headersFor(referer));
+    var stok = firstMatch(html, /var\s+STOK\s*=\s*"([^"]+)"/i);
+    var msgId = firstMatch(html, /var\s+MSG_ID\s*=\s*(\d+)/i);
+    if (!stok || !msgId) return [];
+    // The embed redirects peestream.com -> peeplayer.com and the media lives on
+    // the host that actually answered. The page names it itself: `STRIM_BASE`
+    // or the absolute media URL. Falling back to the requested URL sends the
+    // master request to peestream.com, which answers 404.
+    var named = firstMatch(html, /var\s+(?:STRIM_BASE|BASE_ORIGIN)\s*=\s*"(https?:\/\/[^"]+)"/i);
+    var origin = named ? named.replace(/\/+$/, "") : "";
+    if (!origin) {
+      var abs = firstMatch(html, /"(https?:\/\/[^"]+)\/m\/\d+\/master\.m3u8/i);
+      origin = abs;
+    }
+    if (!origin) origin = "https://peeplayer.com";
+    var base = origin;
+    var master = base + "/m/" + msgId + "/master.m3u8?t=" + encodeURIComponent(stok);
+    var text = await provider.fetch(master, provider.headersFor(base + "/"));
+    var variants = hlsVariants(master, text);
+    var headers = provider.headersFor(base + "/");
+    if (!variants.length) {
+      return [{ url: master, quality: resolutionOf(siteQuality) || "PeePlayer", headers: headers }];
+    }
+    return variants.map(function (variant) {
+      return { url: variant.url, quality: variant.quality || resolutionOf(siteQuality) || "PeePlayer", headers: headers };
+    });
+  } catch (e) {
+    console.log("peeplayer: gagal: " + e);
     return [];
   }
 }

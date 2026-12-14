@@ -242,7 +242,26 @@ class Client {
     if (body !== undefined && contentType.includes("application/json")) {
       body = JSON.stringify(body === undefined ? null : body);
     }
-    const response = await this.options.transport(method, url, headers || {}, body, this.options);
+    // The app honours `new Client({ timeout: n })` (rhttp ClientSettings), and
+    // QuickJS has no setTimeout, so a source uses that option as its only
+    // deadline. Without it here a hung transport would stall a test for the
+    // whole socket timeout, which is slower than the phone it is emulating.
+    const seconds = Number(this.options.timeout);
+    const call = this.options.transport(method, url, headers || {}, body, this.options);
+    let response;
+    if (Number.isFinite(seconds) && seconds > 0) {
+      let timer;
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Client timeout")), seconds * 1000);
+      });
+      try {
+        response = await Promise.race([call, deadline]);
+      } finally {
+        clearTimeout(timer);
+      }
+    } else {
+      response = await call;
+    }
     if (!response) {
       throw new Error("No fixture for " + method + " " + url);
     }

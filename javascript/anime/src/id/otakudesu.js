@@ -859,6 +859,11 @@ var HOST_EXTRACTORS = [
   { name: "pixeldrain", display: "Pixeldrain", match: /pixeldrain\./i, fn: extractPixeldrain },
   { name: "krakenfiles", display: "Krakenfiles", match: /krakenfiles\./i, fn: extractKrakenfiles },
   { name: "filedon", display: "Filedon", match: /filedon\.[a-z]+\/(?:embed|view)\//i, fn: extractFiledon },
+  // DoodStream also runs many alternate domains (playmogo is the one Nekopoi
+  // serves). The native doodExtractor only claims dood.*/d000d/dsvplay, so the
+  // local walker has to claim the clones explicitly.
+  { name: "doodclone", display: "DoodStream", match: /(?:my3cloud|playmogo|plamogo|doodstream\.com|dood\.[a-z]+)\//i, fn: extractDoodJs },
+  { name: "streamasia", display: "AsiaStream", match: /streamasia\.live\/e\//i, fn: extractStreamAsia },
   { name: "wibufile", display: "Wibufile", match: /wibufile\.com\/embed\//i, fn: extractWibufile },
   { name: "streampoi", display: "Streampoi", match: /streampoi\./i, fn: extractStreampoi },
   // Only the dood clones: the native extractor runs first and this is the
@@ -1422,6 +1427,59 @@ async function extractDoodJs(provider, url, referer, siteQuality) {
     quality: resolutionOf(siteQuality) || "Dood",
     headers: { "User-Agent": provider.userAgent(), Referer: origin[1] + "/" },
   }];
+}
+
+// ------------------------------------------------------------- streamasia
+//
+// `streamasia.live/e/<vid>` is a wrapper page: the real player iframe carries a
+// `src=/api/tg-stream?...` playlist in its query string, and that endpoint
+// answers a master playlist whose variants and segments are also served from
+// /api/tg-stream. Only the `src` parameter is needed, so the playlist is used
+// directly (the player page itself is not fetched).
+function streamAsiaPlaylist(html) {
+  // `src="/player/?v=...&src=%2Fapi%2Ftg-stream%3Fbot%3D96%26..."` — the playlist
+  // is a *query parameter* of the player URL, doubly URL-encoded, and the tag
+  // itself is spread over several lines. Decode once to get the tg-stream path,
+  // then keep only the parameters it needs.
+  var text = String(html || "");
+  var attr = /\ssrc="([^"]*%2Fapi%2Ftg-stream[^"]*)"/i.exec(text) ||
+    /\ssrc="([^"]*\/api\/tg-stream[^"]*)"/i.exec(text);
+  if (!attr) return "";
+  var player = decodeEntities(attr[1]);
+  var q = /[?&]src=([^&"]+)/i.exec(player);
+  var path = q ? q[1] : player;
+  try {
+    path = decodeURIComponent(path);
+  } catch (e) {
+    return "";
+  }
+  var cut = /[&](?:title|pop|vast|ads|adult|subid|poster|meta|has_sub|has_aud)=/.exec(path);
+  if (cut) path = path.slice(0, cut.index);
+  return /^\/api\/tg-stream\?/i.test(path) ? path : "";
+}
+
+async function extractStreamAsia(provider, url, referer, siteQuality) {
+  try {
+    var html = await provider.fetch(url, provider.headersFor(referer));
+    var playlist = streamAsiaPlaylist(html);
+    if (!playlist) return [];
+    // The playlist path is host-absolute (`/api/tg-stream?...`); resolving it
+    // against the /e/<id> page would append it to that path.
+    var origin = /^(https?:\/\/[^/]+)/i.exec(url);
+    var masterUrl = resolveUrl(origin ? origin[1] : url, playlist);
+    var master = await provider.fetch(masterUrl, provider.headersFor(url));
+    var variants = hlsVariants(masterUrl, master);
+    var headers = provider.headersFor(origin ? origin[1] + "/" : url);
+    if (!variants.length) {
+      return [{ url: masterUrl, quality: resolutionOf(siteQuality) || "AsiaStream", headers: headers }];
+    }
+    return variants.map(function (variant) {
+      return { url: variant.url, quality: variant.quality || resolutionOf(siteQuality) || "AsiaStream", headers: headers };
+    });
+  } catch (e) {
+    console.log("streamasia: gagal: " + e);
+    return [];
+  }
 }
 
 // ----------------------------------------------------------- krakenfiles

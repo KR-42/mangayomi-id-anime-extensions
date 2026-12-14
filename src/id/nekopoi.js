@@ -27,10 +27,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": true,
-  "version": "0.2.11",
+  "version": "0.2.12",
   "pkgPath": "anime/src/id/nekopoi.js",
   "hasCloudflare": true,
-  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). Domain bisa berpindah; atur di Pengaturan sumber. v0.2.10: tantangan Cloudflare di playmogo ternyata dipicu bentuk permintaan (klien HTTP + User-Agent yang diaku), bukan IP Indonesia — dari IP yang sama, permintaan yang mengaku Chrome desktop dari klien non-browser ditantang, sementara bentuk lain lolos. Permintaan ke playmogo kini memakai User-Agent aplikasi (cocok dengan cookie Cloudflare hasil WebView); bila tetap ditantang, diulang lewat klien HTTP kedua aplikasi lalu dengan User-Agent Android WebView, baru jatuh ke WebView; video cukup membawa Referer; WebView memblokir semua tautan intent:/market: dan iklan toko, serta mengunci halaman begitu player terdeteksi. Riwayat: Video/episode memang lambat dibuka: tunggu 1-2 menit dulu sebelum menganggapnya gagal. v0.2.5: pemutar tidak lagi menggantung lama — host mirror yang sudah mati dilewati dalam sekejap (tes HEAD dulu), jatah coba di WebView dipotong jadi 20 detik dan berhenti di stream pertama, stream DoodStream dibekali User-Agent + Referer aslinya supaya CDN mengirim video (bukan pengalihan kosong), dan posting [NEW Release] sekarang bisa dibuka kembali ke folder serinya. Server 1/2 (playmogo/plamogo) sering mati di sisi situs — pakai Server 3 (streampoi) bila ada. v0.2.6: iframe yang masih menunjuk domain mirror mati plamogo.com kini otomatis dialihkan ke playmogo.com yang hidup (id embed-nya sama), jadi Server 1/2 kembali bisa diputar tanpa menunggu Server 3. v0.2.7: jalur WebView dikebalkan terhadap iklan popunder DoodStream (intent://rm358.com) yang tadinya membajak handshake, dan pesan error mengarahkan ke solusi nyata. CATATAN PENTING: kalau player tetap gagal, penyebabnya Cloudflare menantang playmogo.com dari IP Indonesia (403 cf-mitigated) — ini TIDAK bisa ditembus kode ekstensi; aktifkan VPN atau isi FlareSolverr/Byparr di Pengaturan > Umum. v0.2.8: jalur WebView kini membiarkan Managed Challenge Cloudflare terpecah sendiri lalu membaca handshake langsung dari DOM (tahan terhadap reload pasca-challenge), dan diberi waktu lebih (35 detik). Pakai DNS AdGuard (dns.adguard-dns.com) untuk memblokir iklan popunder rm358.com sekaligus membuka blokir situs — ini membuat challenge auto-solve tanpa VPN. v0.2.9: episode bisa diunduh (tombol unduh Mangayomi). Server 3 (Streampoi) kini lolos syarat unduhan aplikasi dan mengikuti Kualitas yang diutamakan. Server 1/2 (DoodStream) memberi file .mp4 dan didahulukan aplikasi bila tersedia. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). v0.2.12: dua jenis server yang tadinya gagal kini bisa diputar. my3cloud.com ternyata klon DoodStream dan sekarang ditangani seperti playmogo (handshake /pass_md5), dan streamasia.live (AsiaStream) kini punya ekstraktor sendiri: playlist-nya diambil dari parameter src pada halaman /e/, lengkap dengan varian 360p-720p. Hasil uji: episode [NEW Release] yang sebelumnya gagal total kini memberi 3 server; seri lama tetap memutar semua episode. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -41,7 +41,7 @@ const mangayomiSources = [{
 const NEKOPOI_SERVERS = ["Server 1", "Server 2", "Server 3"];
 
 /** The DoodStream clones the site serves as Server 1 / Server 2. */
-const NEKOPOI_DOOD_HOST = /playmogo\.|plamogo\.|dood[a-z0-9-]*\.|d000d\.|dsvplay\./i;
+const NEKOPOI_DOOD_HOST = /playmogo\.|plamogo\.|my3cloud\.|dood[a-z0-9-]*\.|d000d\.|dsvplay\./i;
 
 /**
  * Retired DoodStream mirror domains, each mapped to the operator's live
@@ -716,7 +716,11 @@ class DefaultExtension extends IdBaseProvider {
         failed.push(label + ": " + reason);
         continue;
       }
-      if (!isSupportedHost(embed.url)) {
+      // DoodStream clones are handled by doodStreams below (handshake + native
+      // extractor), so they must not be rejected for lacking a shared extractor
+      // entry; the host check only matters for the generic extractByHost route.
+      const mirrorIsDood = NEKOPOI_DOOD_HOST.test(embed.url);
+      if (!mirrorIsDood && !isSupportedHost(embed.url)) {
         console.log("nekopoi: server " + label +
           " tidak didukung (belum ada ekstraktor untuk " + hostOf(embed.url) + ")");
         failed.push(label + ": belum ada ekstraktor");
@@ -725,7 +729,7 @@ class DefaultExtension extends IdBaseProvider {
       // A mirror that cannot answer is skipped before its GET is attempted:
       // an unreachable host holds the socket open until the client gives up,
       // which is the "keeps loading" the player shows.
-      const isDood = NEKOPOI_DOOD_HOST.test(embed.url);
+      const isDood = mirrorIsDood;
       if (isDood && !(await this.embedReachable(embed.url))) {
         console.log("nekopoi: " + label + " tidak menjawab, dilewati");
         failed.push(label + ": host tidak menjawab");

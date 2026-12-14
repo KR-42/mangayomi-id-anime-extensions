@@ -29,10 +29,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": true,
-  "version": "0.2.11",
+  "version": "0.2.12",
   "pkgPath": "anime/src/id/nekopoi.js",
   "hasCloudflare": true,
-  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). Domain bisa berpindah; atur di Pengaturan sumber. v0.2.10: tantangan Cloudflare di playmogo ternyata dipicu bentuk permintaan (klien HTTP + User-Agent yang diaku), bukan IP Indonesia — dari IP yang sama, permintaan yang mengaku Chrome desktop dari klien non-browser ditantang, sementara bentuk lain lolos. Permintaan ke playmogo kini memakai User-Agent aplikasi (cocok dengan cookie Cloudflare hasil WebView); bila tetap ditantang, diulang lewat klien HTTP kedua aplikasi lalu dengan User-Agent Android WebView, baru jatuh ke WebView; video cukup membawa Referer; WebView memblokir semua tautan intent:/market: dan iklan toko, serta mengunci halaman begitu player terdeteksi. Riwayat: Video/episode memang lambat dibuka: tunggu 1-2 menit dulu sebelum menganggapnya gagal. v0.2.5: pemutar tidak lagi menggantung lama — host mirror yang sudah mati dilewati dalam sekejap (tes HEAD dulu), jatah coba di WebView dipotong jadi 20 detik dan berhenti di stream pertama, stream DoodStream dibekali User-Agent + Referer aslinya supaya CDN mengirim video (bukan pengalihan kosong), dan posting [NEW Release] sekarang bisa dibuka kembali ke folder serinya. Server 1/2 (playmogo/plamogo) sering mati di sisi situs — pakai Server 3 (streampoi) bila ada. v0.2.6: iframe yang masih menunjuk domain mirror mati plamogo.com kini otomatis dialihkan ke playmogo.com yang hidup (id embed-nya sama), jadi Server 1/2 kembali bisa diputar tanpa menunggu Server 3. v0.2.7: jalur WebView dikebalkan terhadap iklan popunder DoodStream (intent://rm358.com) yang tadinya membajak handshake, dan pesan error mengarahkan ke solusi nyata. CATATAN PENTING: kalau player tetap gagal, penyebabnya Cloudflare menantang playmogo.com dari IP Indonesia (403 cf-mitigated) — ini TIDAK bisa ditembus kode ekstensi; aktifkan VPN atau isi FlareSolverr/Byparr di Pengaturan > Umum. v0.2.8: jalur WebView kini membiarkan Managed Challenge Cloudflare terpecah sendiri lalu membaca handshake langsung dari DOM (tahan terhadap reload pasca-challenge), dan diberi waktu lebih (35 detik). Pakai DNS AdGuard (dns.adguard-dns.com) untuk memblokir iklan popunder rm358.com sekaligus membuka blokir situs — ini membuat challenge auto-solve tanpa VPN. v0.2.9: episode bisa diunduh (tombol unduh Mangayomi). Server 3 (Streampoi) kini lolos syarat unduhan aplikasi dan mengikuti Kualitas yang diutamakan. Server 1/2 (DoodStream) memberi file .mp4 dan didahulukan aplikasi bila tersedia. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). v0.2.12: dua jenis server yang tadinya gagal kini bisa diputar. my3cloud.com ternyata klon DoodStream dan sekarang ditangani seperti playmogo (handshake /pass_md5), dan streamasia.live (AsiaStream) kini punya ekstraktor sendiri: playlist-nya diambil dari parameter src pada halaman /e/, lengkap dengan varian 360p-720p. Hasil uji: episode [NEW Release] yang sebelumnya gagal total kini memberi 3 server; seri lama tetap memutar semua episode. Domain bisa berpindah; atur di Pengaturan sumber."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -861,6 +861,11 @@ var HOST_EXTRACTORS = [
   { name: "pixeldrain", display: "Pixeldrain", match: /pixeldrain\./i, fn: extractPixeldrain },
   { name: "krakenfiles", display: "Krakenfiles", match: /krakenfiles\./i, fn: extractKrakenfiles },
   { name: "filedon", display: "Filedon", match: /filedon\.[a-z]+\/(?:embed|view)\//i, fn: extractFiledon },
+  // DoodStream also runs many alternate domains (playmogo is the one Nekopoi
+  // serves). The native doodExtractor only claims dood.*/d000d/dsvplay, so the
+  // local walker has to claim the clones explicitly.
+  { name: "doodclone", display: "DoodStream", match: /(?:my3cloud|playmogo|plamogo|doodstream\.com|dood\.[a-z]+)\//i, fn: extractDoodJs },
+  { name: "streamasia", display: "AsiaStream", match: /streamasia\.live\/e\//i, fn: extractStreamAsia },
   { name: "wibufile", display: "Wibufile", match: /wibufile\.com\/embed\//i, fn: extractWibufile },
   { name: "streampoi", display: "Streampoi", match: /streampoi\./i, fn: extractStreampoi },
   // Only the dood clones: the native extractor runs first and this is the
@@ -1424,6 +1429,59 @@ async function extractDoodJs(provider, url, referer, siteQuality) {
     quality: resolutionOf(siteQuality) || "Dood",
     headers: { "User-Agent": provider.userAgent(), Referer: origin[1] + "/" },
   }];
+}
+
+// ------------------------------------------------------------- streamasia
+//
+// `streamasia.live/e/<vid>` is a wrapper page: the real player iframe carries a
+// `src=/api/tg-stream?...` playlist in its query string, and that endpoint
+// answers a master playlist whose variants and segments are also served from
+// /api/tg-stream. Only the `src` parameter is needed, so the playlist is used
+// directly (the player page itself is not fetched).
+function streamAsiaPlaylist(html) {
+  // `src="/player/?v=...&src=%2Fapi%2Ftg-stream%3Fbot%3D96%26..."` — the playlist
+  // is a *query parameter* of the player URL, doubly URL-encoded, and the tag
+  // itself is spread over several lines. Decode once to get the tg-stream path,
+  // then keep only the parameters it needs.
+  var text = String(html || "");
+  var attr = /\ssrc="([^"]*%2Fapi%2Ftg-stream[^"]*)"/i.exec(text) ||
+    /\ssrc="([^"]*\/api\/tg-stream[^"]*)"/i.exec(text);
+  if (!attr) return "";
+  var player = decodeEntities(attr[1]);
+  var q = /[?&]src=([^&"]+)/i.exec(player);
+  var path = q ? q[1] : player;
+  try {
+    path = decodeURIComponent(path);
+  } catch (e) {
+    return "";
+  }
+  var cut = /[&](?:title|pop|vast|ads|adult|subid|poster|meta|has_sub|has_aud)=/.exec(path);
+  if (cut) path = path.slice(0, cut.index);
+  return /^\/api\/tg-stream\?/i.test(path) ? path : "";
+}
+
+async function extractStreamAsia(provider, url, referer, siteQuality) {
+  try {
+    var html = await provider.fetch(url, provider.headersFor(referer));
+    var playlist = streamAsiaPlaylist(html);
+    if (!playlist) return [];
+    // The playlist path is host-absolute (`/api/tg-stream?...`); resolving it
+    // against the /e/<id> page would append it to that path.
+    var origin = /^(https?:\/\/[^/]+)/i.exec(url);
+    var masterUrl = resolveUrl(origin ? origin[1] : url, playlist);
+    var master = await provider.fetch(masterUrl, provider.headersFor(url));
+    var variants = hlsVariants(masterUrl, master);
+    var headers = provider.headersFor(origin ? origin[1] + "/" : url);
+    if (!variants.length) {
+      return [{ url: masterUrl, quality: resolutionOf(siteQuality) || "AsiaStream", headers: headers }];
+    }
+    return variants.map(function (variant) {
+      return { url: variant.url, quality: variant.quality || resolutionOf(siteQuality) || "AsiaStream", headers: headers };
+    });
+  } catch (e) {
+    console.log("streamasia: gagal: " + e);
+    return [];
+  }
 }
 
 // ----------------------------------------------------------- krakenfiles
@@ -2911,7 +2969,7 @@ async function extractGdplayer(provider, url, referer) {
 const NEKOPOI_SERVERS = ["Server 1", "Server 2", "Server 3"];
 
 /** The DoodStream clones the site serves as Server 1 / Server 2. */
-const NEKOPOI_DOOD_HOST = /playmogo\.|plamogo\.|dood[a-z0-9-]*\.|d000d\.|dsvplay\./i;
+const NEKOPOI_DOOD_HOST = /playmogo\.|plamogo\.|my3cloud\.|dood[a-z0-9-]*\.|d000d\.|dsvplay\./i;
 
 /**
  * Retired DoodStream mirror domains, each mapped to the operator's live
@@ -3586,7 +3644,11 @@ class DefaultExtension extends IdBaseProvider {
         failed.push(label + ": " + reason);
         continue;
       }
-      if (!isSupportedHost(embed.url)) {
+      // DoodStream clones are handled by doodStreams below (handshake + native
+      // extractor), so they must not be rejected for lacking a shared extractor
+      // entry; the host check only matters for the generic extractByHost route.
+      const mirrorIsDood = NEKOPOI_DOOD_HOST.test(embed.url);
+      if (!mirrorIsDood && !isSupportedHost(embed.url)) {
         console.log("nekopoi: server " + label +
           " tidak didukung (belum ada ekstraktor untuk " + hostOf(embed.url) + ")");
         failed.push(label + ": belum ada ekstraktor");
@@ -3595,7 +3657,7 @@ class DefaultExtension extends IdBaseProvider {
       // A mirror that cannot answer is skipped before its GET is attempted:
       // an unreachable host holds the socket open until the client gives up,
       // which is the "keeps loading" the player shows.
-      const isDood = NEKOPOI_DOOD_HOST.test(embed.url);
+      const isDood = mirrorIsDood;
       if (isDood && !(await this.embedReachable(embed.url))) {
         console.log("nekopoi: " + label + " tidak menjawab, dilewati");
         failed.push(label + ": host tidak menjawab");

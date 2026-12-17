@@ -3,16 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ID Anime Extensions · Ekstensi Anime Sub Indo untuk Mangayomi &amp; AnymeX</title>
-  <meta name="description" content="Repo ekstensi anime subtitle Indonesia untuk Mangayomi dan AnymeX: Otakudesu, Samehadaku, Kuronime, Oploverz, Anoboy, Anichin, dan lainnya. Streaming dan unduh sampai 1080p, pasang sekali ketuk.">
-  <meta name="keywords" content="ekstensi mangayomi, mangayomi extension, anymex extension, anime sub indo, repo mangayomi indonesia, otakudesu mangayomi, samehadaku mangayomi, kuronime, donghua sub indo">
+  <title>Ekstensi Anime Sub Indo untuk Mangayomi &amp; AnymeX · ID Anime Extensions</title>
+  <meta name="description" content="Ekstensi anime Indonesia (sub Indo) untuk Mangayomi dan AnymeX: Otakudesu, Samehadaku, Kuronime, Oploverz, Anoboy, AnimeIndo, dan donghua Anichin &amp; AnimeXin. Gratis, streaming dan unduh sampai 1080p, pasang sekali ketuk.">
   <link rel="canonical" href="https://kr-42.github.io/mangayomi-id-anime-extensions/">
   <meta name="theme-color" content="#7c3aed">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ID Anime Extensions">
   <meta property="og:url" content="https://kr-42.github.io/mangayomi-id-anime-extensions/">
-  <meta property="og:title" content="ID Anime Extensions">
-  <meta property="og:description" content="Ekstensi anime sub Indo untuk Mangayomi & AnymeX. Pasang sekali ketuk, streaming dan unduh sampai 1080p.">
+  <meta property="og:title" content="Ekstensi Anime Sub Indo untuk Mangayomi &amp; AnymeX">
+  <meta property="og:description" content="Ekstensi anime Indonesia untuk Mangayomi dan AnymeX. Gratis, pasang sekali ketuk, streaming dan unduh sampai 1080p.">
   <meta property="og:locale" content="id_ID">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "ID Anime Extensions",
+        "alternateName": "Ekstensi Anime Sub Indo untuk Mangayomi & AnymeX",
+        "url": "https://kr-42.github.io/mangayomi-id-anime-extensions/",
+        "inLanguage": "id-ID"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "ID Anime Extensions",
+        "description": "Kumpulan ekstensi anime dan donghua subtitle Indonesia untuk aplikasi Mangayomi dan AnymeX.",
+        "url": "https://kr-42.github.io/mangayomi-id-anime-extensions/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Android, iOS, Windows, macOS, Linux",
+        "inLanguage": "id-ID",
+        "isAccessibleForFree": true,
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "codeRepository": "https://github.com/KR-42/mangayomi-id-anime-extensions",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Bagaimana cara menambahkan ekstensi anime Indonesia di Mangayomi?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Tutup Mangayomi, lalu ketuk tombol Tambah ke Mangayomi di halaman ini dari HP dan pilih OK pada dialog Add Repository. Cara manual: buka Jelajahi, Ekstensi, Anime, ketuk ikon tambah (Extension repos), lalu tempel URL https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/anime_index.json." }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah ekstensi anime sub Indo ini bisa dipakai di AnymeX?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Bisa. AnymeX memakai format ekstensi yang sama dengan Mangayomi. Buka pengaturan Ekstensi di AnymeX, tambahkan repo anime, lalu tempel URL anime_index.json yang sama." }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah ekstensinya gratis?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Gratis dan sumber terbuka dengan lisensi Apache 2.0. Ekstensi tidak menambahkan iklan; video diputar dari server yang dipakai situs sumbernya." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <script>
@@ -133,7 +180,7 @@
       -webkit-background-clip: text; background-clip: text; color: transparent;
     }
     .dark .hero h1 .name { background-image: linear-gradient(120deg, #a78bfa 10%, #e879f9 90%); }
-    .hero .text { margin: 12px 0 0; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.2; font-weight: 650; letter-spacing: -.015em; color: var(--text-1); }
+    .hero .text { display: block; margin: 12px 0 0; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.2; font-weight: 650; letter-spacing: -.015em; color: var(--text-1); }
     .hero .tagline { margin: 16px 0 0; max-width: 560px; font-size: 18px; color: var(--text-2); }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
     .btn {
@@ -167,7 +214,7 @@
     .mosaic span:nth-child(4n+4) { transform: translateY(-14px); }
     .kana {
       position: absolute; right: -6px; top: 50%; transform: translateY(-50%);
-      writing-mode: vertical-rl; font-size: 13px; letter-spacing: .5em; color: var(--text-3); opacity: .55;
+      writing-mode: vertical-rl; white-space: nowrap; font-size: 13px; letter-spacing: .5em; color: var(--text-3); opacity: .55;
       font-family: "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif; user-select: none;
     }
 
@@ -357,9 +404,8 @@
     <div class="wrap">
       <div>
         <span class="eyebrow"><span class="dot" aria-hidden="true"></span><span id="eyebrow-text">Repo ekstensi Mangayomi &amp; AnymeX</span></span>
-        <h1><span class="name">ID Anime Extensions</span></h1>
-        <p class="text">Anime sub Indo, langsung di aplikasimu.</p>
-        <p class="tagline">Kumpulan ekstensi anime dan donghua subtitle Indonesia untuk Mangayomi dan AnymeX. Streaming dan unduh sampai 1080p, tanpa iklan.</p>
+        <h1><span class="name">Ekstensi Anime Sub Indo</span><span class="text">untuk Mangayomi &amp; AnymeX</span></h1>
+        <p class="tagline">Kumpulan ekstensi anime Indonesia dan donghua subtitle Indonesia dalam satu repo. Gratis, streaming dan unduh sampai 1080p, tanpa iklan tambahan.</p>
         <div class="actions">
           <a class="btn btn-brand" href="add.html">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -434,7 +480,7 @@
   <section class="block" id="ekstensi">
     <div class="wrap">
       <div class="sec-head"><span class="num">02</span><h2>Ekstensi</h2></div>
-      <p class="lead">Daftar ini dibaca langsung dari repo, jadi versinya selalu sama dengan yang ditawarkan aplikasi.</p>
+      <p class="lead">Repo ini berisi ekstensi untuk situs anime sub Indo populer: <b>Otakudesu</b>, <b>Samehadaku</b>, <b>Kuronime</b>, <b>Oploverz</b>, <b>Anoboy</b>, <b>AnimeIndo</b>, <b>Anibatch</b>, <b>Animangahub</b>, <b>Astronime</b>, dan <b>Nonton Anime ID</b>, serta donghua sub Indo dari <b>Anichin</b> dan <b>AnimeXin</b>. Semuanya bisa dipakai di Mangayomi maupun AnymeX. Daftar di bawah dibaca langsung dari repo, jadi versinya selalu sama dengan yang ditawarkan aplikasi.</p>
 
       <div class="toolbar">
         <label class="search">
@@ -461,8 +507,27 @@
   <section class="block" id="bantuan">
     <div class="wrap">
       <div class="sec-head"><span class="num">03</span><h2>Bantuan</h2></div>
-      <p class="lead">Masalah yang paling sering ditanyakan. Belum terjawab? <a href="https://github.com/KR-42/mangayomi-id-anime-extensions/issues/new/choose">Lapor di GitHub</a>.</p>
+      <p class="lead">Pertanyaan yang paling sering ditanyakan. Belum terjawab? <a href="https://github.com/KR-42/mangayomi-id-anime-extensions/issues/new/choose">Lapor di GitHub</a>.</p>
       <div class="faq">
+        <details>
+          <summary>Bagaimana cara menambahkan ekstensi anime Indonesia di Mangayomi?</summary>
+          <div class="ans">
+            <p>Tutup Mangayomi, lalu ketuk <a href="add.html"><b>Tambah ke Mangayomi</b></a> dari HP dan pilih <b>OK</b> pada dialog <b>Add Repository?</b>.</p>
+            <p>Cara manual: buka <b>Jelajahi → Ekstensi → Anime</b>, ketuk ikon <b>+</b> (Extension repos), lalu tempel URL <code>https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/anime_index.json</code>. Setelah itu pilih sumber yang ingin dipasang.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Apakah ekstensi anime sub Indo ini bisa dipakai di AnymeX?</summary>
+          <div class="ans">
+            <p>Bisa. AnymeX memakai format ekstensi yang sama dengan Mangayomi. Buka pengaturan <b>Ekstensi</b> di AnymeX, tambahkan repo anime, lalu tempel URL <code>anime_index.json</code> yang sama seperti di atas.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Apakah ekstensinya gratis?</summary>
+          <div class="ans">
+            <p>Gratis dan sumber terbuka dengan lisensi Apache 2.0. Ekstensi tidak menambahkan iklan; video diputar dari server yang dipakai situs sumbernya.</p>
+          </div>
+        </details>
         <details>
           <summary>Situs pindah domain dan ekstensi berhenti bekerja</summary>
           <div class="ans">

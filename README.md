@@ -19,11 +19,17 @@
 [![Lisensi](https://img.shields.io/badge/Lisensi-Apache_2.0-FFD93D?style=for-the-badge)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/KR-42/mangayomi-id-anime-extensions?style=for-the-badge&color=F59E0B)](https://github.com/KR-42/mangayomi-id-anime-extensions/stargazers)
 
+<br/>
+
+[![Website](https://img.shields.io/badge/🌐%20Website-kr--42.github.io-7C3AED?style=for-the-badge)](https://kr-42.github.io/mangayomi-id-anime-extensions/)
+
 </div>
 
 > Kumpulan ekstensi **anime subtitle Indonesia** untuk aplikasi
-> [**Mangayomi**](https://github.com/kodjodevf/mangayomi). Ditulis dalam JavaScript
+> [**Mangayomi**](https://github.com/kodjodevf/mangayomi) dan **AnymeX**. Ditulis dalam JavaScript
 > sesuai format ekstensi resmi Mangayomi — ringan, tanpa iklan, dan menghormati situs sumbernya.
+> Daftar ekstensi dan panduan lengkap juga ada di
+> [**kr-42.github.io/mangayomi-id-anime-extensions**](https://kr-42.github.io/mangayomi-id-anime-extensions/).
 
 > [!TIP]
 > **Pakai AnymeX?** Ekstensi ini juga bisa dipakai di [**AnymeX**](https://github.com/RyanYuuki/AnymeX)

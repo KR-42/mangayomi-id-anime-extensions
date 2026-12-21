@@ -3,22 +3,22 @@
   "captured": "2026-11-10",
   "note": "HTML as served to a desktop Chrome UA. The admin-ajax nonce is stale-proof (the site does not bind it to cookies) but the iframe ids inside ajax_mirror_*.json are the ones from the capture; the embed pages referenced here were fetched from those same ids.",
   "responses": [
-    { "url": "https://otakudesu.blog/complete-anime/", "file": "complete-anime.html" },
-    { "url": "https://otakudesu.blog/ongoing-anime/", "file": "ongoing-anime.html" },
+    { "url": "https://otakudesu.show/complete-anime/", "file": "complete-anime.html" },
+    { "url": "https://otakudesu.show/ongoing-anime/", "file": "ongoing-anime.html" },
     {
-      "url": "https://otakudesu.blog/?s=naruto&post_type=anime",
+      "url": "https://otakudesu.show/?s=naruto&post_type=anime",
       "file": "search.html"
     },
     {
-      "url": "https://otakudesu.blog/anime/super-yani-suu-futari-sub-indo/",
+      "url": "https://otakudesu.show/anime/super-yani-suu-futari-sub-indo/",
       "file": "detail.html"
     },
     {
-      "url": "https://otakudesu.blog/episode/snudysf-episode-12-sub-indo/",
+      "url": "https://otakudesu.show/episode/snudysf-episode-12-sub-indo/",
       "file": "episode.html"
     },
-    { "url": "https://otakudesu.blog/genres/action/", "file": "genre.html" },
-    { "url": "https://otakudesu.blog/genres/action/page/2/", "file": "genre-page2.html" },
+    { "url": "https://otakudesu.show/genres/action/", "file": "genre.html" },
+    { "url": "https://otakudesu.show/genres/action/page/2/", "file": "genre-page2.html" },
 
     {
       "method": "POST",

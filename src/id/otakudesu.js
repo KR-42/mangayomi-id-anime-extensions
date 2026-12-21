@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Otaku Desu (otakudesu.blog)
+// Otaku Desu (otakudesu.show, dulu otakudesu.blog)
 //
 // WordPress + Animestream. No Cloudflare challenge (verified 2026-11-09): only
 // a right-click blocker in the browser, irrelevant to HTTP scraping.
@@ -19,16 +19,16 @@
 const mangayomiSources = [{
   "name": "Otaku Desu",
   "lang": "id",
-  "baseUrl": "https://otakudesu.blog",
+  "baseUrl": "https://otakudesu.show",
   "apiUrl": "",
   "iconUrl": "icons/otakudesu.png",
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.3.8",
+  "version": "0.3.9",
   "pkgPath": "anime/src/id/otakudesu.js",
   "hasCloudflare": false,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.3.8: Daftar episode kini juga muncul di AnymeX (tanggal episode diurai sendiri, tidak lagi lewat fungsi yang hanya ada di Mangayomi)."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.3.8: Daftar episode kini juga muncul di AnymeX (tanggal episode diurai sendiri, tidak lagi lewat fungsi yang hanya ada di Mangayomi). v0.3.9: domain pindah ke otakudesu.show. Di domain lama server streaming (vidhide, odstream, dan lainnya) gagal dimuat sehingga hanya tersisa Pixeldrain dan satu server 360p; kini semuanya kembali. File Pixeldrain dari daftar unduhan kini dipakai untuk semua kualitas (360p sampai 1080p), tidak hanya 720p ke atas. Jika kolom Domain situs di Pengaturan sumber berisi otakudesu.blog, kosongkan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -119,7 +119,7 @@ const OTAKU_SERVERS = [
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
-    super("https://otakudesu.blog");
+    super("https://otakudesu.show");
     this._nonce = "";
   }
 
@@ -442,6 +442,7 @@ class DefaultExtension extends IdBaseProvider {
     const doc = await this.fetchDoc(pageUrl);
     if (!doc) return [];
 
+    const self = this;
     const actions = this.ajaxActions(doc);
     const mirrors = this.mirrorsOf(doc);
     const embeds = [];
@@ -481,30 +482,32 @@ class DefaultExtension extends IdBaseProvider {
     const downloads = await this.pixeldrainDownloads(doc, embeds);
     for (let i = 0; i < downloads.length; i++) embeds.push(downloads[i]);
 
-    const results = [];
-    for (let i = 0; i < embeds.length; i++) {
-      const embed = embeds[i];
+    // Servers are resolved four at a time, as rigaz29/cloudstream-sub-indo
+    // does: one by one, a dozen mirrors kept the episode loading for 7-9 s.
+    // Results keep the page order, so sorting below is unaffected.
+    const extracted = await this.mapLimit(embeds, 4, async function (embed) {
       const reason = unsupportedReason(embed.url);
       if (reason) {
         console.log(
           "otakudesu: server " + embed.server + " tidak didukung (" + reason + ")",
         );
-        continue;
+        return null;
       }
       if (!isSupportedHost(embed.url)) {
         console.log(
           "otakudesu: server " + embed.server + " tidak didukung (belum ada ekstraktor untuk " +
             hostOf(embed.url) + ")",
         );
-        continue;
+        return null;
       }
-      const found = await extractByHost(
-        this,
-        embed.url,
-        pageUrl,
-        embed.quality,
-        "Hardsub ID",
-      );
+      return await extractByHost(self, embed.url, pageUrl, embed.quality, "Hardsub ID");
+    });
+
+    const results = [];
+    for (let i = 0; i < embeds.length; i++) {
+      const embed = embeds[i];
+      const found = extracted[i];
+      if (!found) continue;
       for (let v = 0; v < found.videos.length; v++) {
         const video = found.videos[v];
         if (embed.server && embed.server !== "Otakudesu") {
@@ -537,7 +540,7 @@ class DefaultExtension extends IdBaseProvider {
   }
 
   /**
-   * Live Pixeldrain files from the download list, 720p and up, as embeds.
+   * Live Pixeldrain files from the download list, every quality, as embeds.
    * Each row ("<strong>720p</strong> <a>PDrain</a> ...") links through
    * `link.desustream.com/?id=...`, a plain 302 to the host; the public
    * `/info` endpoint then says whether the file still exists. One file per
@@ -555,7 +558,10 @@ class DefaultExtension extends IdBaseProvider {
     const rows = doc.select("div.download li") || [];
     for (let i = 0; i < rows.length; i++) {
       const quality = resolutionOf(rows[i].selectFirst("strong").text);
-      if (!quality || qualityHeight(quality) < 720 || seen[quality]) continue;
+      // Every quality, like the rigaz29/cloudstream-sub-indo source (MIT): the
+      // 360p/480p files are the original encodes too, and on series whose
+      // stream mirrors are dead they are the only small download left.
+      if (!quality || seen[quality]) continue;
       const anchors = rows[i].select("a[href]") || [];
       for (let a = 0; a < anchors.length; a++) {
         if (!/^p(?:ixel)?drain$/i.test(cleanText(anchors[a].text))) continue;
@@ -565,7 +571,9 @@ class DefaultExtension extends IdBaseProvider {
       }
     }
     const self = this;
-    const found = await this.mapLimit(wanted, 2, async function (w) {
+    // Up to four files now (360p-1080p), each a shortlink hop plus an /info
+    // check; four at a time keeps that to about one round trip.
+    const found = await this.mapLimit(wanted, 4, async function (w) {
       const target = await self.followShortlink(w.href);
       const id = otakuPixeldrainId(target);
       if (!id || have[id]) return null;
@@ -706,7 +714,7 @@ class DefaultExtension extends IdBaseProvider {
       ));
     }
     if (!json || !json.data) return "";
-    return iframeSrc(b64DecodeUtf8(json.data));
+    return otakuUnwrapEmbed(iframeSrc(b64DecodeUtf8(json.data)));
   }
 
   postAjax(pageUrl, body) {
@@ -741,6 +749,17 @@ class DefaultExtension extends IdBaseProvider {
 }
 
 // ------------------------------------------------------------------ helpers
+
+/**
+ * Some filedon mirrors carry the file page inside the embed path
+ * (`filedon.co/embed/https://filedon.co/view/<slug>`), which answers 404.
+ * The inner URL is the real one.
+ */
+function otakuUnwrapEmbed(url) {
+  const value = safeString(url);
+  const inner = /^https?:\/\/[^/]+\/embed\/(https?:\/\/.+)$/i.exec(value);
+  return inner ? inner[1] : value;
+}
 
 function otakuMirrorBody(mirror, nonce, action) {
   return queryString({

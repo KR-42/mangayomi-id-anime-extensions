@@ -75,7 +75,7 @@
 
 | 🎬 Sumber | 🏷️ Versi | ⬇️ Download | 📺 Kualitas | 🕒 Terakhir Update |
 |:---|:---:|:---:|:---:|:---:|
-| **Otaku Desu** | `0.3.8` | ✅ Bisa | 🟢 1080p | 7 Des 2026 |
+| **Otaku Desu** | `0.3.9` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Samehadaku** | `0.1.12` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **AnimeIndo** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Nonton Anime ID** | `0.1.3` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
@@ -148,7 +148,7 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 
 | 🎬 Sumber | 🐛 Masalah |
 |:---|:---|
-| **Otaku Desu** | Episode kadang lama terbuka, jadi tunggu 1–2 menit dulu. Kalau belum jalan, coba ganti server. Kalau semua server masih gagal setelah 2 menit, silakan [lapor bug](#feedback). |
+| **Otaku Desu** | Situs pindah ke **otakudesu.show** (v0.3.9). Kalau kolom Domain situs di Pengaturan sumber masih berisi otakudesu.blog, kosongkan. |
 | **Samehadaku** | Sebagian anime lama tidak bisa diputar, karena videonya hanya tersedia di server yang belum didukung. |
 | **Anibatch** | Saat scrolling Populer/Terbaru ke halaman berikutnya, loading kadang macet di HP. |
 | **Oploverz** | Kadang muncul verifikasi Cloudflare: ketuk **WebView** di layar error, lalu buka episodenya lagi. Download 1080p bisa makan 10–20 menit per episode, jadi lebih baik download di **720p ke bawah**. |
@@ -170,13 +170,13 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 > Unduhan memakai **tombol unduh bawaan Mangayomi** di daftar episode. **Semua sumber sudah bisa mengunduh** (diuji di HP pada 23 Nov 2026) ✅
 
 - **Kualitas mana yang diunduh?** Mangayomi tidak menanyakan kualitas saat mengunduh; ia mengambil video **teratas** di daftar. Urutan itu mengikuti **Pengaturan sumber → Kualitas yang diutamakan** (bawaan: tertinggi dulu). Mau unduhan lebih hemat kuota? Hilangkan centang 1080p/720p sebelum mengunduh.
-- Mangayomi selalu mendahulukan file **.mp4** daripada stream HLS. Di **Otaku Desu** mirror .mp4 umumnya 720p (sebagian episode juga punya 480p), jadi unduhan biasanya **720p** walau kamu memilih 360p.
+- Mangayomi selalu mendahulukan file **.mp4** daripada stream HLS. Di **Otaku Desu** file Pixeldrain tersedia dari 360p sampai 1080p, jadi unduhan mengikuti **Kualitas yang diutamakan**.
 
 **Server yang dipakai saat mengunduh:**
 
 | 🎬 Sumber | ⬇️ Server unduhan | ⚡ Kecepatan (terukur) | 📝 Catatan |
 |:---|:---|:---:|:---|
-| **Otaku Desu** | Mirror .mp4 (archive.org dll.), Pixeldrain, Filedon | — | Umumnya 720p; sebagian episode 1080p (Pixeldrain). |
+| **Otaku Desu** | Pixeldrain, Filedon, mirror .mp4 (archive.org, odcdn), Abyss | — | 360p–1080p. File Pixeldrain diambil dari daftar unduhan situs untuk semua kualitas. |
 | **Samehadaku** | VIP STREAMING (Filedon), Wibufile | — | Sampai 1080p. Episode yang hanya punya Blogger: 🐢 ±12 menit. Episode lama yang hanya gdriveplayer/Mega: tidak bisa. |
 | **AnimeIndo** | CEPAT (HLS) | 🟢 ±10 MB/s | Mengikuti Kualitas yang diutamakan. |
 | **Nonton Anime ID** | File .mp4 situs | — | |

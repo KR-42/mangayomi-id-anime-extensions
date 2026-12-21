@@ -15,10 +15,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "pkgPath": "anime/src/id/nontonanimeid.js",
   "hasCloudflare": false,
-  "notes": "Katalog kecil dan didominasi donghua. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  "notes": "Katalog kecil dan didominasi donghua. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.5: Episode lebih cepat terbuka: server dimuat bersamaan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -245,38 +245,46 @@ class DefaultExtension extends IdBaseProvider {
     const doc = await this.fetchDoc(pageUrl);
     if (!doc) return [];
 
-    const results = [];
+    // Servers four at a time; results keep the page order.
     const embeds = this.embedsOf(doc, label);
-    for (let i = 0; i < embeds.length; i++) {
-      const embed = embeds[i];
-      // These wrap Dailymotion videos under protected delivery: the master
-      // playlist answers 403 outside Dailymotion's own player.
-      if (/urlmp41\.blogspot\.com/i.test(embed.url)) {
-        console.log("nontonanimeid: server " + embed.server + " tidak didukung (Dailymotion terlindungi)");
-        continue;
-      }
-      const reason = unsupportedReason(embed.url);
-      if (reason) {
-        console.log("nontonanimeid: server " + embed.server + " tidak didukung (" + reason + ")");
-        continue;
-      }
-      if (!isSupportedHost(embed.url)) {
-        console.log("nontonanimeid: server " + embed.server +
-          " tidak didukung (belum ada ekstraktor untuk " + hostOf(embed.url) + ")");
-        continue;
-      }
-      const found = await extractByHost(this, embed.url, pageUrl, "", "Hardsub ID");
-      for (let v = 0; v < found.videos.length; v++) {
-        const video = found.videos[v];
-        video.server = embed.server;
-        video.quality = qualityLabel(resolutionOf(video.quality), embed.server, "Hardsub ID");
-        results.push(video);
-      }
-      if (!found.videos.length) {
-        console.log("nontonanimeid: " + embed.server + " tidak menghasilkan stream");
-      }
-    }
+    const self = this;
+    const found = await this.mapLimit(embeds, 4, function (embed) {
+      return self.embedVideos(embed, pageUrl);
+    });
+    const results = [];
+    found.forEach(function (videos) {
+      (videos || []).forEach(function (video) { results.push(video); });
+    });
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
+  }
+
+  /** The videos of one server, labelled; [] when its host is not supported. */
+  async embedVideos(embed, pageUrl) {
+    // These wrap Dailymotion videos under protected delivery: the master
+    // playlist answers 403 outside Dailymotion's own player.
+    if (/urlmp41\.blogspot\.com/i.test(embed.url)) {
+      console.log("nontonanimeid: server " + embed.server + " tidak didukung (Dailymotion terlindungi)");
+      return [];
+    }
+    const reason = unsupportedReason(embed.url);
+    if (reason) {
+      console.log("nontonanimeid: server " + embed.server + " tidak didukung (" + reason + ")");
+      return [];
+    }
+    if (!isSupportedHost(embed.url)) {
+      console.log("nontonanimeid: server " + embed.server +
+        " tidak didukung (belum ada ekstraktor untuk " + hostOf(embed.url) + ")");
+      return [];
+    }
+    const found = await extractByHost(this, embed.url, pageUrl, "", "Hardsub ID");
+    if (!found.videos.length) {
+      console.log("nontonanimeid: " + embed.server + " tidak menghasilkan stream");
+    }
+    return found.videos.map(function (video) {
+      video.server = embed.server;
+      video.quality = qualityLabel(resolutionOf(video.quality), embed.server, "Hardsub ID");
+      return video;
+    });
   }
 
   /** One {url, server} per tab carrying this episode; English tabs only as a last resort. */

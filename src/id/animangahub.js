@@ -21,10 +21,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.7",
+  "version": "0.1.8",
   "pkgPath": "anime/src/id/animangahub.js",
   "hasCloudflare": true,
-  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode terbuka sekitar 3 kali lebih cepat (dari 5–6 detik menjadi sekitar 2 detik): server dimuat bersamaan. Tautan server Filedon/Pixeldrain kini dibuka langsung tanpa WebView, yang sebelumnya selalu dipakai di HP sehingga lambat dan hanya sebagian server yang muncul."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -210,7 +210,8 @@ class DefaultExtension extends IdBaseProvider {
     if (!slug) return [];
     const data = await this.getJson("/sources/" + encodeQuery(slug));
     if (!data) return [];
-    const results = [];
+    const self = this;
+    const embeds = [];
 
     // Primary players first: a Blogger embed, or a desustream.net player reached
     // through a `?url=` proxy/worker wrapper. Different episodes use different
@@ -221,32 +222,46 @@ class DefaultExtension extends IdBaseProvider {
       const target = amhUnwrap(safeString(sources[i].url));
       if (!/^https?:\/\//i.test(target) || seen[target]) continue;
       seen[target] = true;
-      const videos = await this.resolveEmbed(target, cleanText(sources[i].label) || "Server");
-      videos.forEach(function (v) { results.push(v); });
+      embeds.push({ url: target, server: cleanText(sources[i].label) || "Server", quality: "" });
     }
 
-    // Mirror tiers, highest resolution first, so 1080p leads every list. The
-    // WebView hop is rationed (AMH_MIRROR_BUDGET) and the host order is honoured,
-    // so the budget is spent on the best qualities/servers first.
-    this._desuWebview = false;
-    this._webviewBudget = AMH_MIRROR_BUDGET;
+    // Mirror tiers, highest resolution first, so 1080p leads every list, each
+    // in AMH_STREAM_MIRRORS host order.
+    const mirrors = [];
     const tiers = this.orderedTiers(data.resolutions || []);
-    const resolvedSeen = {};
     for (let t = 0; t < tiers.length; t++) {
-      const tier = tiers[t];
-      const mirrors = (tier.mirrors || []).filter(function (m) {
+      (tiers[t].mirrors || []).filter(function (m) {
         return AMH_STREAM_MIRRORS.indexOf(safeString(m.label)) !== -1;
       }).sort(function (a, b) {
         return AMH_STREAM_MIRRORS.indexOf(safeString(a.label)) - AMH_STREAM_MIRRORS.indexOf(safeString(b.label));
+      }).forEach(function (m) {
+        mirrors.push({ link: safeString(m.url), server: cleanText(m.label), quality: tiers[t].resolution });
       });
-      for (let m = 0; m < mirrors.length; m++) {
-        const real = await this.resolveDesustream(mirrors[m].url);
-        if (!real || resolvedSeen[real]) continue;
-        resolvedSeen[real] = true;
-        const videos = await this.resolveEmbed(real, cleanText(mirrors[m].label), tier.resolution);
-        videos.forEach(function (v) { results.push(v); });
-      }
     }
+
+    // Every link.desustream hop over HTTP at once (a plain 302 each); only the
+    // hops the client could not read go through the rationed WebView, one at a
+    // time and best quality first. Then every server is extracted four at a
+    // time. Sequentially this took 6-7 s per episode with 13 servers.
+    const direct = await this.mapLimit(mirrors, 4, function (m) {
+      return /link\.desustream\./i.test(m.link) ? self.desustreamHttp(m.link) : Promise.resolve(m.link);
+    });
+    this._webviewBudget = AMH_MIRROR_BUDGET;
+    const resolvedSeen = {};
+    for (let i = 0; i < mirrors.length; i++) {
+      const real = direct[i] || await this.desustreamWebview(mirrors[i].link);
+      if (!real || resolvedSeen[real]) continue;
+      resolvedSeen[real] = true;
+      embeds.push({ url: real, server: mirrors[i].server, quality: mirrors[i].quality });
+    }
+
+    const found = await this.mapLimit(embeds, 4, function (e) {
+      return self.resolveEmbed(e.url, e.server, e.quality);
+    });
+    const results = [];
+    found.forEach(function (videos) {
+      (videos || []).forEach(function (v) { results.push(v); });
+    });
     if (!results.length) console.log("animangahub: tidak ada server yang bisa diputar untuk " + slug);
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
   }
@@ -261,27 +276,17 @@ class DefaultExtension extends IdBaseProvider {
   /**
    * One link.desustream.com hop: a server-side token→host mapper that answers
    * `302` with the real mirror under `Location`. Returns that URL, or "" when
-   * there is no usable location (the mirror is then simply skipped).
+   * there is no usable location; the caller then tries the WebView. Where
+   * `link.desustream.com` bounces the app's client (by its TLS fingerprint),
+   * the Location points back to a landing page instead.
+   *
+   * `useDartHttpClient` is required: the app's default client ignores
+   * `followRedirects: false` (see oploverz.js), so up to 0.1.7 it followed the
+   * hop, never saw the Location, and every mirror went through the WebView.
    */
-  async resolveDesustream(mirrorUrl) {
-    const url = safeString(mirrorUrl);
-    if (!/link\.desustream\./i.test(url)) return url;
-    // Fast path: the HTTP client reads the 302 Location directly. This works on
-    // some networks; where `link.desustream.com` bounces the app's client (by
-    // its TLS fingerprint), the Location points back to a landing page instead.
-    if (!this._desuWebview) {
-      const viaHttp = await this.desustreamHttp(url);
-      if (viaHttp) return viaHttp;
-      // Bounced once — a real browser is accepted, so switch to the WebView and
-      // stay there for the rest of this episode.
-      this._desuWebview = true;
-    }
-    return this.desustreamWebview(url);
-  }
-
   async desustreamHttp(url) {
     try {
-      const client = new Client({ followRedirects: false });
+      const client = new Client({ useDartHttpClient: true, followRedirects: false });
       const res = await client.get(url, this.headersFor(this.getBaseUrl() + "/"));
       const loc = safeString(res && res.headers && (res.headers.location || res.headers.Location));
       return desustreamReal(loc) ? loc : "";

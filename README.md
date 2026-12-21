@@ -77,13 +77,13 @@
 |:---|:---:|:---:|:---:|:---:|
 | **Otaku Desu** | `0.3.10` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Samehadaku** | `0.1.14` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **AnimeIndo** | `0.1.6` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Nonton Anime ID** | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Anibatch** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **AnimeIndo** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Nonton Anime ID** | `0.1.5` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Anibatch** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Kuronime** | `0.3.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Oploverz** | `0.2.13` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Anoboy** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Animangahub** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Animangahub** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Astronime** | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.3` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **AnimeXin (Donghua)** 🐉 | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |

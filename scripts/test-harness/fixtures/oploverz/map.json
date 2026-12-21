@@ -1,8 +1,12 @@
 {
   "source": "Oploverz",
   "captured": "2026-11-11",
-  "note": "API answers captured from backapi.oploverz.ac. episodes.json and episode.json are trimmed to the one episode whose upbolt player page was captured (upbolt_player.html, the answer to the play-button form). Every series slug is served by that series. master.m3u8 is a hand-written stand-in with the real variant layout.",
+  "note": "API answers captured from backapi.oploverz.ac. episodes.json and episode.json are trimmed to the one episode whose upbolt player page was captured (upbolt_player.html, the answer to the play-button form). Every series slug is served by that series. master.m3u8 is a hand-written stand-in with the real variant layout. episode_data.json is episode.json re-encoded in the SvelteKit __data.json (devalue) layout the episode page serves since Dec 2026; the API episode answer no longer carries streamUrl.",
   "responses": [
+    {
+      "match": "/series/[^/?]+/episode/[^/?]+/__data\\.json$",
+      "file": "episode_data.json"
+    },
     {
       "url": "https://backapi.oploverz.ac/api/series?page=1&pageSize=24&hot=true&sortBy=createdAt-desc",
       "file": "popular.json"

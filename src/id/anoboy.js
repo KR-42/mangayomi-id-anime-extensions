@@ -1,4 +1,5 @@
-// Anoboy (https://anoboy.at) — a WordPress site (ezyreader theme).
+// Anoboy (https://anoboy.art, before Dec 2026 anoboy.at) — a WordPress site
+// (ezyreader theme).
 //
 // Anoboy changes domain often, so the active domain is user-settable: a
 // dropdown of known domains plus a free-text field for a new one. Only domains
@@ -14,16 +15,16 @@
 const mangayomiSources = [{
   "name": "Anoboy",
   "lang": "id",
-  "baseUrl": "https://anoboy.at",
+  "baseUrl": "https://anoboy.art",
   "apiUrl": "",
   "iconUrl": "icons/anoboy.png",
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.6",
+  "version": "0.1.7",
   "pkgPath": "anime/src/id/anoboy.js",
   "hasCloudflare": true,
-  "notes": "Domain Anoboy sering berpindah: pilih di 'Domain cepat' atau isi 'Domain manual' di Pengaturan. Hanya domain build yang sama (mis. anoboy.at) yang didukung; .by/.ws beda struktur. Player situs maksimal 720p; 1080p datang dari file Mp4Upload di daftar unduhan (v0.1.4). v0.1.2: episode bisa diunduh (tombol unduh Mangayomi). Server YourUpload (cepat, sekitar 3 MB/s) didahulukan. Bila episode hanya punya Blogger, unduhan tetap bisa tetapi lambat (sekitar 12 menit per episode) karena Google membatasi kecepatannya. v0.1.3: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.4: File Mp4Upload 720p/1080p (bahkan 1440p di sebagian One Piece) dari daftar unduhan kini ikut menjadi server. File yang sudah dihapus otomatis dilewati. v0.1.5: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.6: Server Mp4Upload 720p/1080p kini benar-benar muncul di aplikasi (sebelumnya hanya terbaca di pengujian laptop)."
+  "notes": "Domain Anoboy sering berpindah: pilih di 'Domain cepat' atau isi 'Domain manual' di Pengaturan. Hanya domain build yang sama (mis. anoboy.at) yang didukung; .by/.ws beda struktur. Player situs maksimal 720p; 1080p datang dari file Mp4Upload di daftar unduhan (v0.1.4). v0.1.2: episode bisa diunduh (tombol unduh Mangayomi). Server YourUpload (cepat, sekitar 3 MB/s) didahulukan. Bila episode hanya punya Blogger, unduhan tetap bisa tetapi lambat (sekitar 12 menit per episode) karena Google membatasi kecepatannya. v0.1.3: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.4: File Mp4Upload 720p/1080p (bahkan 1440p di sebagian One Piece) dari daftar unduhan kini ikut menjadi server. File yang sudah dihapus otomatis dilewati. v0.1.5: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.6: Server Mp4Upload 720p/1080p kini benar-benar muncul di aplikasi (sebelumnya hanya terbaca di pengujian laptop). v0.1.7: memperbaiki daftar episode yang kosong. Situs pindah ke anoboy.art, dan ekstensi mencari tautan seri dengan alamat lama, jadi setiap anime gagal dibuka. Jika kolom Domain manual di Pengaturan berisi anoboy.at, kosongkan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -34,7 +35,8 @@ const mangayomiSources = [{
 // Domains known to run the same ezyreader build. Add new ones here or via the
 // manual field in Settings.
 const ANOBOY_DOMAINS = [
-  ["anoboy.at", "https://anoboy.at"],
+  ["anoboy.art", "https://anoboy.art"],
+  ["anoboy.at (lama, dialihkan ke anoboy.art)", "https://anoboy.at"],
 ];
 const ANOBOY_GENRES = [
   ["Action", "action"], ["Adventure", "adventure"], ["Comedy", "comedy"], ["Demons", "demons"],
@@ -53,7 +55,7 @@ const ANOBOY_YUP_QUALITY = ["240p", "360p", "480p", "720p"];
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
-    super("https://anoboy.at");
+    super("https://anoboy.art");
   }
 
   get supportsLatest() {
@@ -215,7 +217,7 @@ class DefaultExtension extends IdBaseProvider {
       console.log("anoboy: halaman episode gagal dimuat: " + url);
       return "";
     }
-    const slug = anoboySeriesSlug(html, this.getBaseUrl());
+    const slug = anoboySeriesSlug(html);
     if (!slug) {
       console.log("anoboy: tautan seri tidak ditemukan di " + url);
       return "";
@@ -404,9 +406,10 @@ function anoboyInfo(doc) {
  * `<base>/<series-slug>/feed/`. The site feed (`<base>/feed/`) has no slug and
  * the comment feed is "comments", so the first other single-segment slug wins.
  */
-function anoboySeriesSlug(html, base) {
-  const host = hostOf(base);
-  const re = new RegExp('href="https?://' + host.replace(/\./g, "\\.") + '/([a-z0-9][a-z0-9-]*)/feed/"', "ig");
+function anoboySeriesSlug(html) {
+  // Any host: the configured domain often redirects to a newer one
+  // (anoboy.at -> anoboy.art, Dec 2026), and the page links its own host.
+  const re = /href="https?:\/\/[^/"]+\/([a-z0-9][a-z0-9-]*)\/feed\/"/ig;
   let match;
   while ((match = re.exec(html))) {
     const slug = match[1];

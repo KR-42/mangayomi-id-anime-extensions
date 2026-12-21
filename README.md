@@ -76,13 +76,13 @@
 | 🎬 Sumber | 🏷️ Versi | ⬇️ Download | 📺 Kualitas | 🕒 Terakhir Update |
 |:---|:---:|:---:|:---:|:---:|
 | **Otaku Desu** | `0.3.9` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Samehadaku** | `0.1.12` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
+| **Samehadaku** | `0.1.13` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **AnimeIndo** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Nonton Anime ID** | `0.1.3` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Anibatch** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Kuronime** | `0.3.3` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
-| **Oploverz** | `0.2.11` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Anoboy** | `0.1.6` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
+| **Oploverz** | `0.2.12` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Anoboy** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
 | **Astronime** | `0.1.3` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
@@ -177,7 +177,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | 🎬 Sumber | ⬇️ Server unduhan | ⚡ Kecepatan (terukur) | 📝 Catatan |
 |:---|:---|:---:|:---|
 | **Otaku Desu** | Pixeldrain, Filedon, mirror .mp4 (archive.org, odcdn), Abyss | — | 360p–1080p. File Pixeldrain diambil dari daftar unduhan situs untuk semua kualitas. |
-| **Samehadaku** | VIP STREAMING (Filedon), Wibufile | — | Sampai 1080p. Episode yang hanya punya Blogger: 🐢 ±12 menit. Episode lama yang hanya gdriveplayer/Mega: tidak bisa. |
+| **Samehadaku** | VIP HD (.mp4), VIP STREAMING (Filedon), Wibufile | — | Sampai 1080p. Episode yang hanya punya Blogger: 🐢 ±12 menit. Episode lama yang hanya gdriveplayer/Mega: tidak bisa. |
 | **AnimeIndo** | CEPAT (HLS) | 🟢 ±10 MB/s | Mengikuti Kualitas yang diutamakan. |
 | **Nonton Anime ID** | File .mp4 situs | — | |
 | **Anibatch** | BerkasDrive, HiAnime | 🟢 ±2 MB/s | Sampai 1080p. Sebagian 1080p berformat MKV, tetap bisa diputar. HiAnime ikut mengunduh subtitle Indonesia. |

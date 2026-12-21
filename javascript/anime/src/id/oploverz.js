@@ -1,10 +1,18 @@
 // Generated file — do not edit directly.
 // Source: src/id/oploverz.js + src-shared/*.js. Run `npm run build` after editing.
-// Oploverz (https://oploverz.diy) — a SvelteKit front end over a public JSON API
+// Oploverz (https://oploverz.mov) — a SvelteKit front end over a public JSON API
 // (backapi.oploverz.ac, `access-control-allow-origin: *`).
 //
-// Everything comes from the API: series lists, a series, its episodes, and one
-// episode's `streamUrl` list. Two video back-ends carry the streams:
+// oploverz.mov is the site's "Web Asli" page: every path on it answers 301 to
+// the current domain (oploverz.xin in Dec 2026), so it is the base URL and the
+// extension follows the site when it moves again. Older domains (.diy, .ac)
+// now redirect to its home page, dropping the path.
+//
+// Series lists, a series and its episodes come from the API. One episode's
+// `streamUrl`/`downloadUrl` lists no longer do (Dec 2026, the API answers the
+// episode without them); they come from the episode page's own SvelteKit data
+// (`<page>/__data.json`), with the API as a fallback. Two video back-ends
+// carry most streams:
 //   - upbolt.to (XFileSharing, most new episodes): the embed is a click-to-play
 //     form; the extension submits it the way the play button does and reads the
 //     HLS master from the player page. Using upbolt was approved 11 Nov 2026.
@@ -20,16 +28,16 @@
 const mangayomiSources = [{
   "name": "Oploverz",
   "lang": "id",
-  "baseUrl": "https://oploverz.diy",
+  "baseUrl": "https://oploverz.mov",
   "apiUrl": "https://backapi.oploverz.ac/api",
   "iconUrl": "icons/oploverz.png",
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.2.11",
+  "version": "0.2.12",
   "pkgPath": "anime/src/id/oploverz.js",
   "hasCloudflare": true,
-  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.2.12: memperbaiki error \"tidak ada server yang bisa diputar\" di semua episode. Situs pindah ke oploverz.xin dan daftar server episode tidak lagi dikirim lewat API, jadi kini dibaca dari halaman episode. Ekstensi memakai alamat oploverz.mov (halaman Web Asli) yang selalu meneruskan ke domain aktif. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -3033,7 +3041,7 @@ const OPLO_SERVERS = ["Upbolt", "Abyss", "Filedon", "Pixeldrain", "Blogger"];
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
-    super("https://oploverz.diy");
+    super("https://oploverz.mov");
   }
 
   get supportsLatest() {
@@ -3167,9 +3175,8 @@ class DefaultExtension extends IdBaseProvider {
   async getVideoList(url) {
     const match = /\/series\/([^/?#]+)\/episode\/([^/?#]+)/.exec(safeString(url));
     if (!match) return [];
-    const data = await this.api("/series/" + encodeQuery(match[1]) + "/episodes/" + encodeQuery(match[2]));
-    const episode = data && data.data;
-    if (!episode) throw new Error("Oploverz: episode tidak ditemukan di API.");
+    const episode = await this.episodeData(match[1], match[2]);
+    if (!episode) throw new Error("Oploverz: episode tidak ditemukan.");
     const streams = (episode.streamUrl || []).filter(function (s) {
       return s && /^https?:\/\//i.test(safeString(s.url));
     });
@@ -3210,6 +3217,37 @@ class DefaultExtension extends IdBaseProvider {
       return self.followAbyssRedirect(video);
     });
     return oploPlaceUnknownFiles(sortVideos(results, this.preferredQualities(), this.preferredServers()));
+  }
+
+  /**
+   * One episode with its `streamUrl` and `downloadUrl` lists, as the site's
+   * episode page loads it: SvelteKit's `__data.json` for that page (public,
+   * the same answer every visitor's browser gets on client-side navigation).
+   * The episode sits in the page's own node, after the layout nodes. The API
+   * is the fallback, for when the page data cannot be read.
+   */
+  async episodeData(slug, number) {
+    const path = "/series/" + encodeQuery(slug) + "/episode/" + encodeQuery(number) + "/__data.json";
+    try {
+      const res = await this.client.get(this.getBaseUrl() + path,
+        { "User-Agent": this.userAgent(), Accept: "application/json" });
+      if (res && res.statusCode === 200) {
+        const nodes = (JSON.parse(safeString(res.body)) || {}).nodes || [];
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          const node = nodes[i];
+          if (!node || node.type !== "data" || !Array.isArray(node.data)) continue;
+          const root = oploUnflatten(node.data);
+          if (root && root.episode && Array.isArray(root.episode.streamUrl)) return root.episode;
+        }
+        console.log("oploverz: data halaman episode tanpa daftar server: " + path);
+      } else {
+        console.log("oploverz: data halaman episode -> HTTP " + (res && res.statusCode));
+      }
+    } catch (e) {
+      console.log("oploverz: data halaman episode gagal dibaca: " + e);
+    }
+    const data = await this.api("/series/" + encodeQuery(slug) + "/episodes/" + encodeQuery(number));
+    return (data && data.data) || null;
   }
 
   /**
@@ -3513,6 +3551,49 @@ function oploSlug(url) {
  * `[{format, resolutions: [{quality, download_links: [{host, url}]}]}]`.
  * Other download hosts are skipped, and so is a file already in `streamUrl`.
  */
+/**
+ * SvelteKit's `__data.json` node data (the `devalue` format): a flat array
+ * where index 0 is the root and every object field or array item is an index
+ * into that array. Negative indices are special values (-1 undefined,
+ * -3 NaN, -4/-5 +/-Infinity, -6 -0). Tagged arrays (["Date", iso], ...) keep
+ * their first value, which is all the extension reads from them.
+ */
+function oploUnflatten(values) {
+  const memo = {};
+  function hydrate(index) {
+    if (typeof index !== "number" || index < 0) {
+      if (index === -3) return NaN;
+      if (index === -4) return Infinity;
+      if (index === -5) return -Infinity;
+      if (index === -6) return -0;
+      return undefined;
+    }
+    if (Object.prototype.hasOwnProperty.call(memo, index)) return memo[index];
+    const value = values[index];
+    if (value === null || typeof value !== "object") {
+      memo[index] = value;
+      return value;
+    }
+    if (Array.isArray(value)) {
+      if (typeof value[0] === "string") {
+        memo[index] = value.length > 1 ? value[1] : null;
+        return memo[index];
+      }
+      const list = [];
+      memo[index] = list;
+      for (let i = 0; i < value.length; i++) list.push(hydrate(value[i]));
+      return list;
+    }
+    const out = {};
+    memo[index] = out;
+    for (const key in value) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) out[key] = hydrate(value[key]);
+    }
+    return out;
+  }
+  return hydrate(0);
+}
+
 function oploDownloadFiles(episode, streams) {
   const seen = {};
   (streams || []).forEach(function (s) {

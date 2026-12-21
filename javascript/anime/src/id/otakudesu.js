@@ -3457,7 +3457,6 @@ class DefaultExtension extends IdBaseProvider {
     const downloads = await this.pixeldrainDownloads(doc, embeds);
     for (let i = 0; i < downloads.length; i++) embeds.push(downloads[i]);
 
-    // Servers are resolved four at a time, as rigaz29/cloudstream-sub-indo
     // does: one by one, a dozen mirrors kept the episode loading for 7-9 s.
     // Results keep the page order, so sorting below is unaffected.
     const extracted = await this.mapLimit(embeds, 4, async function (embed) {
@@ -3533,7 +3532,6 @@ class DefaultExtension extends IdBaseProvider {
     const rows = doc.select("div.download li") || [];
     for (let i = 0; i < rows.length; i++) {
       const quality = resolutionOf(rows[i].selectFirst("strong").text);
-      // Every quality, like the rigaz29/cloudstream-sub-indo source (MIT): the
       // 360p/480p files are the original encodes too, and on series whose
       // stream mirrors are dead they are the only small download left.
       if (!quality || seen[quality]) continue;

@@ -1,4 +1,5 @@
-// Samehadaku (https://v2.samehadaku.how) — WordPress theme "samehada".
+// Samehadaku (https://v1.samehadaku.si, before Dec 2026 v2.samehadaku.how) —
+// WordPress theme "samehada".
 //
 // Cloudflare sits in front of the site and challenges some clients on some
 // routes (`/anime/*` and paginated listings most often). The extension never
@@ -9,22 +10,23 @@
 // person; it then surfaces as an error with the app's button.
 //
 // Every stream option is already on the episode page as `data-embed`, an
-// escaped `<iframe>`. Blogger, Filedon and Wibufile play. Mega and gdriveplayer
+// escaped `<iframe>`. sametv.online ("VIP HD", Dec 2026), Blogger, Filedon and
+// Wibufile play. Mega and gdriveplayer
 // (the only option on many older episodes) are reported as unsupported.
 
 const mangayomiSources = [{
   "name": "Samehadaku",
   "lang": "id",
-  "baseUrl": "https://v2.samehadaku.how",
+  "baseUrl": "https://v1.samehadaku.si",
   "apiUrl": "",
   "iconUrl": "icons/samehadaku.jpg",
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.12",
+  "version": "0.1.13",
   "pkgPath": "anime/src/id/samehadaku.js",
   "hasCloudflare": true,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal). v0.1.10: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.11: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.12: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Bila muncul error Cloudflare, buka WebView dari layar error lalu coba lagi. v0.1.7: jauh lebih cepat saat Cloudflare sedang menantang. Begitu permintaan biasa ditolak sekali, selama 1 jam berikutnya halaman langsung dibuka lewat WebView, tanpa menunggu resolver Cloudflare aplikasi yang lama dan sering gagal. Pembukaan pertama tetap bisa lambat; berikutnya cepat. v0.1.8: episode bisa diunduh (tombol unduh Mangayomi). VIP STREAMING (Filedon) dan Wibufile didahulukan. Episode yang hanya punya Blogger tetap bisa diunduh tetapi lambat (sekitar 12 menit) karena Google membatasi kecepatannya. v0.1.9: daftar episode kini bisa dimuat di AnymeX (sebelumnya selalu gagal). v0.1.10: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.11: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.12: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.13: situs pindah ke v1.samehadaku.si. Server baru VIP HD kini didukung, dengan pilihan 1080p, 720p, dan 360p yang bisa diunduh, dan server dimuat bersamaan sehingga episode lebih cepat terbuka. VIP STREAMING (Filedon) untuk sementara ditolak Filedon di domain baru, juga di situsnya sendiri. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -78,14 +80,15 @@ const SAME_MONTH_INDEX = {
 // Labels as printed on the episode page. Mega is absent because its files are
 // end-to-end encrypted, and "Server 2" because that is gdriveplayer.
 const SAME_SERVERS = [
-  "VIP STREAMING", "Wibufile 1080p", "Wibufile 720p", "Wibufile 480p", "Blogspot",
+  "VIP HD", "VIP x265", "VIP STREAMING", "Wibufile 1080p", "Wibufile 720p", "Wibufile 480p", "Blogspot",
 ];
 
 const SAME_NEXT_PAGE = ["div.pagination i#nextpagination"];
+const SAME_SAMETV = /^https?:\/\/(?:www\.)?sametv\.[a-z]+\/embed\//i;
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
-    super("https://v2.samehadaku.how");
+    super("https://v1.samehadaku.si");
   }
 
   get supportsLatest() {
@@ -438,23 +441,36 @@ class DefaultExtension extends IdBaseProvider {
     if (!doc) return [];
 
     const embeds = await this.embedsOf(doc);
-    const results = [];
-    for (let i = 0; i < embeds.length; i++) {
-      const embed = embeds[i];
+    const self = this;
+    // Servers three at a time; results keep the page order.
+    const extracted = await this.mapLimit(embeds, 3, async function (embed) {
+      if (SAME_SAMETV.test(embed.url)) {
+        // Its MP4 encodes carry the subtitles burned in (frame checked 21 Dec 2026).
+        return { videos: await self.sametvVideos(embed.url, pageUrl, embed.server), note: "Hardsub ID" };
+      }
       const reason = unsupportedReason(embed.url);
       if (reason) {
         console.log("samehadaku: server " + embed.server + " tidak didukung (" + reason + ")");
-        continue;
+        return null;
       }
       if (!isSupportedHost(embed.url)) {
         console.log("samehadaku: server " + embed.server +
           " tidak didukung (belum ada ekstraktor untuk " + hostOf(embed.url) + ")");
-        continue;
+        return null;
       }
       // Blogger serves a muxed MP4, so its subtitles are burned in. Filedon
       // hands over the raw .mkv, whose subtitles are the file's own tracks.
       const note = /blogger\.com|blogspot\.com/i.test(embed.url) ? "Hardsub ID" : "";
-      const found = await extractByHost(this, embed.url, pageUrl, embed.server, note);
+      const found = await extractByHost(self, embed.url, pageUrl, embed.server, note);
+      found.note = note;
+      return found;
+    });
+    const results = [];
+    for (let i = 0; i < embeds.length; i++) {
+      const embed = embeds[i];
+      const found = extracted[i];
+      if (!found) continue;
+      const note = found.note || "";
       for (let v = 0; v < found.videos.length; v++) {
         const video = found.videos[v];
         video.server = embed.server;
@@ -482,6 +498,45 @@ class DefaultExtension extends IdBaseProvider {
       });
     }
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
+  }
+
+  /**
+   * sametv.online ("VIP HD", Dec 2026). The embed page's player config
+   * (`var C={...,"sources":[...]}`) lists the site's own MP4 encodes, one per
+   * resolution, at `/api/v1/media/<hash>/encoded/1/<w>x<h>/file.mp4`; they are
+   * served to any client, no header needed (checked 21 Dec 2026). The
+   * original upload (`original/1/file.bin`) is skipped: it is the raw .mkv
+   * behind a .bin name, which the app cannot tell apart from other files.
+   */
+  async sametvVideos(url, pageUrl, server) {
+    let html = "";
+    try {
+      html = await this.fetch(url, this.headersFor(pageUrl));
+    } catch (e) {
+      console.log("samehadaku: " + server + " gagal dimuat: " + e);
+      return [];
+    }
+    const origin = (/^https?:\/\/[^/?#]+/i.exec(url) || [""])[0];
+    const out = [];
+    const seen = {};
+    // The config escapes its slashes ("\/api\/v1\/..."), so each `/` may follow a `\`.
+    const re = /"url"\s*:\s*"((?:[^"\\]|\\.)*?\\?\/encoded\\?\/\d+\\?\/(\d+)x(\d+)\\?\/file\.mp4)"/g;
+    let match;
+    while ((match = re.exec(html))) {
+      const height = Math.min(parseInt(match[2], 10), parseInt(match[3], 10));
+      // Root-relative: resolveUrl() would append it to the embed path.
+      const path = match[1].replace(/\\\//g, "/");
+      const file = /^https?:\/\//i.test(path) ? path : origin + path;
+      if (!height || seen[file]) continue;
+      seen[file] = true;
+      out.push({
+        url: file,
+        originalUrl: file,
+        quality: height + "p",
+        headers: this.headersFor("https://sametv.online/"),
+      });
+    }
+    return out;
   }
 
   /** {url, server} per player button; AJAX covers an empty data-embed. */

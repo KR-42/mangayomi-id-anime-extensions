@@ -14,9 +14,11 @@
 //
 // Servers used: OK.ru (read from the embed's public data-options, which lists
 // one .mp4 per quality up to 1080p; the app's own okruExtractor only reads
-// `ondemandHls`, which these videos do not have), Abyss ("New Player"), VidHide
-// and DoodStream. Odysee (401 without the player's auth), Dailymotion (manifest
-// 403), Rumble (blocked by Indonesian ISPs) and Mega are skipped.
+// `ondemandHls`, which these videos do not have), Rumble (the uploaded .mp4;
+// rumble.com needs DoH/Private DNS in Indonesia), Streamruby (nuvorel.top,
+// rubyvidhub: HLS up to 1080p), Abyss ("New Player"), VidHide (incl.
+// morencius) and DoodStream. Odysee (401 for every file), Dailymotion
+// (manifest 403 outside its own player), D-Tube and Mega are skipped.
 
 const mangayomiSources = [{
   "name": "Anichin (Donghua)",
@@ -27,10 +29,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/anichin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.4: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby (360p–1080p), serta VidHide dari mirror baru. Semua server dimuat bersamaan, jadi episode terbuka lebih cepat walau servernya lebih banyak. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -59,7 +61,7 @@ const ANICHIN_STATUS = [["Semua", ""], ["Ongoing", "ongoing"], ["Completed", "co
   ["Upcoming", "upcoming"], ["Hiatus", "hiatus"]];
 const ANICHIN_TYPES = [["Semua", ""], ["Donghua", "donghua"], ["TV", "tv"], ["ONA", "ona"],
   ["Movie", "movie"], ["Special", "special"], ["OVA", "ova"]];
-const ANICHIN_SERVERS = ["OK.ru", "Abyss", "VidHide", "DoodStream"];
+const ANICHIN_SERVERS = ["OK.ru", "Rumble", "Streamruby", "Abyss", "VidHide", "DoodStream"];
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -228,34 +230,42 @@ class DefaultExtension extends IdBaseProvider {
     const embeds = anichinEmbeds(doc, this);
     const results = [];
     const tried = [];
-    // DoodStream goes last and only runs when nothing else played: from
-    // Indonesia its host usually answers with a Cloudflare challenge.
-    const ordered = embeds.filter(function (e) { return e.server !== "DoodStream"; })
-      .concat(embeds.filter(function (e) { return e.server === "DoodStream"; }));
-    for (let i = 0; i < ordered.length; i++) {
-      const embed = ordered[i];
-      if (embed.server === "DoodStream" && results.length) continue;
-      tried.push(embed.server);
-      let videos = [];
-      if (embed.server === "OK.ru") {
-        videos = await this.okru(embed.url);
-      } else if (isSupportedHost(embed.url)) {
-        videos = (await extractByHost(this, embed.url, pageUrl, "", "Hardsub ID")).videos;
-      }
-      for (let v = 0; v < videos.length; v++) {
-        const video = videos[v];
-        video.server = embed.server;
-        video.quality = qualityLabel(resolutionOf(video.quality), embed.server, "Sub Indo");
-        video.url = anichinDownloadableAbyss(video.url);
-        results.push(video);
-      }
-      if (!videos.length) console.log("anichin: " + embed.server + " tidak menghasilkan stream");
-    }
+    const self = this;
+    // Servers are resolved four at a time, in page order. DoodStream only
+    // runs when nothing else played: from Indonesia its host usually answers
+    // with a Cloudflare challenge.
+    const resolve = async function (list) {
+      const found = await self.mapLimit(list, 4, async function (embed) {
+        tried.push(embed.server);
+        let videos = [];
+        try {
+          if (embed.server === "OK.ru") {
+            videos = await self.okru(embed.url);
+          } else if (isSupportedHost(embed.url)) {
+            videos = (await extractByHost(self, embed.url, pageUrl, "", "Hardsub ID")).videos;
+          }
+        } catch (e) {
+          console.log("anichin: " + embed.server + " gagal: " + e);
+          videos = [];
+        }
+        if (!videos.length) console.log("anichin: " + embed.server + " tidak menghasilkan stream");
+        return videos.map(function (video) {
+          video.server = embed.server;
+          video.quality = qualityLabel(resolutionOf(video.quality), embed.server, "Sub Indo");
+          video.url = anichinDownloadableAbyss(video.url);
+          return video;
+        });
+      });
+      found.forEach(function (videos) {
+        (videos || []).forEach(function (video) { results.push(video); });
+      });
+    };
+    await resolve(embeds.filter(function (e) { return e.server !== "DoodStream"; }));
+    if (!results.length) await resolve(embeds.filter(function (e) { return e.server === "DoodStream"; }));
     if (!results.length) {
       throw new Error("Anichin: tidak ada server yang bisa diputar" +
         (tried.length ? " (" + tried.join(", ") + ")" : "") + ".");
     }
-    const self = this;
     await this.mapLimit(results, 3, function (video) {
       return self.followAbyssRedirect(video);
     });
@@ -388,9 +398,11 @@ function anichinEmbeds(doc, provider) {
 
 function anichinServer(src) {
   if (/(^|\/\/|\.)ok\.ru\/videoembed\//i.test(src)) return "OK.ru";
+  if (/rumble\.com\/embed\//i.test(src)) return "Rumble";
+  if (/streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i.test(src)) return "Streamruby";
   if (/abyssplayer\./i.test(src)) return "Abyss";
-  if (/vidhide|vidhidepro|vidhidevip|odvidhide|filelions/i.test(src)) return "VidHide";
-  if (/playmogo\.|plamogo\.|dood/i.test(src)) return "DoodStream";
+  if (/vidhide|vidhidepro|vidhidevip|odvidhide|filelions|morencius\.|minochinos\.|bingezove\./i.test(src)) return "VidHide";
+  if (/playmogo\.|plamogo\.|my3cloud\.|dood/i.test(src)) return "DoodStream";
   return "";
 }
 

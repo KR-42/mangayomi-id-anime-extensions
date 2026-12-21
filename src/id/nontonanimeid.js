@@ -1,24 +1,39 @@
-// Nonton Anime ID (https://www.nontonanimeid.my.id) — a Blogger site.
+// Nonton Anime ID (https://s13.nontonanimeid.boats) — WordPress, theme
+// "kotakanime". Until Dec 2026 this source read a small Blogger mirror
+// (www.nontonanimeid.my.id), whose domain then stopped resolving; the site's
+// official channels (t.me/kotakanime, kotakanimeid.link) point here.
 //
-// Listings and search come from the Blogger JSON feed, popularity from the
-// site's public Firebase counters. A series is one post holding every episode,
-// so an episode URL is the post path plus "#ep=<label>". Posts come in three
-// layouts: <ul> or <div> episode lists under server tabs, and movie posts whose
-// buttons are the servers themselves.
+// Listings and series pages are plain HTML. A long series shows its first 20
+// episodes and loads the rest through the theme's own `loadmore2` admin-ajax
+// call (95 per answer), the same request its "Load More" button sends.
+//
+// Every server is one `player_ajax` admin-ajax answer: an <iframe> to the
+// site's own player (s1/s2.kotakanimeid.link/video-embed/?vid=...). That
+// player's configuration is encrypted and obfuscated in the page, so it is not
+// decoded here: the page is opened in the app's WebView, as a browser does,
+// and what it ends up playing is read back. That is a JW Player playlist
+// (Lokal-B/C: HLS; Cepat: MP4; Nonton: MP4 per resolution), a plain <video>
+// (Kotakvideo, Nontonku: MP4), or an iframe the page writes for an outside
+// host (Ok-uhd: ok.ru), which then goes to the shared extractors. All of them
+// play outside the browser without extra headers (checked 21 Dec 2026).
+//
+// The site rate-limits server switching and may ask for a security check
+// (HTTP 429 with `X-Kotak-Challenge: required`); that check is left to the
+// person, through the WebView button.
 
 const mangayomiSources = [{
   "name": "Nonton Anime ID",
   "lang": "id",
-  "baseUrl": "https://www.nontonanimeid.my.id",
+  "baseUrl": "https://s13.nontonanimeid.boats",
   "apiUrl": "",
   "iconUrl": "icons/nontonanimeid.ico",
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.5",
+  "version": "0.2.0",
   "pkgPath": "anime/src/id/nontonanimeid.js",
-  "hasCloudflare": false,
-  "notes": "Katalog kecil dan didominasi donghua. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.5: Episode lebih cepat terbuka: server dimuat bersamaan."
+  "hasCloudflare": true,
+  "notes": "v0.2.0: ditulis ulang untuk situs resmi NontonAnimeID yang baru (s13.nontonanimeid.boats). Domain lama nontonanimeid.my.id sudah mati, jadi anime yang tersimpan di perpustakaan dari versi lama perlu dicari dan ditambahkan lagi. Video diambil dengan membuka pemutar situs di WebView aplikasi, jadi tiap server butuh 1–2 detik; paling banyak 4 server dimuat per episode. Bila situs meminta verifikasi keamanan, buka WebView dari layar error lalu coba lagi. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -26,26 +41,28 @@ const mangayomiSources = [{
 // to exist first. `npm run build` replaces this line.
 // @@INLINE_SHARED@@
 
-const NONTON_PER_PAGE = 18;
+// The site's own genre list (its /genres/ page), name and slug.
 const NONTON_GENRES = [
-  "Action", "Adventure", "Comedy", "Cultivation", "Drama", "Fantasy", "Historical",
-  "Martial Arts", "Mystery", "Psychological", "Romance", "Sci-Fi", "Slice of Life",
-  "Sports", "Supernatural", "Xianxia",
+  ["Action", "action"], ["Adult Cast", "adult-cast"], ["Adventure", "adventure"],
+  ["Comedy", "comedy"], ["Drama", "drama"], ["Ecchi", "ecchi"], ["Fantasy", "fantasy"],
+  ["Harem", "harem"], ["Historical", "historical"], ["Isekai", "isekai"],
+  ["Military", "military"], ["Mystery", "mystery"], ["Mythology", "mythology"],
+  ["Psychological", "psychological"], ["Romance", "romance"], ["School", "school"],
+  ["Sci-Fi", "sci-fi"], ["Seinen", "seinen"], ["Shounen", "shounen"],
+  ["Slice of Life", "slice-of-life"], ["Sports", "sports"], ["Super Power", "super-power"],
+  ["Supernatural", "supernatural"], ["Suspense", "suspense"],
 ];
-
-// Blogger labels that describe the post rather than the story.
-const NONTON_NON_GENRE = new RegExp(
-  "^(ep \\d+|sub|hot|ongoing|completed|series|anime|donghua|movie|china|cina|japan|censored|" +
-    "senin|selasa|rabu|kamis|jumat|sabtu|minggu|rating .*|(spring|summer|fall|winter) \\d{4})$",
-  "i",
-);
-
-const NONTON_SERVERS = ["SUB INDO"];
-const NONTON_MOVIE = "film";
+const NONTON_SERVERS = ["Lokal-C", "Lokal-B", "Cepat", "Nonton", "Nontonku", "Kotakvideo", "Ok-uhd"];
+// Each player is one WebView page (1-2 s); past this many working servers the
+// rest only make the episode slower to open.
+const NONTON_MAX_SERVERS = 4;
+// The site's own player pages; anything else goes to the shared extractors.
+const NONTON_PLAYER = /^https?:\/\/[^/]*kotakanimeid\.[a-z]+\/video-embed\//i;
+const NONTON_WEBVIEW_SECONDS = 20;
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
-    super("https://www.nontonanimeid.my.id");
+    super("https://s13.nontonanimeid.boats");
   }
 
   get supportsLatest() {
@@ -54,291 +71,332 @@ class DefaultExtension extends IdBaseProvider {
 
   // ------------------------------------------------------------- listings
 
-  async feed(path, page) {
-    const n = Math.max(1, parseInt(page, 10) || 1);
-    const start = (n - 1) * NONTON_PER_PAGE + 1;
-    const separator = path.indexOf("?") === -1 ? "?" : "&";
-    const url = this.resolve(path) + separator + "alt=json&max-results=" + NONTON_PER_PAGE +
-      "&start-index=" + start;
-    let data;
-    try {
-      data = JSON.parse(await this.fetch(url));
-    } catch (e) {
-      console.log("nontonanimeid: feed gagal: " + e);
-      return this.emptyPage();
-    }
-    const feed = (data && data.feed) || {};
-    const total = parseInt((feed.openSearch$totalResults || {}).$t, 10) || 0;
-    const entries = feed.entry || [];
-    const list = [];
-    for (let i = 0; i < entries.length; i++) {
-      const item = this.entryItem(entries[i]);
-      if (item) list.push(item);
-    }
-    return { list: list, hasNextPage: start - 1 + entries.length < total };
-  }
-
-  entryItem(entry) {
-    const links = entry.link || [];
-    let href = "";
-    for (let i = 0; i < links.length; i++) {
-      if (links[i].rel === "alternate") href = links[i].href;
-    }
-    if (!href) return null;
-    const thumb = safeString((entry.media$thumbnail || {}).url)
-      .replace(/\/s\d+(-c)?\//, "/w240-h336-c-rw/");
-    return this.item((entry.title || {}).$t, thumb, href);
-  }
-
-  /** Today's view counters (WIB); the feed stands in when the day is empty. */
+  /** The "Popular Series" page: one page of about 50 series. */
   async getPopular(page) {
     if ((parseInt(page, 10) || 1) > 1) return this.emptyPage();
-    const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
-    const url = "https://nontonanimeid-47b40-default-rtdb.firebaseio.com/views/" + today +
-      ".json?orderBy=%22c%22&limitToLast=40";
-    try {
-      const views = JSON.parse(await this.fetch(url)) || {};
-      const rows = Object.keys(views).map(function (key) { return views[key]; })
-        .filter(function (row) { return row && row.u && row.t; })
-        .sort(function (a, b) { return (b.c || 0) - (a.c || 0); });
-      if (rows.length) {
-        const self = this;
-        return {
-          list: rows.map(function (row) { return self.item(row.t, row.i || "", row.u); }),
-          hasNextPage: false,
-        };
-      }
-    } catch (e) {
-      console.log("nontonanimeid: data popular gagal: " + e);
-    }
-    return this.getLatestUpdates(1);
+    const doc = await this.fetchDoc(this.resolve("/popular-series/"));
+    if (!doc) return this.emptyPage();
+    return { list: this.cardsOf(doc, ".animeseries a"), hasNextPage: false };
   }
 
+  /** The home page: newest episodes, one card per series. */
   async getLatestUpdates(page) {
-    return this.feed("/feeds/posts/summary", page);
+    return this.listing(nontonPaged("/", page), "article.animeseries a");
   }
 
-  /** Filters are Blogger labels: several in the path mean AND. */
+  /**
+   * Search answers one page (the site 404s on /page/2/?s=). Without a query,
+   * a genre browses that genre and nothing browses the whole catalogue.
+   */
   async search(query, page, filters) {
-    const labels = [];
-    const list = filters || [];
-    for (let i = 0; i < list.length; i++) {
-      const filter = list[i];
-      if (!filter || !filter.values) continue;
-      const option = filter.values[parseInt(filter.state, 10) || 0];
-      if (option && option.value) labels.push(encodeQuery(option.value));
-    }
     const text = cleanText(query);
-    const base = "/feeds/posts/summary" + (labels.length ? "/-/" + labels.join("/") : "");
-    return this.feed(text ? base + "?q=" + encodeQuery(text) : base, page);
+    if (text) {
+      if ((parseInt(page, 10) || 1) > 1) return this.emptyPage();
+      const doc = await this.fetchDoc(this.resolve("/?s=" + encodeQuery(text)));
+      if (!doc) return this.emptyPage();
+      return { list: this.cardsOf(doc, "a.as-anime-card"), hasNextPage: false };
+    }
+    const genre = nontonSelected(filters).genre;
+    const base = genre ? "/genres/" + genre + "/" : "/anime/";
+    return this.listing(nontonPaged(base, page), "a.as-anime-card");
+  }
+
+  async listing(path, selector) {
+    const doc = await this.fetchDoc(this.resolve(path));
+    if (!doc) return this.emptyPage();
+    return { list: this.cardsOf(doc, selector), hasNextPage: !!doc.selectFirst("link[rel=next]") };
+  }
+
+  /** Series cards under `selector`, once each. */
+  cardsOf(doc, selector) {
+    const anchors = doc.select(selector) || [];
+    const seen = {};
+    const out = [];
+    for (let i = 0; i < anchors.length; i++) {
+      const href = safeString(anchors[i].attr("href"));
+      if (!/\/anime\/[^/?#]+\/?$/.test(href)) continue;
+      const link = this.relativize(href);
+      if (seen[link]) continue;
+      const img = anchors[i].selectFirst("img");
+      const titled = anchors[i].selectFirst("[data-title-default]");
+      const name = (titled && titled.attr("data-title-default")) ||
+        (img && img.attr("alt")) || anchors[i].text;
+      if (!cleanText(name)) continue;
+      seen[link] = true;
+      out.push(this.item(decodeEntities(name), img ? safeString(img.attr("src")) : "", link));
+    }
+    return out;
   }
 
   // --------------------------------------------------------------- detail
 
   async getDetail(url) {
+    const pageUrl = this.resolve(url);
     const empty = { name: "", imageUrl: "", link: url, description: "", episodes: [] };
-    const doc = await this.fetchDoc(this.resolve(url));
+    const doc = await this.fetchDoc(pageUrl);
     if (!doc) return empty;
-
-    const name = cleanTitle(doc.selectFirst(".post-page-title").text);
+    const titled = doc.selectFirst("h1 [data-title-default]");
+    const name = cleanTitle(decodeEntities((titled && titled.attr("data-title-default")) ||
+      (doc.selectFirst("h1") ? doc.selectFirst("h1").text : "")).replace(/^Nonton\s+|\s+Sub Indo$/gi, ""));
     if (!name) {
-      console.log("nontonanimeid: detail tidak ditemukan: " + this.resolve(url));
+      console.log("nontonanimeid: halaman seri tidak dikenali: " + pageUrl);
       return empty;
     }
 
-    const labels = this.labelsOf(doc);
+    const img = doc.selectFirst(".anime-card__sidebar img");
+    const synopsis = doc.selectFirst(".synopsis-prose");
+    const facts = [];
+    const type = doc.selectFirst(".anime-card__score .type");
+    const score = doc.selectFirst(".anime-card__score .value");
+    if (type && cleanText(type.text)) facts.push("Tipe: " + cleanText(type.text));
+    if (score && cleanText(score.text)) facts.push("Skor: " + cleanText(score.text));
+    let studio = "";
+    const rows = doc.select(".anime-card li") || [];
+    for (let i = 0; i < rows.length; i++) {
+      const text = cleanText(rows[i].text);
+      const m = /^(Studios|Aired):\s*(.+)$/i.exec(text);
+      if (!m || m[2] === "-") continue;
+      if (/studios/i.test(m[1])) studio = m[2];
+      else facts.push("Tayang: " + m[2]);
+    }
+    const genres = [];
+    (doc.select("a.genre-tag") || []).forEach(function (a) {
+      const g = cleanText(a.text);
+      if (g && genres.indexOf(g) === -1) genres.push(g);
+    });
+    const statusText = cleanText((doc.selectFirst(".anime-card__quick-info") || { text: "" }).text);
+
     const detail = {
       name: name,
-      imageUrl: firstNonEmpty(
-        doc.selectFirst(".ai-poster img").attr("src"),
-        doc.selectFirst("#dagView .dv-img").attr("data-src"),
-      ),
-      link: this.relativize(this.resolve(url)),
-      description: this.descriptionOf(doc),
-      author: "",
+      imageUrl: img ? safeString(img.attr("src")) : "",
+      link: this.relativize(pageUrl),
+      description: [cleanText(synopsis ? synopsis.text : ""), facts.join(" · ")].filter(Boolean).join("\n\n"),
+      author: studio,
       artist: "",
-      genre: labels.filter(function (label) { return !NONTON_NON_GENRE.test(label); }),
-      episodes: this.episodesOf(doc, this.relativize(this.resolve(url))),
+      genre: genres,
+      episodes: await this.episodesOf(doc, pageUrl),
     };
-    if (labels.indexOf("Ongoing") !== -1) detail.status = 0;
-    else if (labels.indexOf("Completed") !== -1) detail.status = 1;
+    if (/currently airing/i.test(statusText)) detail.status = 0;
+    else if (/finished airing/i.test(statusText)) detail.status = 1;
     return detail;
   }
 
-  labelsOf(doc) {
-    const links = doc.select(".post-tags a[rel='tag']") || [];
+  /**
+   * Newest first, as the page lists them. The page carries the first 20; the
+   * theme's `loadmore2` call returns the rest, `episodes_per_load` at a time,
+   * for pages `current_page`..`max_page` of its own parameters.
+   */
+  async episodesOf(doc, pageUrl) {
     const out = [];
-    for (let i = 0; i < links.length; i++) {
-      const label = cleanText(links[i].text);
-      if (label && out.indexOf(label) === -1) out.push(label);
+    const seen = {};
+    const self = this;
+    const add = function (root) {
+      (root.select("a.episode-item") || []).forEach(function (a) {
+        const href = safeString(a.attr("href") || a.attr("data-episode-url"));
+        if (!href) return;
+        const link = self.relativize(href);
+        if (seen[link]) return;
+        seen[link] = true;
+        const title = a.selectFirst(".ep-title");
+        const time = a.selectFirst("time");
+        const when = Date.parse(safeString(time && time.attr("datetime")));
+        out.push({
+          name: cleanText(title ? title.text : a.text) || "Episode",
+          url: link,
+          dateUpload: isNaN(when) ? "" : String(when),
+          scanlator: "",
+        });
+      });
+    };
+    add(doc);
+
+    const params = nontonScriptVar(doc, "misha_scripts_series-js-extra");
+    const total = parseInt(params && params.total_posts, 10) || 0;
+    if (!params || !params.nonce || out.length >= total) return out;
+    const first = parseInt(params.current_page, 10) || 1;
+    const last = Math.min(parseInt(params.max_page, 10) || 0, first + 40);
+    for (let page = first; page <= last && out.length < total; page++) {
+      const body = "action=loadmore2&nonce=" + encodeQuery(params.nonce) +
+        "&query=" + encodeQuery(params.posts) +
+        "&page=" + page +
+        "&type=" + encodeQuery(params.type) +
+        "&posts_to_display=" + encodeQuery(params.posts_to_display) +
+        "&is_large_series=" + encodeQuery(params.is_large_series) +
+        "&total_posts=" + encodeQuery(params.total_posts);
+      let res;
+      try {
+        res = await this.post(safeString(params.ajaxurl) || this.resolve("/wp-admin/admin-ajax.php"),
+          body, this.headersFor(pageUrl));
+      } catch (e) {
+        console.log("nontonanimeid: daftar episode lanjutan gagal: " + e);
+        break;
+      }
+      const html = safeString(res && res.body).trim();
+      if (!res || res.statusCode !== 200 || !html || html === "0") {
+        console.log("nontonanimeid: daftar episode berhenti di halaman " + page +
+          " (HTTP " + (res && res.statusCode) + ")");
+        break;
+      }
+      add(new Document(html));
     }
     return out;
-  }
-
-  /** The synopsis paragraph; the rest of the block is "Label: value" lines. */
-  descriptionOf(doc) {
-    const paragraphs = doc.select(".sinoposis p") || [];
-    const parts = [];
-    for (let i = 0; i < paragraphs.length; i++) {
-      const text = cleanText(decodeEntities(paragraphs[i].text));
-      if (text && !/^(judul|judul alternatif|status|tipe|episode|genre)\s*:/i.test(text)) {
-        parts.push(text);
-      }
-    }
-    return parts.join("\n\n");
-  }
-
-  /**
-   * Only lists that have a tab count. Posts cloned from another series keep the
-   * old tab's list in the page, hidden, with that series' episodes in it.
-   */
-  serverLists(doc) {
-    const lists = doc.select(".server_option .serverEpisode") || [];
-    const tabs = doc.select(".tabs.servers .tablinks") || [];
-    return tabs.length ? lists.slice(0, tabs.length) : lists;
-  }
-
-  /** Newest first on the page, and repeated once per server tab. */
-  episodesOf(doc, postLink) {
-    const lists = this.serverLists(doc);
-    if (!lists.length) return this.isMoviePost(doc) ? this.movieEpisode(postLink) : [];
-    const seen = {};
-    const labels = [];
-    for (let l = 0; l < lists.length; l++) {
-      const buttons = lists[l].select(".DagPlayOpt") || [];
-      for (let i = 0; i < buttons.length; i++) {
-        if (!isNontonStream(buttons[i].attr("data-embed"))) continue;
-        const label = nontonLabel(buttons[i].text);
-        if (!label || seen[label]) continue;
-        seen[label] = true;
-        labels.push(label);
-      }
-    }
-    labels.sort(function (a, b) {
-      return (parseFloat(a) || 0) - (parseFloat(b) || 0);
-    });
-    return labels.map(function (label) {
-      return {
-        name: /^\d/.test(label) ? "Episode " + label : label,
-        url: postLink + "#ep=" + encodeQuery(label),
-        dateUpload: "",
-        scanlator: "",
-      };
-    });
-  }
-
-  isMoviePost(doc) {
-    return (doc.select(".server_option .DagPlayOpt") || []).length > 0;
-  }
-
-  movieEpisode(postLink) {
-    return [{ name: "Film", url: postLink + "#ep=" + NONTON_MOVIE, dateUpload: "", scanlator: "" }];
   }
 
   // --------------------------------------------------------------- videos
 
   async getVideoList(url) {
-    const marker = safeString(url).indexOf("#ep=");
-    if (marker === -1) return [];
-    const label = decodeURIComponent(safeString(url).slice(marker + 4));
-    const pageUrl = this.resolve(safeString(url).slice(0, marker));
+    const pageUrl = this.resolve(url);
     const doc = await this.fetchDoc(pageUrl);
-    if (!doc) return [];
+    if (!doc) throw new Error("Nonton Anime ID: halaman episode gagal dimuat.");
+    const ajax = nontonScriptVar(doc, "ajax_video-js-extra");
+    const tabs = doc.select("li.kotak_player_option") || [];
+    if (!ajax || !tabs.length) {
+      throw new Error("Nonton Anime ID: halaman episode ini tidak memuat daftar server.");
+    }
 
-    // Servers four at a time; results keep the page order.
-    const embeds = this.embedsOf(doc, label);
-    const self = this;
-    const found = await this.mapLimit(embeds, 4, function (embed) {
-      return self.embedVideos(embed, pageUrl);
-    });
+    // Embeds first, one request at a time: the site counts rapid server
+    // switches and answers 429 when they come too fast.
+    const embeds = [];
+    let challenged = false;
+    for (let i = 0; i < tabs.length && !challenged; i++) {
+      const type = safeString(tabs[i].attr("data-type"));
+      const span = tabs[i].selectFirst("span");
+      const server = nontonServerName(span ? span.text : type) || "Server " + (i + 1);
+      const body = "action=player_ajax&post=" + encodeQuery(tabs[i].attr("data-post")) +
+        "&nume=" + encodeQuery(tabs[i].attr("data-nume")) +
+        "&serverName=" + encodeQuery(type) +
+        "&nonce=" + encodeQuery(ajax.nonce);
+      const headers = this.headersFor(pageUrl);
+      headers["X-Requested-With"] = "XMLHttpRequest";
+      let res;
+      try {
+        res = await this.post(safeString(ajax.url) || this.resolve("/wp-admin/admin-ajax.php"), body, headers);
+      } catch (e) {
+        console.log("nontonanimeid: server " + server + " gagal diminta: " + e);
+        continue;
+      }
+      const status = res ? res.statusCode : 0;
+      const resHeaders = (res && res.headers) || {};
+      if (status === 429 && /required/i.test(safeString(resHeaders["x-kotak-challenge"] || resHeaders["X-Kotak-Challenge"]))) {
+        challenged = true;
+        break;
+      }
+      const src = status === 200 ? iframeSrc(safeString(res.body)) : "";
+      if (!src) {
+        console.log("nontonanimeid: server " + server + " tidak memberi pemutar (HTTP " + status + ")");
+        continue;
+      }
+      embeds.push({ url: decodeEntities(src).replace(/^\/\//, "https://"), server: server });
+    }
+    if (challenged && !embeds.length) {
+      throw new Error("Nonton Anime ID meminta verifikasi keamanan. Buka WebView dari layar ini, " +
+        "selesaikan verifikasinya, lalu buka episode ini lagi.");
+    }
+
+    // The site's own player through the WebView, one page at a time; other
+    // hosts through the shared extractors.
     const results = [];
-    found.forEach(function (videos) {
-      (videos || []).forEach(function (video) { results.push(video); });
-    });
+    let working = 0;
+    for (let i = 0; i < embeds.length && working < NONTON_MAX_SERVERS; i++) {
+      const embed = embeds[i];
+      const videos = NONTON_PLAYER.test(embed.url)
+        ? await this.playerVideos(embed, pageUrl)
+        : await this.hostVideos(embed.url, embed.server, pageUrl);
+      if (!videos.length) console.log("nontonanimeid: " + embed.server + " tidak menghasilkan stream");
+      else working++;
+      videos.forEach(function (video) { results.push(video); });
+    }
+    if (!results.length) {
+      throw new Error("Nonton Anime ID: tidak ada server yang bisa diputar" +
+        (embeds.length ? " (" + embeds.map(function (e) { return e.server; }).join(", ") + ")" : "") + ".");
+    }
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
   }
 
-  /** The videos of one server, labelled; [] when its host is not supported. */
-  async embedVideos(embed, pageUrl) {
-    // These wrap Dailymotion videos under protected delivery: the master
-    // playlist answers 403 outside Dailymotion's own player.
-    if (/urlmp41\.blogspot\.com/i.test(embed.url)) {
-      console.log("nontonanimeid: server " + embed.server + " tidak didukung (Dailymotion terlindungi)");
+  /** An outside host's embed through the shared extractors, labelled. */
+  async hostVideos(url, server, pageUrl) {
+    if (!isSupportedHost(url) || unsupportedReason(url)) {
+      console.log("nontonanimeid: server " + server + " tidak didukung (" + hostOf(url) + ")");
       return [];
     }
-    const reason = unsupportedReason(embed.url);
-    if (reason) {
-      console.log("nontonanimeid: server " + embed.server + " tidak didukung (" + reason + ")");
-      return [];
-    }
-    if (!isSupportedHost(embed.url)) {
-      console.log("nontonanimeid: server " + embed.server +
-        " tidak didukung (belum ada ekstraktor untuk " + hostOf(embed.url) + ")");
-      return [];
-    }
-    const found = await extractByHost(this, embed.url, pageUrl, "", "Hardsub ID");
-    if (!found.videos.length) {
-      console.log("nontonanimeid: " + embed.server + " tidak menghasilkan stream");
-    }
+    const found = await extractByHost(this, url, pageUrl, "", "Hardsub ID");
     return found.videos.map(function (video) {
-      video.server = embed.server;
-      video.quality = qualityLabel(resolutionOf(video.quality), embed.server, "Hardsub ID");
+      video.server = server;
+      video.quality = qualityLabel(resolutionOf(video.quality), server, "Hardsub ID");
       return video;
     });
   }
 
-  /** One {url, server} per tab carrying this episode; English tabs only as a last resort. */
-  embedsOf(doc, label) {
-    if (label === NONTON_MOVIE) return this.movieEmbeds(doc);
-    const tabs = doc.select(".tabs.servers .tablinks") || [];
-    const lists = this.serverLists(doc);
-    const indonesian = [];
-    const other = [];
-    for (let l = 0; l < lists.length; l++) {
-      const server = nontonServer(tabs[l] ? tabs[l].text : "") || "Server " + (l + 1);
-      const buttons = lists[l].select(".DagPlayOpt") || [];
-      for (let b = 0; b < buttons.length; b++) {
-        if (nontonLabel(buttons[b].text) !== label) continue;
-        const src = decodeEntities(buttons[b].attr("data-embed"));
-        if (!isNontonStream(src)) continue;
-        (/eng/i.test(server) ? other : indonesian).push({ url: nontonUnwrap(src), server: server });
-      }
+  /**
+   * What the site's own player page ends up playing, read in the app's
+   * WebView once it has set itself up (up to ~12 s): the JW Player playlist
+   * (HLS "AUTO", one MP4 "HD", or one MP4 per resolution), else the plain
+   * <video> source, else the outside embed the page wrote as an iframe.
+   */
+  async playerVideos(embed, pageUrl) {
+    const script = "(function(){var n=0;var t=setInterval(function(){n++;var out='';" +
+      "try{var it=jwplayer().getPlaylistItem();var s=(it&&it.sources)||[];" +
+      "if(!s.length&&it&&it.file){s=[{file:it.file}];}" +
+      "if(s.length){out=JSON.stringify(s.map(function(x){return{file:x.file||'',label:x.label||'',type:x.type||''};}));}" +
+      "}catch(e){}" +
+      "if(!out){var v=document.querySelector('video');" +
+      "var u=v&&(v.currentSrc||v.src||(v.querySelector('source')||{}).src);" +
+      "if(u&&/^https?:/i.test(u)){out=JSON.stringify([{file:u,label:'',type:''}]);}}" +
+      "if(!out){var f=document.querySelector('#ksb-frame-root iframe');" +
+      "if(f&&/^https?:/i.test(f.src)){out=JSON.stringify([{embed:f.src}]);}}" +
+      "if(out||n>=48){clearInterval(t);window.flutter_inappwebview.callHandler('setResponse',out||'[]');}},250);})();";
+    let sources = [];
+    try {
+      const raw = safeString(await evaluateJavascriptViaWebview(embed.url,
+        { Referer: this.getBaseUrl() + "/" }, [script], NONTON_WEBVIEW_SECONDS));
+      sources = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      console.log("nontonanimeid: pemutar " + embed.server + " gagal dibuka di WebView: " + e);
+      return [];
     }
-    return indonesian.length ? indonesian : other;
-  }
-
-  movieEmbeds(doc) {
-    const buttons = doc.select(".server_option .DagPlayOpt") || [];
+    sources = Array.isArray(sources) ? sources : [];
+    const outside = sources.filter(function (source) { return source && /^https?:\/\//i.test(safeString(source.embed)); });
+    if (outside.length) return this.hostVideos(safeString(outside[0].embed), embed.server, pageUrl);
+    const origin = (/^https?:\/\/[^/?#]+/i.exec(embed.url) || [""])[0];
     const out = [];
-    for (let b = 0; b < buttons.length; b++) {
-      const src = decodeEntities(buttons[b].attr("data-embed"));
-      if (!isNontonStream(src)) continue;
-      out.push({ url: nontonUnwrap(src), server: nontonServer(buttons[b].text) || "Server " + (b + 1) });
-    }
+    const self = this;
+    sources.forEach(function (source) {
+      let file = safeString(source && source.file);
+      if (!file) return;
+      if (file.indexOf("//") === 0) file = "https:" + file;
+      else if (file.charAt(0) === "/") file = origin + file;
+      if (!/^https?:\/\//i.test(file)) return;
+      const resolution = resolutionOf(source.label) || resolutionOf(file);
+      const video = {
+        url: file,
+        originalUrl: file,
+        quality: qualityLabel(resolution, embed.server, "Hardsub ID"),
+        server: embed.server,
+        headers: self.headersFor(origin + "/"),
+      };
+      // `/go/dl/?url=k.<id>` redirects to the MP4; without an extension in
+      // its path the app would not offer the download (see oploverz.js).
+      if (!/\.(mp4|mkv|webm|m3u8)(?:[?#]|$)/i.test(file.replace(/[?#].*$/, ""))) {
+        video.originalUrl = file.replace(/[?#].*$/, "").replace(/\/+$/, "") +
+          "/nontonanimeid-" + (resolution || "video") + ".mp4";
+      }
+      out.push(video);
+    });
     return out;
   }
 
   // -------------------------------------------------------- configuration
 
   getFilterList() {
-    const select = function (name, pairs) {
-      return {
-        type_name: "SelectFilter",
-        type: name.toLowerCase(),
-        name: name,
-        state: 0,
-        values: pairs.map(function (pair) {
-          return { type_name: "SelectOption", name: pair[0], value: pair[1] };
-        }),
-      };
-    };
-    return [
-      select("Tipe", [["Semua", ""], ["Donghua", "Donghua"], ["Anime", "Anime"], ["Film", "Movie"]]),
-      select("Status", [["Semua", ""], ["Sedang tayang", "Ongoing"], ["Tamat", "Completed"]]),
-      select("Genre", [["Semua", ""]].concat(NONTON_GENRES.map(function (genre) {
-        return [genre, genre];
-      }))),
-    ];
+    return [{
+      type_name: "SelectFilter",
+      type: "genre",
+      name: "Genre (tanpa kata kunci)",
+      state: 0,
+      values: [["Semua", ""]].concat(NONTON_GENRES).map(function (pair) {
+        return { type_name: "SelectOption", name: pair[0], value: pair[1] };
+      }),
+    }];
   }
 
   getSourcePreferences() {
@@ -346,47 +404,51 @@ class DefaultExtension extends IdBaseProvider {
   }
 }
 
-/** "EP129" and "01" as the plain number, so tabs and sorting agree. */
-function nontonLabel(text) {
-  return cleanText(text).replace(/^ep(isode)?\.?\s*/i, "").replace(/^0+(?=\d)/, "");
+/** "/anime/" + 3 -> "/anime/page/3/"; page 1 stays as given. */
+function nontonPaged(base, page) {
+  const n = Math.max(1, parseInt(page, 10) || 1);
+  return n === 1 ? base : base.replace(/\/?$/, "/") + "page/" + n + "/";
 }
 
-/** Tab names vary ("🇮🇩 SUB INDO", "Sub Indo"), which would split the preference. */
-function nontonServer(text) {
-  return cleanText(text).replace(/[^\x20-\x7E]/g, "").trim().toUpperCase();
+function nontonSelected(filters) {
+  const out = { genre: "" };
+  (filters || []).forEach(function (filter) {
+    if (!filter || !filter.values || !filter.type) return;
+    const option = filter.values[parseInt(filter.state, 10) || 0];
+    if (option) out[filter.type] = safeString(option.value);
+  });
+  return out;
 }
 
-/** The page ships placeholder values such as "LINK-SERVER2-EP1". */
-function isNontonStream(value) {
-  return /^(https?:\/\/|yt:)/i.test(safeString(value));
+/** "S-Lokal-C" -> "Lokal-C". */
+function nontonServerName(text) {
+  return cleanText(text).replace(/^S-/i, "");
 }
 
 /**
- * Several embeds are redirector pages with the real file in a query parameter:
- * `<x>.blogspot.com/?url=<file>`, `?combinedurl=<file>|<subs>`, `/embed2.php?url=<file>`.
+ * The object a WordPress `wp_localize_script` block declares, shipped as
+ * `<script id="<id>" src="data:text/javascript;base64,...">`
+ * ("var kotakajax={...}"). null when absent or unreadable.
  */
-function nontonUnwrap(url) {
-  return nontonRumble(nontonUnwrapRedirect(url));
-}
-
-/**
- * Rumble's `<id>.<rendition>.tar?r_file=chunklist.m3u8` playlists list segments
- * as `.tar?r_file=media-0.ts`, which ffmpeg (the app's player) refuses: "not in
- * allowed_extensions". The same CDN folder serves the uploaded file as
- * `<id>.aaa.mp4` (68 of 68 posts on 11 Nov 2026), same duration.
- */
-function nontonRumble(url) {
-  const match = /^(https:\/\/[^?#]*rumble\.cloud\/video\/[^?#]+)\.[a-z]{3}\.tar\?[^#]*r_file=chunklist\.m3u8/i.exec(url);
-  return match ? match[1] + ".aaa.mp4" : url;
-}
-
-function nontonUnwrapRedirect(url) {
-  if (!/\.blogspot\.com\/\?|\/embed2\.php\?/i.test(url)) return url;
-  const match = /[?&](?:combinedurl|url)=([^&|]+)/i.exec(url);
-  if (!match) return url;
+function nontonScriptVar(doc, id) {
+  const script = doc.selectFirst("script#" + id);
+  const src = safeString(script && script.attr("src"));
+  const match = /^data:text\/javascript;base64,(.+)$/i.exec(src);
+  let code = "";
+  if (match) {
+    try {
+      code = b64DecodeUtf8(match[1]);
+    } catch (_) {
+      code = "";
+    }
+  } else if (script) {
+    code = safeString(script.text);
+  }
+  const json = /=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(code.trim());
+  if (!json) return null;
   try {
-    return decodeURIComponent(match[1]);
+    return JSON.parse(json[1]);
   } catch (_) {
-    return match[1];
+    return null;
   }
 }

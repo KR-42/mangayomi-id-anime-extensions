@@ -111,7 +111,7 @@ var HOST_EXTRACTORS = [
   { name: "abyss", display: "Abyss", match: /abyssplayer\./i, fn: extractAbyss },
   { name: "desustream", display: "Desustream", match: /desustream\.|odstream\.|odcdn\.|ondesuhd\./i, fn: extractDesustream },
   { name: "blogger", display: "Blogger", match: /blogger\.com|blogspot\.com|googlevideo\./i, fn: extractBlogger },
-  { name: "vidhide", display: "Vidhide", match: /vidhide|vidhidepro|vidhidevip|vidhidefast|odvidhide|streamhide/i, fn: extractVidhide },
+  { name: "vidhide", display: "Vidhide", match: /vidhide|vidhidepro|vidhidevip|vidhidefast|odvidhide|streamhide|morencius\.|minochinos\.|bingezove\./i, fn: extractVidhide },
   { name: "xtwap", display: "Xtwap", match: /play\.xtwap\.|xtwap\./i, fn: extractXtwap },
   { name: "gdplayer", display: "GDrive", match: /gdplayer\.|gdriveplayer\.|gdstream\.|gdrive-stream\./i, fn: extractGdplayer },
   { name: "pixeldrain", display: "Pixeldrain", match: /pixeldrain\./i, fn: extractPixeldrain },
@@ -127,6 +127,8 @@ var HOST_EXTRACTORS = [
   { name: "peeplayer", display: "PeePlayer", match: /pee(?:stream|player)\.com\/e\//i, fn: extractPeePlayer },
   { name: "wibufile", display: "Wibufile", match: /wibufile\.com\/embed\//i, fn: extractWibufile },
   { name: "streampoi", display: "Streampoi", match: /streampoi\./i, fn: extractStreampoi },
+  { name: "streamruby", display: "Streamruby", match: /streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i, fn: extractStreampoi },
+  { name: "rumble", display: "Rumble", match: /rumble\.com\/embed\//i, fn: extractRumble },
   // Only the dood clones: the native extractor runs first and this is the
   // second attempt for the hosts that sometimes refuse the plain request.
   { name: "doodjs", display: "DoodStream", match: /playmogo\.|plamogo\./i, fn: extractDoodJs },
@@ -144,7 +146,11 @@ var ALL_EXTRACTORS = NATIVE_EXTRACTORS.concat(HOST_EXTRACTORS);
  */
 var UNSUPPORTED_HOSTS = [
   { match: /mega\.nz/i, label: "butuh aplikasi Mega" },
-  { match: /dailymotion\./i, label: "video dihapus" },
+  // The manifest answers 403 to anything but the Dailymotion player itself
+  // (ffmpeg included, even with the URL the player was handed; 21 Dec 2026).
+  { match: /dailymotion\.|nunadrama\./i, label: "hanya bisa diputar di browser" },
+  // player.odycdn.com: 401 "this content cannot be accessed" for every file.
+  { match: /odysee\.com|odycdn\./i, label: "file dikunci situs" },
   { match: /terabox\.|1fichier\.|gofile\./i, label: "unduhan, bukan stream" },
 ];
 
@@ -532,7 +538,7 @@ function hlsVariants(masterUrl, text) {
   var folder = base.substring(0, base.lastIndexOf("/") + 1);
   var out = [];
   for (var i = 0; i < lines.length - 1; i++) {
-    var size = /^#EXT-X-STREAM-INF:.*RESOLUTION=\d+x(\d+)/.exec(lines[i]);
+    var size = /^#EXT-X-STREAM-INF:.*RESOLUTION=(\d+)x(\d+)/.exec(lines[i]);
     var target = safeString(lines[i + 1]);
     if (!size || !target || target.charAt(0) === "#") continue;
     var absolute = /^https?:\/\//i.test(target)
@@ -540,9 +546,26 @@ function hlsVariants(masterUrl, text) {
       : target.charAt(0) === "/"
         ? "https://" + hostOf(masterUrl) + target
         : folder + target;
-    out.push({ url: absolute, quality: size[1] + "p", height: parseInt(size[1], 10) });
+    var label = frameLabel(size[1], size[2]);
+    out.push({ url: absolute, quality: label, height: parseInt(label, 10) || 0 });
   }
   return out.sort(function (a, b) { return b.height - a.height; });
+}
+
+/**
+ * The usual name of a frame size: a wide film framed 1920x888 or 1920x816 is
+ * "1080p", not "888p", so it sorts and filters with the other 1080p servers.
+ * The width decides as much as the height (a 16:9 frame of that width).
+ */
+function frameLabel(width, height) {
+  var w = parseInt(width, 10) || 0;
+  var h = parseInt(height, 10) || 0;
+  var effective = Math.max(h, Math.round(w * 9 / 16));
+  var tiers = [2160, 1440, 1080, 720, 480, 360, 240, 144];
+  for (var i = 0; i < tiers.length; i++) {
+    if (effective >= tiers[i] * 0.92) return tiers[i] + "p";
+  }
+  return effective ? effective + "p" : "";
 }
 
 // -------------------------------------------------------------- filedon
@@ -606,6 +629,42 @@ async function extractWibufile(provider, url, referer, siteQuality) {
     originalUrl: url,
     quality: resolutionOf(siteQuality) || resolutionOf(file) || "480p",
     headers: provider.headersFor("https://api.wibufile.com/"),
+  }];
+}
+
+// --------------------------------------------------------------- rumble
+//
+// `rumble.com/embed/<id>/` carries the player data as JSON: "ua" lists one
+// rendition per height, each a `<base>.<x>aa.tar?r_file=chunklist.m3u8` HLS
+// playlist whose segments are `.tar?r_file=media-0.ts`, which the app's player
+// (ffmpeg) refuses ("not in allowed_extensions"). The same CDN folder serves
+// the uploaded file as `<base>.aaa.mp4` at the upload's own size (206
+// video/mp4, plays without headers; checked 21 Dec 2026), so that file is
+// returned, labelled with the tallest rendition. rumble.com itself is blocked
+// by Indonesian ISPs (DNS answers 202.3.218.137) unless the app's DoH or the
+// phone's Private DNS is on; its CDN (rumble.cloud) is not.
+
+async function extractRumble(provider, url, referer, siteQuality) {
+  var id = firstMatch(url, /rumble\.com\/embed\/(?:[a-z0-9]+\.)?([a-z0-9]+)/i);
+  if (!id) return [];
+  var html = String(await provider.fetch("https://rumble.com/embed/" + id + "/",
+    provider.headersFor("https://rumble.com/"))).replace(/\\\//g, "/");
+  var rendition = /"url"\s*:\s*"(https:\/\/[^"]+\.rumble\.cloud\/video\/[^"]+?)\.[a-z]aa\.tar\?[^"]*"\s*,\s*"meta"\s*:\s*\{[^}]*?"h"\s*:\s*(\d+)/gi;
+  var base = "";
+  var height = 0;
+  var m;
+  while ((m = rendition.exec(html)) !== null) {
+    base = base || m[1];
+    height = Math.max(height, parseInt(m[2], 10) || 0);
+  }
+  if (!base) return [];
+  // The upload's own size ("w":1920,"h":816 for a 2.35:1 film) labels it.
+  var size = /\["[a-z0-9]+"\]\s*=\s*\{"fps":[^,]*,"w":(\d+),"h":(\d+)/i.exec(html);
+  var label = size ? frameLabel(size[1], size[2]) : "";
+  return [{
+    url: base + ".aaa.mp4",
+    quality: label || (height ? height + "p" : resolutionOf(siteQuality) || "MP4"),
+    headers: provider.headersFor("https://rumble.com/"),
   }];
 }
 

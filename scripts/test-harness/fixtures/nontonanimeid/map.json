@@ -1,19 +1,15 @@
 {
   "source": "Nonton Anime ID",
-  "captured": "2026-11-10",
-  "note": "Every post URL is served by one captured post, because only the first link of each listing is exercised.",
+  "captured": "2026-12-21",
+  "note": "Every series page is served by Naruto Shippuuden (20 episodes on the page, the rest through loadmore2; each loadmore2 page answers the same capture) and every episode page by its episode 1. Both servers' player_ajax answers share one capture. webview_player.json is what the source's WebView script hands back for the site's own player (the JW Player sources of the Nonton server).",
   "responses": [
-    {
-      "match": "firebaseio\\.com/views/",
-      "file": "firebase.json"
-    },
-    {
-      "match": "/feeds/posts/summary",
-      "file": "feed.json"
-    },
-    {
-      "match": "nontonanimeid\\.my\\.id/\\d{4}/\\d{2}/[^/]+\\.html",
-      "file": "detail.html"
-    }
+    { "match": "nontonanimeid\\.boats/popular-series/$", "file": "popular.html" },
+    { "match": "nontonanimeid\\.boats/\\?s=", "file": "search.html" },
+    { "match": "nontonanimeid\\.boats/(page/\\d+/)?$", "file": "home.html" },
+    { "match": "nontonanimeid\\.boats/anime/[^/]+/$", "file": "series.html" },
+    { "match": "nontonanimeid\\.boats/[^/]+-episode-\\d+/$", "file": "episode.html" },
+    { "method": "POST", "match": "/wp-admin/admin-ajax\\.php$", "body": "action=loadmore2", "file": "episodes_more.html" },
+    { "method": "POST", "match": "/wp-admin/admin-ajax\\.php$", "body": "action=player_ajax", "file": "player.html" },
+    { "method": "WEBVIEW", "match": "kotakanimeid\\.link/video-embed/", "file": "webview_player.json" }
   ]
 }

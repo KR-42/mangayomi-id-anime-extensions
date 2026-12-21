@@ -16,9 +16,11 @@
 //
 // Servers used: OK.ru (read from the embed's public data-options, which lists
 // one .mp4 per quality up to 1080p; the app's own okruExtractor only reads
-// `ondemandHls`, which these videos do not have), Abyss ("New Player"), VidHide
-// and DoodStream. Odysee (401 without the player's auth), Dailymotion (manifest
-// 403), Rumble (blocked by Indonesian ISPs) and Mega are skipped.
+// `ondemandHls`, which these videos do not have), Rumble (the uploaded .mp4;
+// rumble.com needs DoH/Private DNS in Indonesia), Streamruby (nuvorel.top,
+// rubyvidhub: HLS up to 1080p), Abyss ("New Player"), VidHide (incl.
+// morencius) and DoodStream. Odysee (401 for every file), Dailymotion
+// (manifest 403 outside its own player), D-Tube and Mega are skipped.
 
 const mangayomiSources = [{
   "name": "Anichin (Donghua)",
@@ -29,10 +31,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/anichin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.4: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby (360p–1080p), serta VidHide dari mirror baru. Semua server dimuat bersamaan, jadi episode terbuka lebih cepat walau servernya lebih banyak. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -1051,7 +1053,7 @@ var HOST_EXTRACTORS = [
   { name: "abyss", display: "Abyss", match: /abyssplayer\./i, fn: extractAbyss },
   { name: "desustream", display: "Desustream", match: /desustream\.|odstream\.|odcdn\.|ondesuhd\./i, fn: extractDesustream },
   { name: "blogger", display: "Blogger", match: /blogger\.com|blogspot\.com|googlevideo\./i, fn: extractBlogger },
-  { name: "vidhide", display: "Vidhide", match: /vidhide|vidhidepro|vidhidevip|vidhidefast|odvidhide|streamhide/i, fn: extractVidhide },
+  { name: "vidhide", display: "Vidhide", match: /vidhide|vidhidepro|vidhidevip|vidhidefast|odvidhide|streamhide|morencius\.|minochinos\.|bingezove\./i, fn: extractVidhide },
   { name: "xtwap", display: "Xtwap", match: /play\.xtwap\.|xtwap\./i, fn: extractXtwap },
   { name: "gdplayer", display: "GDrive", match: /gdplayer\.|gdriveplayer\.|gdstream\.|gdrive-stream\./i, fn: extractGdplayer },
   { name: "pixeldrain", display: "Pixeldrain", match: /pixeldrain\./i, fn: extractPixeldrain },
@@ -1067,6 +1069,8 @@ var HOST_EXTRACTORS = [
   { name: "peeplayer", display: "PeePlayer", match: /pee(?:stream|player)\.com\/e\//i, fn: extractPeePlayer },
   { name: "wibufile", display: "Wibufile", match: /wibufile\.com\/embed\//i, fn: extractWibufile },
   { name: "streampoi", display: "Streampoi", match: /streampoi\./i, fn: extractStreampoi },
+  { name: "streamruby", display: "Streamruby", match: /streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i, fn: extractStreampoi },
+  { name: "rumble", display: "Rumble", match: /rumble\.com\/embed\//i, fn: extractRumble },
   // Only the dood clones: the native extractor runs first and this is the
   // second attempt for the hosts that sometimes refuse the plain request.
   { name: "doodjs", display: "DoodStream", match: /playmogo\.|plamogo\./i, fn: extractDoodJs },
@@ -1084,7 +1088,11 @@ var ALL_EXTRACTORS = NATIVE_EXTRACTORS.concat(HOST_EXTRACTORS);
  */
 var UNSUPPORTED_HOSTS = [
   { match: /mega\.nz/i, label: "butuh aplikasi Mega" },
-  { match: /dailymotion\./i, label: "video dihapus" },
+  // The manifest answers 403 to anything but the Dailymotion player itself
+  // (ffmpeg included, even with the URL the player was handed; 21 Dec 2026).
+  { match: /dailymotion\.|nunadrama\./i, label: "hanya bisa diputar di browser" },
+  // player.odycdn.com: 401 "this content cannot be accessed" for every file.
+  { match: /odysee\.com|odycdn\./i, label: "file dikunci situs" },
   { match: /terabox\.|1fichier\.|gofile\./i, label: "unduhan, bukan stream" },
 ];
 
@@ -1472,7 +1480,7 @@ function hlsVariants(masterUrl, text) {
   var folder = base.substring(0, base.lastIndexOf("/") + 1);
   var out = [];
   for (var i = 0; i < lines.length - 1; i++) {
-    var size = /^#EXT-X-STREAM-INF:.*RESOLUTION=\d+x(\d+)/.exec(lines[i]);
+    var size = /^#EXT-X-STREAM-INF:.*RESOLUTION=(\d+)x(\d+)/.exec(lines[i]);
     var target = safeString(lines[i + 1]);
     if (!size || !target || target.charAt(0) === "#") continue;
     var absolute = /^https?:\/\//i.test(target)
@@ -1480,9 +1488,26 @@ function hlsVariants(masterUrl, text) {
       : target.charAt(0) === "/"
         ? "https://" + hostOf(masterUrl) + target
         : folder + target;
-    out.push({ url: absolute, quality: size[1] + "p", height: parseInt(size[1], 10) });
+    var label = frameLabel(size[1], size[2]);
+    out.push({ url: absolute, quality: label, height: parseInt(label, 10) || 0 });
   }
   return out.sort(function (a, b) { return b.height - a.height; });
+}
+
+/**
+ * The usual name of a frame size: a wide film framed 1920x888 or 1920x816 is
+ * "1080p", not "888p", so it sorts and filters with the other 1080p servers.
+ * The width decides as much as the height (a 16:9 frame of that width).
+ */
+function frameLabel(width, height) {
+  var w = parseInt(width, 10) || 0;
+  var h = parseInt(height, 10) || 0;
+  var effective = Math.max(h, Math.round(w * 9 / 16));
+  var tiers = [2160, 1440, 1080, 720, 480, 360, 240, 144];
+  for (var i = 0; i < tiers.length; i++) {
+    if (effective >= tiers[i] * 0.92) return tiers[i] + "p";
+  }
+  return effective ? effective + "p" : "";
 }
 
 // -------------------------------------------------------------- filedon
@@ -1546,6 +1571,42 @@ async function extractWibufile(provider, url, referer, siteQuality) {
     originalUrl: url,
     quality: resolutionOf(siteQuality) || resolutionOf(file) || "480p",
     headers: provider.headersFor("https://api.wibufile.com/"),
+  }];
+}
+
+// --------------------------------------------------------------- rumble
+//
+// `rumble.com/embed/<id>/` carries the player data as JSON: "ua" lists one
+// rendition per height, each a `<base>.<x>aa.tar?r_file=chunklist.m3u8` HLS
+// playlist whose segments are `.tar?r_file=media-0.ts`, which the app's player
+// (ffmpeg) refuses ("not in allowed_extensions"). The same CDN folder serves
+// the uploaded file as `<base>.aaa.mp4` at the upload's own size (206
+// video/mp4, plays without headers; checked 21 Dec 2026), so that file is
+// returned, labelled with the tallest rendition. rumble.com itself is blocked
+// by Indonesian ISPs (DNS answers 202.3.218.137) unless the app's DoH or the
+// phone's Private DNS is on; its CDN (rumble.cloud) is not.
+
+async function extractRumble(provider, url, referer, siteQuality) {
+  var id = firstMatch(url, /rumble\.com\/embed\/(?:[a-z0-9]+\.)?([a-z0-9]+)/i);
+  if (!id) return [];
+  var html = String(await provider.fetch("https://rumble.com/embed/" + id + "/",
+    provider.headersFor("https://rumble.com/"))).replace(/\\\//g, "/");
+  var rendition = /"url"\s*:\s*"(https:\/\/[^"]+\.rumble\.cloud\/video\/[^"]+?)\.[a-z]aa\.tar\?[^"]*"\s*,\s*"meta"\s*:\s*\{[^}]*?"h"\s*:\s*(\d+)/gi;
+  var base = "";
+  var height = 0;
+  var m;
+  while ((m = rendition.exec(html)) !== null) {
+    base = base || m[1];
+    height = Math.max(height, parseInt(m[2], 10) || 0);
+  }
+  if (!base) return [];
+  // The upload's own size ("w":1920,"h":816 for a 2.35:1 film) labels it.
+  var size = /\["[a-z0-9]+"\]\s*=\s*\{"fps":[^,]*,"w":(\d+),"h":(\d+)/i.exec(html);
+  var label = size ? frameLabel(size[1], size[2]) : "";
+  return [{
+    url: base + ".aaa.mp4",
+    quality: label || (height ? height + "p" : resolutionOf(siteQuality) || "MP4"),
+    headers: provider.headersFor("https://rumble.com/"),
   }];
 }
 
@@ -3230,7 +3291,7 @@ const ANICHIN_STATUS = [["Semua", ""], ["Ongoing", "ongoing"], ["Completed", "co
   ["Upcoming", "upcoming"], ["Hiatus", "hiatus"]];
 const ANICHIN_TYPES = [["Semua", ""], ["Donghua", "donghua"], ["TV", "tv"], ["ONA", "ona"],
   ["Movie", "movie"], ["Special", "special"], ["OVA", "ova"]];
-const ANICHIN_SERVERS = ["OK.ru", "Abyss", "VidHide", "DoodStream"];
+const ANICHIN_SERVERS = ["OK.ru", "Rumble", "Streamruby", "Abyss", "VidHide", "DoodStream"];
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -3399,34 +3460,42 @@ class DefaultExtension extends IdBaseProvider {
     const embeds = anichinEmbeds(doc, this);
     const results = [];
     const tried = [];
-    // DoodStream goes last and only runs when nothing else played: from
-    // Indonesia its host usually answers with a Cloudflare challenge.
-    const ordered = embeds.filter(function (e) { return e.server !== "DoodStream"; })
-      .concat(embeds.filter(function (e) { return e.server === "DoodStream"; }));
-    for (let i = 0; i < ordered.length; i++) {
-      const embed = ordered[i];
-      if (embed.server === "DoodStream" && results.length) continue;
-      tried.push(embed.server);
-      let videos = [];
-      if (embed.server === "OK.ru") {
-        videos = await this.okru(embed.url);
-      } else if (isSupportedHost(embed.url)) {
-        videos = (await extractByHost(this, embed.url, pageUrl, "", "Hardsub ID")).videos;
-      }
-      for (let v = 0; v < videos.length; v++) {
-        const video = videos[v];
-        video.server = embed.server;
-        video.quality = qualityLabel(resolutionOf(video.quality), embed.server, "Sub Indo");
-        video.url = anichinDownloadableAbyss(video.url);
-        results.push(video);
-      }
-      if (!videos.length) console.log("anichin: " + embed.server + " tidak menghasilkan stream");
-    }
+    const self = this;
+    // Servers are resolved four at a time, in page order. DoodStream only
+    // runs when nothing else played: from Indonesia its host usually answers
+    // with a Cloudflare challenge.
+    const resolve = async function (list) {
+      const found = await self.mapLimit(list, 4, async function (embed) {
+        tried.push(embed.server);
+        let videos = [];
+        try {
+          if (embed.server === "OK.ru") {
+            videos = await self.okru(embed.url);
+          } else if (isSupportedHost(embed.url)) {
+            videos = (await extractByHost(self, embed.url, pageUrl, "", "Hardsub ID")).videos;
+          }
+        } catch (e) {
+          console.log("anichin: " + embed.server + " gagal: " + e);
+          videos = [];
+        }
+        if (!videos.length) console.log("anichin: " + embed.server + " tidak menghasilkan stream");
+        return videos.map(function (video) {
+          video.server = embed.server;
+          video.quality = qualityLabel(resolutionOf(video.quality), embed.server, "Sub Indo");
+          video.url = anichinDownloadableAbyss(video.url);
+          return video;
+        });
+      });
+      found.forEach(function (videos) {
+        (videos || []).forEach(function (video) { results.push(video); });
+      });
+    };
+    await resolve(embeds.filter(function (e) { return e.server !== "DoodStream"; }));
+    if (!results.length) await resolve(embeds.filter(function (e) { return e.server === "DoodStream"; }));
     if (!results.length) {
       throw new Error("Anichin: tidak ada server yang bisa diputar" +
         (tried.length ? " (" + tried.join(", ") + ")" : "") + ".");
     }
-    const self = this;
     await this.mapLimit(results, 3, function (video) {
       return self.followAbyssRedirect(video);
     });
@@ -3559,9 +3628,11 @@ function anichinEmbeds(doc, provider) {
 
 function anichinServer(src) {
   if (/(^|\/\/|\.)ok\.ru\/videoembed\//i.test(src)) return "OK.ru";
+  if (/rumble\.com\/embed\//i.test(src)) return "Rumble";
+  if (/streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i.test(src)) return "Streamruby";
   if (/abyssplayer\./i.test(src)) return "Abyss";
-  if (/vidhide|vidhidepro|vidhidevip|odvidhide|filelions/i.test(src)) return "VidHide";
-  if (/playmogo\.|plamogo\.|dood/i.test(src)) return "DoodStream";
+  if (/vidhide|vidhidepro|vidhidevip|odvidhide|filelions|morencius\.|minochinos\.|bingezove\./i.test(src)) return "VidHide";
+  if (/playmogo\.|plamogo\.|my3cloud\.|dood/i.test(src)) return "DoodStream";
   return "";
 }
 

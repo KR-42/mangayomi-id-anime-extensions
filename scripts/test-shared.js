@@ -76,7 +76,7 @@ function loadShared() {
        cleanText, decodeEntities, cleanTitle, cleanEpisodeName, qualityHeight,
        sortVideos, qualityLabel, lastPageNumber, hasNextPage, iframeSrc,
        resolutionOf, googleItagResolution, mp4UploadFileUrl, mp4UploadEmbedUrl, bloggerSources, youtubeEmbed, unwrapBloggerWrapper,
-       unpackScripts, mergeHeaders, unsupportedReason, isSupportedHost,
+       unpackScripts, mergeHeaders, unsupportedReason, isSupportedHost, frameLabel,
        extractDesustream, extractIframeWrapper, extractAbyss, extractGdplayer,
        extractStreampoi, extractDoodJs, streampoiQuality,
        cryptBytesOf, cryptStrOf, cryptHex, cryptSha256Hex, cryptHmacSha256,
@@ -323,9 +323,21 @@ function testExtractors(api) {
   );
   eq(
     api.unsupportedReason("https://www.dailymotion.com/video/x"),
-    "video dihapus",
-    "unsupportedReason still names a dead host",
+    "hanya bisa diputar di browser",
+    "unsupportedReason names a browser-only host",
   );
+  eq(
+    api.unsupportedReason("https://odysee.com/%24/embed/x"),
+    "file dikunci situs",
+    "unsupportedReason names a locked host",
+  );
+  eq(api.isSupportedHost("https://rumble.com/embed/v7i3l7w/?pub=2li51c"), true, "rumble embeds are supported");
+  eq(api.isSupportedHost("https://nuvorel.top/embed-8fptba89o8f8.html"), true, "streamruby mirrors are supported");
+  eq(api.isSupportedHost("https://morencius.com/embed/yqm0avanmgqf"), true, "morencius (vidhide) is supported");
+  eq(api.frameLabel(1920, 888), "1080p", "a wide 1920 frame is 1080p");
+  eq(api.frameLabel(1280, 544), "720p", "a wide 1280 frame is 720p");
+  eq(api.frameLabel(852, 480), "480p", "852x480 is 480p");
+  eq(api.frameLabel(640, 360), "360p", "640x360 is 360p");
 }
 
 function testUnpack(api) {

@@ -103,7 +103,7 @@ const NO_STREAM = new Map([
 ]);
 
 // Sources whose fixture episode must stay downloadable in the app.
-const DOWNLOADABLE = new Set(["Anibatch", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime", "Kuronime"]);
+const DOWNLOADABLE = new Set(["Anibatch", "Nonton Anime ID", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Doronime", "Kuronime"]);
 
 /**
  * Sources whose streams must stay *out* of the download filter, because the
@@ -209,6 +209,17 @@ async function testSource(source) {
       pkgPath: entry.pkgPath,
     },
     transport: transport.transport,
+    // Offline, a source's WebView reads come from "method": "WEBVIEW" fixture
+    // entries (the value its script would hand back); none answers "".
+    globals: LIVE ? {} : {
+      evaluateJavascriptViaWebview(url) {
+        try {
+          return transport.transport("WEBVIEW", String(url || ""), {}, "").body;
+        } catch (_) {
+          return "";
+        }
+      },
+    },
   });
 
   const extension = runtime.extension;

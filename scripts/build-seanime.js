@@ -7,8 +7,11 @@
  * files are only read, never written, so this cannot change what Mangayomi or
  * AnymeX install.
  *
- * Output: seanime/<id>.json, one manifest per source, installable in Seanime
- * by pasting its raw GitHub URL in Extensions.
+ * Output:
+ *   seanime/<id>.json       one manifest per source (installable on its own)
+ *   seanime/marketplace.json  the list Seanime's Marketplace reads ("Change
+ *                           repository"): manifests without payload; Seanime
+ *                           downloads each one from its manifestURI.
  */
 "use strict";
 
@@ -42,6 +45,7 @@ function main() {
   const shim = fs.readFileSync(path.join(SHIM_DIR, "shim.js"), "utf8").trimEnd();
   const adapter = fs.readFileSync(path.join(SHIM_DIR, "adapter.js"), "utf8").trimEnd();
   fs.mkdirSync(OUT_DIR, { recursive: true });
+  const marketplace = [];
 
   for (const entry of SOURCES) {
     const builtPath = path.join(BUILT_DIR, entry.file);
@@ -87,12 +91,23 @@ function main() {
       payload: payload,
     };
 
-    const outPath = path.join(OUT_DIR, `${entry.id}.json`);
-    const output = JSON.stringify(manifest, null, 2) + "\n";
-    const previous = fs.existsSync(outPath) ? fs.readFileSync(outPath, "utf8") : null;
-    if (previous !== output) fs.writeFileSync(outPath, output, "utf8");
-    console.log(`${previous === output ? "same " : "built"}  seanime/${entry.id}.json (${meta.name} ${meta.version})`);
+    writeIfChanged(`${entry.id}.json`, manifest, `${meta.name} ${meta.version}`);
+
+    const summary = Object.assign({}, manifest);
+    delete summary.payload;
+    delete summary.userConfig;
+    marketplace.push(summary);
   }
+
+  writeIfChanged("marketplace.json", marketplace, `${marketplace.length} extension(s)`);
+}
+
+function writeIfChanged(name, value, label) {
+  const outPath = path.join(OUT_DIR, name);
+  const output = JSON.stringify(value, null, 2) + "\n";
+  const previous = fs.existsSync(outPath) ? fs.readFileSync(outPath, "utf8") : null;
+  if (previous !== output) fs.writeFileSync(outPath, output, "utf8");
+  console.log(`${previous === output ? "same " : "built"}  seanime/${name} (${label})`);
 }
 
 main();

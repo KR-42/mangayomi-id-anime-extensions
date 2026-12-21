@@ -17,10 +17,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/nontonanimeid.js",
   "hasCloudflare": false,
-  "notes": "Katalog kecil dan didominasi donghua. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Katalog kecil dan didominasi donghua. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -132,6 +132,29 @@ function resolveUrl(base, path) {
   if (p.indexOf("//") === 0) return "https:" + p;
   if (p.charAt(0) !== "/") p = "/" + p;
   return b + p;
+}
+
+/** "https://a.b.c/x?y" -> "https://a.b.c" (lowercased); "" when unparseable. */
+function originOf(url) {
+  var m = /^(https?:\/\/[^/?#]+)/i.exec(String(url || ""));
+  return m ? m[1].toLowerCase() : "";
+}
+
+/**
+ * A site's name inside its domain, used to tell its own new domain from an
+ * unrelated redirect: the longest label other than the TLD
+ * ("https://v2.samehadaku.how" -> "samehadaku", "anime-indo.lol" ->
+ * "anime-indo"). "" for short or odd hosts, which are then never followed.
+ */
+function siteBrand(url) {
+  var labels = hostOf(url).split(".");
+  if (labels.length < 2) return "";
+  labels.pop();
+  var best = "";
+  for (var i = 0; i < labels.length; i++) {
+    if (labels[i].length > best.length) best = labels[i];
+  }
+  return best.length >= 4 ? best : "";
 }
 
 /** Hostname of a URL, lowercased, without "www." ("" when unparseable). */
@@ -474,23 +497,41 @@ var DEFAULT_HEADERS = {
   "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
 };
 
+// Domain following: how often the configured domain is asked again whether
+// it still redirects, and where the answer is kept between runs.
+var FOLLOW_DOMAIN_KEY = "followed_domain";
+var FOLLOW_DOMAIN_MS = 6 * 60 * 60 * 1000;
+var FOLLOW_DOMAIN_HOPS = 4;
+
 class IdBaseProvider extends MProvider {
   constructor(baseUrl) {
     super();
-    this.client = new Client();
+    this.client = this.followingClient(new Client());
     this.prefs = new SharedPreferences();
     this.defaultBaseUrl = baseUrl || this.source.baseUrl;
     this._baseUrl = null;
+    this._followed = null;
   }
 
   /**
-   * The base URL currently in use.
+   * The base URL currently in use: the configured domain (see
+   * configuredBaseUrl), or the domain it now redirects to.
    *
-   * The user can override the site's domain in the source settings. Stored
-   * links are relative, so switching domains keeps the library intact.
+   * Stored links are relative, so a domain change keeps the library intact.
    */
   getBaseUrl() {
     if (this._baseUrl) return this._baseUrl;
+    var configured = this.configuredBaseUrl();
+    var moved = this.storedFollow(configured);
+    this._baseUrl = moved ? moved.to : configured;
+    return this._baseUrl;
+  }
+
+  /**
+   * The domain the user or the source names, without a trailing slash. The
+   * user can override the site's domain in the source settings.
+   */
+  configuredBaseUrl() {
     var override = "";
     try {
       override = safeString(this.prefs.get("base_url"));
@@ -498,8 +539,162 @@ class IdBaseProvider extends MProvider {
       override = "";
     }
     var base = override || this.defaultBaseUrl || this.source.baseUrl;
-    this._baseUrl = String(base).replace(/\/+$/, "");
-    return this._baseUrl;
+    return String(base).replace(/\/+$/, "");
+  }
+
+  // ----------------------------------------------------- domain following
+  //
+  // These sites move often (otakudesu.blog -> .show, anoboy.at -> .art,
+  // v2.samehadaku.how -> v1.samehadaku.si, all Dec 2026), and the old domain
+  // then answers every path with a 301 to the new one. Page fetches survive
+  // that, but anything that builds URLs or compares hosts (AJAX posts,
+  // Referer checks, "is this link on the site?") breaks until the user types
+  // the new domain in. So the configured domain's home page is asked, at
+  // most every FOLLOW_DOMAIN_MS, whether it redirects; a new domain carrying
+  // the site's name is used from then on, and stored. Every request still
+  // aimed at the old domain (built before the answer came) is rewritten.
+
+  /** {from, to, at} when `configured` is known to redirect, else null. */
+  storedFollow(configured) {
+    if (this._followed && this._followed.from === configured) return this._followed;
+    var raw = "";
+    try {
+      raw = safeString(this.prefs.getString(FOLLOW_DOMAIN_KEY, ""));
+    } catch (_) {
+      raw = "";
+    }
+    if (!raw) return null;
+    try {
+      var saved = JSON.parse(raw);
+      if (saved && saved.from === configured && /^https:\/\/[^/]+$/.test(safeString(saved.to))) {
+        this._followed = saved;
+        return saved;
+      }
+    } catch (_) {
+      // A damaged entry is simply asked again.
+    }
+    return null;
+  }
+
+  saveFollow(entry) {
+    this._followed = entry;
+    try {
+      this.prefs.setString(FOLLOW_DOMAIN_KEY, entry ? JSON.stringify(entry) : "");
+    } catch (e) {
+      console.log("domain: tidak bisa menyimpan domain baru: " + e);
+    }
+  }
+
+  /** Ask the configured domain (once per run, at most every 6 h) where it lives now. */
+  followDomain() {
+    if (!this._followPromise) this._followPromise = this.checkDomain();
+    return this._followPromise;
+  }
+
+  async checkDomain() {
+    var configured = this.configuredBaseUrl();
+    var known = this.storedFollow(configured);
+    var lastAsked = 0;
+    try {
+      lastAsked = parseInt(safeString(this.prefs.getString(FOLLOW_DOMAIN_KEY + "_at", "0")), 10) || 0;
+    } catch (_) {
+      lastAsked = 0;
+    }
+    if (Date.now() - lastAsked < FOLLOW_DOMAIN_MS) return;
+    try {
+      this.prefs.setString(FOLLOW_DOMAIN_KEY + "_at", String(Date.now()));
+    } catch (_) {
+      // Without a store the check simply runs once per run.
+    }
+    var target = await this.redirectTarget(configured);
+    if (target === null) return; // no answer: keep what is known
+    if (target === configured) {
+      if (known) {
+        console.log("domain: " + configured + " kembali aktif");
+        this.saveFollow(null);
+        this._baseUrl = null;
+      }
+      return;
+    }
+    if (!known || known.to !== target) {
+      console.log("domain: " + configured + " pindah ke " + target);
+      this.saveFollow({ from: configured, to: target, at: Date.now() });
+    }
+    this._baseUrl = target;
+  }
+
+  /**
+   * Where `origin`'s home page ends up: the origin of the last host reached
+   * through redirects that keep the site's name, `origin` itself when it
+   * answers without one, or null when it cannot be asked. Redirects inside
+   * one host ("/" -> "/home/") and to hosts without the site's name (an ad,
+   * a parking page, a challenge) end the walk.
+   */
+  async redirectTarget(origin) {
+    var brand = siteBrand(origin);
+    if (!brand) return null;
+    var client = new Client({ useDartHttpClient: true, followRedirects: false });
+    var current = origin;
+    for (var hop = 0; hop < FOLLOW_DOMAIN_HOPS; hop++) {
+      var res;
+      try {
+        res = await client.get(current + "/", this.getHeaders(current + "/"));
+      } catch (e) {
+        console.log("domain: " + current + " tidak bisa dicek: " + e);
+        return hop ? current : null;
+      }
+      var status = res ? res.statusCode : 0;
+      var headers = (res && res.headers) || {};
+      var loc = safeString(headers.location || headers.Location);
+      if (status < 300 || status >= 400 || !loc) {
+        if (status >= 200 && status < 300) return current;
+        return hop ? current : null;
+      }
+      var next = originOf(resolveUrl(current, loc));
+      if (!next || next === current) return current;
+      if (!/^https:/i.test(next) || hostOf(next).indexOf(brand) === -1) return hop ? current : null;
+      current = next;
+    }
+    return current;
+  }
+
+  /** `url` moved onto the current domain when it still names the old one. */
+  onCurrentDomain(url) {
+    var moved = this._followed;
+    var value = safeString(url);
+    if (!moved || !value) return url;
+    var from = moved.from.toLowerCase();
+    if (value.toLowerCase().indexOf(from) !== 0) return url;
+    var rest = value.slice(from.length);
+    if (rest && "/?#".indexOf(rest.charAt(0)) === -1) return url;
+    return moved.to + rest;
+  }
+
+  /**
+   * `inner` with every request held until the domain check has run, and its
+   * URL (plus Referer/Origin) moved off an old domain.
+   */
+  followingClient(inner) {
+    var self = this;
+    var wrapped = {};
+    ["get", "head", "post", "put", "delete", "patch"].forEach(function (method) {
+      wrapped[method] = async function (url, headers, body) {
+        try {
+          await self.followDomain();
+        } catch (e) {
+          console.log("domain: pengecekan gagal: " + e);
+        }
+        var moved = headers;
+        if (headers && self._followed) {
+          moved = {};
+          Object.keys(headers).forEach(function (key) {
+            moved[key] = /^(referer|origin)$/i.test(key) ? self.onCurrentDomain(headers[key]) : headers[key];
+          });
+        }
+        return inner[method](self.onCurrentDomain(url), moved, body);
+      };
+    });
+    return wrapped;
   }
 
   /** Absolute URL for a link stored relative (or already absolute). */
@@ -654,7 +849,8 @@ class IdBaseProvider extends MProvider {
         editTextPreference: {
           title: "Domain situs",
           summary:
-            "Kosongkan untuk memakai domain bawaan. Ganti bila domain situs berpindah.",
+            "Kosongkan untuk memakai domain bawaan. Bila situs pindah dan domain lamanya " +
+            "mengalihkan ke domain baru, ekstensi mengikutinya sendiri; isi kolom ini hanya bila tidak.",
           value: "",
           dialogTitle: "Domain situs",
           dialogMessage:

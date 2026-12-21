@@ -27,10 +27,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": true,
-  "version": "0.2.14",
+  "version": "0.2.15",
   "pkgPath": "anime/src/id/nekopoi.js",
   "hasCloudflare": true,
-  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). v0.2.14: episode tidak lagi menggantung. Setiap permintaan kini punya batas waktu, dan batas itu dipakai bersama oleh semua percobaan klien — sebelumnya dua percobaan x 15 detik plus WebView 25 detik membuat pemutar menunggu hampir satu menit pada host yang diam. Host yang tidak menjawab tidak lagi dicoba ulang lewat WebView, dan handshake DoodStream dibatasi 8 detik karena embed yang hidup menjawab di bawah 1 detik. Pengaturan halaman nekopoi.care kini memakai identitas Android WebView lebih dulu, sehingga AnymeX tidak lagi ditolak Cloudflare. v0.2.13: server peestream/PeePlayer. v0.2.12: my3cloud dan AsiaStream. Domain bisa berpindah; atur di Pengaturan sumber."
+  "notes": "Konten 18+. Situs diblokir lewat DNS operator. Cara tanpa VPN: Pengaturan Android > DNS Pribadi > dns.adguard-dns.com (membuka situs sekaligus memblokir iklan popunder). v0.2.14: episode tidak lagi menggantung. Setiap permintaan kini punya batas waktu, dan batas itu dipakai bersama oleh semua percobaan klien — sebelumnya dua percobaan x 15 detik plus WebView 25 detik membuat pemutar menunggu hampir satu menit pada host yang diam. Host yang tidak menjawab tidak lagi dicoba ulang lewat WebView, dan handshake DoodStream dibatasi 8 detik karena embed yang hidup menjawab di bawah 1 detik. Pengaturan halaman nekopoi.care kini memakai identitas Android WebView lebih dulu, sehingga AnymeX tidak lagi ditolak Cloudflare. v0.2.13: server peestream/PeePlayer. v0.2.12: my3cloud dan AsiaStream. Domain bisa berpindah; atur di Pengaturan sumber. v0.2.15: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class

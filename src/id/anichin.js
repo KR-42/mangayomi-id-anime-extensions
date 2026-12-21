@@ -27,10 +27,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "pkgPath": "anime/src/id/anichin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class

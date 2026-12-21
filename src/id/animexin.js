@@ -29,10 +29,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/animexin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; secara bawaan hanya server Sub Indo yang ditampilkan (bisa diubah di Pengaturan sumber → Bahasa subtitle). Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Pengaturan baru 'Bahasa subtitle': tampilkan Sub Indo saja (bawaan; episode tanpa Sub Indo tetap bisa diputar dengan bahasa lain), hanya Sub Indo, Sub English, atau semua bahasa. Memuat video juga lebih cepat karena server bahasa lain tidak ikut dibuka."
+  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; secara bawaan hanya server Sub Indo yang ditampilkan (bisa diubah di Pengaturan sumber → Bahasa subtitle). Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Pengaturan baru 'Bahasa subtitle': tampilkan Sub Indo saja (bawaan; episode tanpa Sub Indo tetap bisa diputar dengan bahasa lain), hanya Sub Indo, Sub English, atau semua bahasa. Memuat video juga lebih cepat karena server bahasa lain tidak ikut dibuka. v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class

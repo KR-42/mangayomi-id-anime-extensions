@@ -34,10 +34,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.2.12",
+  "version": "0.2.13",
   "pkgPath": "anime/src/id/oploverz.js",
   "hasCloudflare": true,
-  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.2.12: memperbaiki error \"tidak ada server yang bisa diputar\" di semua episode. Situs pindah ke oploverz.xin dan daftar server episode tidak lagi dikirim lewat API, jadi kini dibaca dari halaman episode. Ekstensi memakai alamat oploverz.mov (halaman Web Asli) yang selalu meneruskan ke domain aktif. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
+  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.2.12: memperbaiki error \"tidak ada server yang bisa diputar\" di semua episode. Situs pindah ke oploverz.xin dan daftar server episode tidak lagi dikirim lewat API, jadi kini dibaca dari halaman episode. Ekstensi memakai alamat oploverz.mov (halaman Web Asli) yang selalu meneruskan ke domain aktif. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan. v0.2.13: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -149,6 +149,29 @@ function resolveUrl(base, path) {
   if (p.indexOf("//") === 0) return "https:" + p;
   if (p.charAt(0) !== "/") p = "/" + p;
   return b + p;
+}
+
+/** "https://a.b.c/x?y" -> "https://a.b.c" (lowercased); "" when unparseable. */
+function originOf(url) {
+  var m = /^(https?:\/\/[^/?#]+)/i.exec(String(url || ""));
+  return m ? m[1].toLowerCase() : "";
+}
+
+/**
+ * A site's name inside its domain, used to tell its own new domain from an
+ * unrelated redirect: the longest label other than the TLD
+ * ("https://v2.samehadaku.how" -> "samehadaku", "anime-indo.lol" ->
+ * "anime-indo"). "" for short or odd hosts, which are then never followed.
+ */
+function siteBrand(url) {
+  var labels = hostOf(url).split(".");
+  if (labels.length < 2) return "";
+  labels.pop();
+  var best = "";
+  for (var i = 0; i < labels.length; i++) {
+    if (labels[i].length > best.length) best = labels[i];
+  }
+  return best.length >= 4 ? best : "";
 }
 
 /** Hostname of a URL, lowercased, without "www." ("" when unparseable). */
@@ -491,23 +514,41 @@ var DEFAULT_HEADERS = {
   "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
 };
 
+// Domain following: how often the configured domain is asked again whether
+// it still redirects, and where the answer is kept between runs.
+var FOLLOW_DOMAIN_KEY = "followed_domain";
+var FOLLOW_DOMAIN_MS = 6 * 60 * 60 * 1000;
+var FOLLOW_DOMAIN_HOPS = 4;
+
 class IdBaseProvider extends MProvider {
   constructor(baseUrl) {
     super();
-    this.client = new Client();
+    this.client = this.followingClient(new Client());
     this.prefs = new SharedPreferences();
     this.defaultBaseUrl = baseUrl || this.source.baseUrl;
     this._baseUrl = null;
+    this._followed = null;
   }
 
   /**
-   * The base URL currently in use.
+   * The base URL currently in use: the configured domain (see
+   * configuredBaseUrl), or the domain it now redirects to.
    *
-   * The user can override the site's domain in the source settings. Stored
-   * links are relative, so switching domains keeps the library intact.
+   * Stored links are relative, so a domain change keeps the library intact.
    */
   getBaseUrl() {
     if (this._baseUrl) return this._baseUrl;
+    var configured = this.configuredBaseUrl();
+    var moved = this.storedFollow(configured);
+    this._baseUrl = moved ? moved.to : configured;
+    return this._baseUrl;
+  }
+
+  /**
+   * The domain the user or the source names, without a trailing slash. The
+   * user can override the site's domain in the source settings.
+   */
+  configuredBaseUrl() {
     var override = "";
     try {
       override = safeString(this.prefs.get("base_url"));
@@ -515,8 +556,162 @@ class IdBaseProvider extends MProvider {
       override = "";
     }
     var base = override || this.defaultBaseUrl || this.source.baseUrl;
-    this._baseUrl = String(base).replace(/\/+$/, "");
-    return this._baseUrl;
+    return String(base).replace(/\/+$/, "");
+  }
+
+  // ----------------------------------------------------- domain following
+  //
+  // These sites move often (otakudesu.blog -> .show, anoboy.at -> .art,
+  // v2.samehadaku.how -> v1.samehadaku.si, all Dec 2026), and the old domain
+  // then answers every path with a 301 to the new one. Page fetches survive
+  // that, but anything that builds URLs or compares hosts (AJAX posts,
+  // Referer checks, "is this link on the site?") breaks until the user types
+  // the new domain in. So the configured domain's home page is asked, at
+  // most every FOLLOW_DOMAIN_MS, whether it redirects; a new domain carrying
+  // the site's name is used from then on, and stored. Every request still
+  // aimed at the old domain (built before the answer came) is rewritten.
+
+  /** {from, to, at} when `configured` is known to redirect, else null. */
+  storedFollow(configured) {
+    if (this._followed && this._followed.from === configured) return this._followed;
+    var raw = "";
+    try {
+      raw = safeString(this.prefs.getString(FOLLOW_DOMAIN_KEY, ""));
+    } catch (_) {
+      raw = "";
+    }
+    if (!raw) return null;
+    try {
+      var saved = JSON.parse(raw);
+      if (saved && saved.from === configured && /^https:\/\/[^/]+$/.test(safeString(saved.to))) {
+        this._followed = saved;
+        return saved;
+      }
+    } catch (_) {
+      // A damaged entry is simply asked again.
+    }
+    return null;
+  }
+
+  saveFollow(entry) {
+    this._followed = entry;
+    try {
+      this.prefs.setString(FOLLOW_DOMAIN_KEY, entry ? JSON.stringify(entry) : "");
+    } catch (e) {
+      console.log("domain: tidak bisa menyimpan domain baru: " + e);
+    }
+  }
+
+  /** Ask the configured domain (once per run, at most every 6 h) where it lives now. */
+  followDomain() {
+    if (!this._followPromise) this._followPromise = this.checkDomain();
+    return this._followPromise;
+  }
+
+  async checkDomain() {
+    var configured = this.configuredBaseUrl();
+    var known = this.storedFollow(configured);
+    var lastAsked = 0;
+    try {
+      lastAsked = parseInt(safeString(this.prefs.getString(FOLLOW_DOMAIN_KEY + "_at", "0")), 10) || 0;
+    } catch (_) {
+      lastAsked = 0;
+    }
+    if (Date.now() - lastAsked < FOLLOW_DOMAIN_MS) return;
+    try {
+      this.prefs.setString(FOLLOW_DOMAIN_KEY + "_at", String(Date.now()));
+    } catch (_) {
+      // Without a store the check simply runs once per run.
+    }
+    var target = await this.redirectTarget(configured);
+    if (target === null) return; // no answer: keep what is known
+    if (target === configured) {
+      if (known) {
+        console.log("domain: " + configured + " kembali aktif");
+        this.saveFollow(null);
+        this._baseUrl = null;
+      }
+      return;
+    }
+    if (!known || known.to !== target) {
+      console.log("domain: " + configured + " pindah ke " + target);
+      this.saveFollow({ from: configured, to: target, at: Date.now() });
+    }
+    this._baseUrl = target;
+  }
+
+  /**
+   * Where `origin`'s home page ends up: the origin of the last host reached
+   * through redirects that keep the site's name, `origin` itself when it
+   * answers without one, or null when it cannot be asked. Redirects inside
+   * one host ("/" -> "/home/") and to hosts without the site's name (an ad,
+   * a parking page, a challenge) end the walk.
+   */
+  async redirectTarget(origin) {
+    var brand = siteBrand(origin);
+    if (!brand) return null;
+    var client = new Client({ useDartHttpClient: true, followRedirects: false });
+    var current = origin;
+    for (var hop = 0; hop < FOLLOW_DOMAIN_HOPS; hop++) {
+      var res;
+      try {
+        res = await client.get(current + "/", this.getHeaders(current + "/"));
+      } catch (e) {
+        console.log("domain: " + current + " tidak bisa dicek: " + e);
+        return hop ? current : null;
+      }
+      var status = res ? res.statusCode : 0;
+      var headers = (res && res.headers) || {};
+      var loc = safeString(headers.location || headers.Location);
+      if (status < 300 || status >= 400 || !loc) {
+        if (status >= 200 && status < 300) return current;
+        return hop ? current : null;
+      }
+      var next = originOf(resolveUrl(current, loc));
+      if (!next || next === current) return current;
+      if (!/^https:/i.test(next) || hostOf(next).indexOf(brand) === -1) return hop ? current : null;
+      current = next;
+    }
+    return current;
+  }
+
+  /** `url` moved onto the current domain when it still names the old one. */
+  onCurrentDomain(url) {
+    var moved = this._followed;
+    var value = safeString(url);
+    if (!moved || !value) return url;
+    var from = moved.from.toLowerCase();
+    if (value.toLowerCase().indexOf(from) !== 0) return url;
+    var rest = value.slice(from.length);
+    if (rest && "/?#".indexOf(rest.charAt(0)) === -1) return url;
+    return moved.to + rest;
+  }
+
+  /**
+   * `inner` with every request held until the domain check has run, and its
+   * URL (plus Referer/Origin) moved off an old domain.
+   */
+  followingClient(inner) {
+    var self = this;
+    var wrapped = {};
+    ["get", "head", "post", "put", "delete", "patch"].forEach(function (method) {
+      wrapped[method] = async function (url, headers, body) {
+        try {
+          await self.followDomain();
+        } catch (e) {
+          console.log("domain: pengecekan gagal: " + e);
+        }
+        var moved = headers;
+        if (headers && self._followed) {
+          moved = {};
+          Object.keys(headers).forEach(function (key) {
+            moved[key] = /^(referer|origin)$/i.test(key) ? self.onCurrentDomain(headers[key]) : headers[key];
+          });
+        }
+        return inner[method](self.onCurrentDomain(url), moved, body);
+      };
+    });
+    return wrapped;
   }
 
   /** Absolute URL for a link stored relative (or already absolute). */
@@ -671,7 +866,8 @@ class IdBaseProvider extends MProvider {
         editTextPreference: {
           title: "Domain situs",
           summary:
-            "Kosongkan untuk memakai domain bawaan. Ganti bila domain situs berpindah.",
+            "Kosongkan untuk memakai domain bawaan. Bila situs pindah dan domain lamanya " +
+            "mengalihkan ke domain baru, ekstensi mengikutinya sendiri; isi kolom ini hanya bila tidak.",
           value: "",
           dialogTitle: "Domain situs",
           dialogMessage:

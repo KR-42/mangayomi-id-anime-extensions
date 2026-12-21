@@ -105,6 +105,29 @@ function resolveUrl(base, path) {
   return b + p;
 }
 
+/** "https://a.b.c/x?y" -> "https://a.b.c" (lowercased); "" when unparseable. */
+function originOf(url) {
+  var m = /^(https?:\/\/[^/?#]+)/i.exec(String(url || ""));
+  return m ? m[1].toLowerCase() : "";
+}
+
+/**
+ * A site's name inside its domain, used to tell its own new domain from an
+ * unrelated redirect: the longest label other than the TLD
+ * ("https://v2.samehadaku.how" -> "samehadaku", "anime-indo.lol" ->
+ * "anime-indo"). "" for short or odd hosts, which are then never followed.
+ */
+function siteBrand(url) {
+  var labels = hostOf(url).split(".");
+  if (labels.length < 2) return "";
+  labels.pop();
+  var best = "";
+  for (var i = 0; i < labels.length; i++) {
+    if (labels[i].length > best.length) best = labels[i];
+  }
+  return best.length >= 4 ? best : "";
+}
+
 /** Hostname of a URL, lowercased, without "www." ("" when unparseable). */
 function hostOf(url) {
   var m = /^https?:\/\/([^/?#]+)/i.exec(String(url || ""));

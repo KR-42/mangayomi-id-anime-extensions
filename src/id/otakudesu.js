@@ -25,10 +25,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.3.9",
+  "version": "0.3.10",
   "pkgPath": "anime/src/id/otakudesu.js",
   "hasCloudflare": false,
-  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.3.8: Daftar episode kini juga muncul di AnymeX (tanggal episode diurai sendiri, tidak lagi lewat fungsi yang hanya ada di Mangayomi). v0.3.9: domain pindah ke otakudesu.show. Di domain lama server streaming (vidhide, odstream, dan lainnya) gagal dimuat sehingga hanya tersisa Pixeldrain dan satu server 360p; kini semuanya kembali. File Pixeldrain dari daftar unduhan kini dipakai untuk semua kualitas (360p sampai 1080p), tidak hanya 720p ke atas. Jika kolom Domain situs di Pengaturan sumber berisi otakudesu.blog, kosongkan."
+  "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Tidak ada rute popularitas, jadi tab Popular memakai daftar anime tamat. v0.3.4: episode bisa diunduh (tombol unduh Mangayomi). Mangayomi mengunduh file .mp4 (server odstream/odcdn) teratas sesuai Kualitas yang diutamakan: umumnya 720p, 480p bila episode punya file 480p asli. Bila tak ada .mp4, dipakai server vidhide (HLS) yang kini juga bisa diunduh. Server odcdn yang dilabeli 480p oleh situs sebenarnya file 720p, jadi labelnya diperbaiki. v0.3.5: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.3.6: server Filedon kini ikut diputar, dan file Pixeldrain 720p/1080p dari daftar unduhan dipakai sebagai server tambahan (banyak anime lama yang dulu hanya 360p kini 720p, sebagian 1080p). v0.3.7: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.3.8: Daftar episode kini juga muncul di AnymeX (tanggal episode diurai sendiri, tidak lagi lewat fungsi yang hanya ada di Mangayomi). v0.3.9: domain pindah ke otakudesu.show. Di domain lama server streaming (vidhide, odstream, dan lainnya) gagal dimuat sehingga hanya tersisa Pixeldrain dan satu server 360p; kini semuanya kembali. File Pixeldrain dari daftar unduhan kini dipakai untuk semua kualitas (360p sampai 1080p), tidak hanya 720p ke atas. Jika kolom Domain situs di Pengaturan sumber berisi otakudesu.blog, kosongkan. v0.3.10: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -482,7 +482,8 @@ class DefaultExtension extends IdBaseProvider {
     const downloads = await this.pixeldrainDownloads(doc, embeds);
     for (let i = 0; i < downloads.length; i++) embeds.push(downloads[i]);
 
-    // does: one by one, a dozen mirrors kept the episode loading for 7-9 s.
+    // Servers are resolved four at a time: one by one, a dozen mirrors kept
+    // the episode loading for 7-9 s.
     // Results keep the page order, so sorting below is unaffected.
     const extracted = await this.mapLimit(embeds, 4, async function (embed) {
       const reason = unsupportedReason(embed.url);

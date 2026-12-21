@@ -21,10 +21,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.7",
+  "version": "0.1.8",
   "pkgPath": "anime/src/id/anoboy.js",
   "hasCloudflare": true,
-  "notes": "Domain Anoboy sering berpindah: pilih di 'Domain cepat' atau isi 'Domain manual' di Pengaturan. Hanya domain build yang sama (mis. anoboy.at) yang didukung; .by/.ws beda struktur. Player situs maksimal 720p; 1080p datang dari file Mp4Upload di daftar unduhan (v0.1.4). v0.1.2: episode bisa diunduh (tombol unduh Mangayomi). Server YourUpload (cepat, sekitar 3 MB/s) didahulukan. Bila episode hanya punya Blogger, unduhan tetap bisa tetapi lambat (sekitar 12 menit per episode) karena Google membatasi kecepatannya. v0.1.3: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.4: File Mp4Upload 720p/1080p (bahkan 1440p di sebagian One Piece) dari daftar unduhan kini ikut menjadi server. File yang sudah dihapus otomatis dilewati. v0.1.5: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.6: Server Mp4Upload 720p/1080p kini benar-benar muncul di aplikasi (sebelumnya hanya terbaca di pengujian laptop). v0.1.7: memperbaiki daftar episode yang kosong. Situs pindah ke anoboy.art, dan ekstensi mencari tautan seri dengan alamat lama, jadi setiap anime gagal dibuka. Jika kolom Domain manual di Pengaturan berisi anoboy.at, kosongkan."
+  "notes": "Domain Anoboy sering berpindah: pilih di 'Domain cepat' atau isi 'Domain manual' di Pengaturan. Hanya domain build yang sama (mis. anoboy.at) yang didukung; .by/.ws beda struktur. Player situs maksimal 720p; 1080p datang dari file Mp4Upload di daftar unduhan (v0.1.4). v0.1.2: episode bisa diunduh (tombol unduh Mangayomi). Server YourUpload (cepat, sekitar 3 MB/s) didahulukan. Bila episode hanya punya Blogger, unduhan tetap bisa tetapi lambat (sekitar 12 menit per episode) karena Google membatasi kecepatannya. v0.1.3: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.4: File Mp4Upload 720p/1080p (bahkan 1440p di sebagian One Piece) dari daftar unduhan kini ikut menjadi server. File yang sudah dihapus otomatis dilewati. v0.1.5: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.6: Server Mp4Upload 720p/1080p kini benar-benar muncul di aplikasi (sebelumnya hanya terbaca di pengujian laptop). v0.1.7: memperbaiki daftar episode yang kosong. Situs pindah ke anoboy.art, dan ekstensi mencari tautan seri dengan alamat lama, jadi setiap anime gagal dibuka. Jika kolom Domain manual di Pengaturan berisi anoboy.at, kosongkan. v0.1.8: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -62,8 +62,11 @@ class DefaultExtension extends IdBaseProvider {
     return true;
   }
 
-  /** Dropdown choice, overridden by a non-empty manual field. */
-  getBaseUrl() {
+  /**
+   * Dropdown choice, overridden by a non-empty manual field. The shared
+   * provider follows it when that domain redirects to a newer one.
+   */
+  configuredBaseUrl() {
     var manual = "";
     var pick = "";
     try { manual = safeString(this.prefs.get("base_url")); } catch (_) { manual = ""; }

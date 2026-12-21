@@ -15,10 +15,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "pkgPath": "anime/src/id/nontonanimeid.js",
   "hasCloudflare": false,
-  "notes": "Katalog kecil dan didominasi donghua. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026)."
+  "notes": "Katalog kecil dan didominasi donghua. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class

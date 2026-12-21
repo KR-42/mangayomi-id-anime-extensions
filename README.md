@@ -75,19 +75,19 @@
 
 | 🎬 Sumber | 🏷️ Versi | ⬇️ Download | 📺 Kualitas | 🕒 Terakhir Update |
 |:---|:---:|:---:|:---:|:---:|
-| **Otaku Desu** | `0.3.9` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Samehadaku** | `0.1.13` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **AnimeIndo** | `0.1.5` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Nonton Anime ID** | `0.1.3` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Anibatch** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Kuronime** | `0.3.3` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
-| **Oploverz** | `0.2.12` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Anoboy** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Animangahub** | `0.1.6` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **Astronime** | `0.1.3` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
-| **Anichin (Donghua)** 🐉 | `0.1.2` | ✅ Bisa | 🟢 1080p | 3 Des 2026 |
-| **AnimeXin (Donghua)** 🐉 | `0.1.3` | ✅ Bisa | 🟢 1080p | 4 Des 2026 |
-| **Doronime** | `0.1.6` | ✅ Bisa | 🟢 1080p | 11 Des 2026 |
+| **Otaku Desu** | `0.3.10` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Samehadaku** | `0.1.14` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **AnimeIndo** | `0.1.6` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Nonton Anime ID** | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Anibatch** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Kuronime** | `0.3.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Oploverz** | `0.2.13` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Anoboy** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Animangahub** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Astronime** | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Anichin (Donghua)** 🐉 | `0.1.3` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **AnimeXin (Donghua)** 🐉 | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Doronime** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 
 <sub>🟢 = tersedia hingga 1080p · 🟡 = maksimal 720p · 🐉 = khusus donghua (animasi China).</sub>
 
@@ -124,7 +124,7 @@
 
 <br/>
 
-Situs anime Indonesia sering pindah domain. Kamu **tidak perlu** install ulang:
+Situs anime Indonesia sering pindah domain. Biasanya kamu **tidak perlu melakukan apa-apa**: bila domain lama mengalihkan ke domain baru, ekstensi mengikutinya sendiri (dicek paling sering tiap 6 jam). Hanya bila situs pindah tanpa pengalihan, atur domainnya sendiri, tanpa install ulang:
 
 1. **Ekstensi → Anime → (nama sumber) → Pengaturan sumber**.
 2. Isi **Domain situs** dengan domain baru (tanpa `/` di akhir), misalnya `https://situs-baru.example`.

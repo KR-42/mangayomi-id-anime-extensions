@@ -1,0 +1,12 @@
+{
+  "source": "Kuramanime",
+  "captured": "2026-12-22",
+  "note": "Real pages from v21.kuramanime.bet, fetched with the extension's desktop User-Agent (the site serves .product__item cards to it; phones get .filter__gallery anchors, both are parsed). Every series page is served by detail.html (Psyren, 9 episodes on one page). webview_episode.json is what the episode page's own player held after it set itself up in a browser (Kuramadrive MP4 720p/480p/360p on R2); the app gets it through evaluateJavascriptViaWebview.",
+  "responses": [
+    { "url": "https://v21.kuramanime.bet/anime?order_by=most_viewed&page=1", "file": "popular.html" },
+    { "url": "https://v21.kuramanime.bet/anime?order_by=updated&page=1", "file": "latest.html" },
+    { "url": "https://v21.kuramanime.bet/anime?search=naruto&order_by=latest&page=1", "file": "search.html" },
+    { "method": "WEBVIEW", "match": "kuramanime\\.bet/anime/\\d+/[^/]+/episode/", "file": "webview_episode.json" },
+    { "match": "kuramanime\\.bet/anime/\\d+/[^/?#]+$", "file": "detail.html" }
+  ]
+}

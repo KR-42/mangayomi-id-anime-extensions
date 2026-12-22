@@ -103,7 +103,7 @@ const NO_STREAM = new Map([
 ]);
 
 // Sources whose fixture episode must stay downloadable in the app.
-const DOWNLOADABLE = new Set(["Anibatch", "Nonton Anime ID", "Sokuja", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Donghive (Donghua)", "Nimegami", "Doronime", "Kuronime"]);
+const DOWNLOADABLE = new Set(["Anibatch", "Nonton Anime ID", "Sokuja", "Oploverz", "Nekopoi", "Anoboy", "Samehadaku", "Astronime", "Anichin (Donghua)", "AnimeXin (Donghua)", "Donghive (Donghua)", "Nimegami", "Kuramanime", "Doronime", "Kuronime"]);
 
 /**
  * Sources whose streams must stay *out* of the download filter, because the

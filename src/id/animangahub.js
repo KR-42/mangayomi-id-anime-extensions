@@ -2,7 +2,10 @@
 //
 // A different site from the other "AnimeIndo" (anime-indo.lol): same nickname,
 // different operator. Everything (listings, detail, episodes, video sources)
-// comes from `/api/anime-indo/...`, clean JSON, no gate.
+// comes from `/api/anime-indo/...`, clean JSON. Since Dec 2026 the site sits
+// behind a Cloudflare challenge that the app's HTTP client cannot get past
+// even with a solved clearance, so refused API reads go through the app's
+// WebView (see getJson).
 //
 // Video: the primary player is a Blogger embed (plays directly). Higher
 // resolutions — up to MKV 1080p — are listed as mirrors (Filedon, Pixeldrain,
@@ -21,10 +24,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.9",
+  "version": "0.1.10",
   "pkgPath": "anime/src/id/animangahub.js",
   "hasCloudflare": true,
-  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode terbuka sekitar 3 kali lebih cepat (dari 5–6 detik menjadi sekitar 2 detik): server dimuat bersamaan. Tautan server Filedon/Pixeldrain kini dibuka langsung tanpa WebView, yang sebelumnya selalu dipakai di HP sehingga lambat dan hanya sebagian server yang muncul. v0.1.9: Situs kini selalu meminta verifikasi Cloudflare. Sebelumnya, walau sudah diselesaikan di WebView, situs tetap menolak karena ekstensi memakai identitas browser yang berbeda dari WebView; sekarang cukup buka WebView sekali (tunggu sampai halaman situs tampil), kembali, lalu muat ulang."
+  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode terbuka sekitar 3 kali lebih cepat (dari 5–6 detik menjadi sekitar 2 detik): server dimuat bersamaan. Tautan server Filedon/Pixeldrain kini dibuka langsung tanpa WebView, yang sebelumnya selalu dipakai di HP sehingga lambat dan hanya sebagian server yang muncul. v0.1.9: Situs kini selalu meminta verifikasi Cloudflare. Sebelumnya, walau sudah diselesaikan di WebView, situs tetap menolak karena ekstensi memakai identitas browser yang berbeda dari WebView; sekarang cukup buka WebView sekali (tunggu sampai halaman situs tampil), kembali, lalu muat ulang. v0.1.10: Bila situs menolak dengan verifikasi Cloudflare, data kini dibaca lewat WebView aplikasi (seperti browser biasa), jadi daftar, detail, dan episode tetap terbuka; tiap halaman butuh beberapa detik lebih lama. Bila verifikasinya meminta interaksi, ketuk WebView sekali, selesaikan, lalu muat ulang."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -43,6 +46,18 @@ const AMH_STREAM_MIRRORS = ["Filedon", "Pdrain", "KFiles"];
 // without a long wait. The primary Desustream/Blogger server is always included.
 const AMH_MIRROR_BUDGET = 6;
 const AMH_SERVERS = ["Blogger", "Filedon", "Pixeldrain", "Krakenfiles"];
+// How long one API read through the WebView may take (challenge included).
+const AMH_WEBVIEW_SECONDS = 25;
+
+/** JSON.parse that logs instead of throwing. */
+function amhParseJson(text, url) {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    console.log("animangahub: JSON rusak dari " + url);
+    return null;
+  }
+}
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -60,23 +75,58 @@ class DefaultExtension extends IdBaseProvider {
     return this.apiBase;
   }
 
-  /** GET a JSON API path. Throws on a Cloudflare refusal so the app can resolve it. */
+  /**
+   * GET a JSON API path.
+   *
+   * Since Dec 2026 the whole site answers a Cloudflare challenge, and even
+   * after it is solved in the app's WebView the app's HTTP client keeps
+   * getting 403: the clearance is honoured inside a browser but not from a
+   * plain client. So when the client is refused, the same API URL is opened
+   * in the app's WebView instead — a real browser, which gets past the
+   * challenge the way any visitor does (or uses the clearance the user earned
+   * through the WebView button) — and the JSON is read from the page. Once
+   * refused, the rest of the session goes straight to the WebView.
+   */
   async getJson(path) {
     const url = /^https?:/i.test(path) ? path : this.api() + path;
-    const res = await this.client.get(url, this.jsonHeaders());
-    const challenged = res && res.headers && res.headers["cf-mitigated"];
-    if (res && (res.statusCode === 403 || challenged)) {
-      throw new Error("Situs menolak permintaan (HTTP " + res.statusCode + "). Buka WebView lalu coba lagi.");
+    if (!this.viaWebview) {
+      const res = await this.client.get(url, this.jsonHeaders());
+      const challenged = res && res.headers && res.headers["cf-mitigated"];
+      if (res && (res.statusCode === 403 || res.statusCode === 503 || challenged)) {
+        console.log("animangahub: API ditolak (HTTP " + res.statusCode + "), lewat WebView");
+        this.viaWebview = true;
+      } else {
+        if (!res || res.statusCode >= 400 || !res.body) {
+          console.log("animangahub: API gagal " + url + " (HTTP " + (res && res.statusCode) + ")");
+          return null;
+        }
+        return amhParseJson(res.body, url);
+      }
     }
-    if (!res || res.statusCode >= 400 || !res.body) {
-      console.log("animangahub: API gagal " + url + " (HTTP " + (res && res.statusCode) + ")");
-      return null;
+    const text = await this.webviewText(url);
+    if (!text) {
+      throw new Error("Situs meminta verifikasi Cloudflare. Ketuk WebView, tunggu sampai halaman situs " +
+        "tampil (selesaikan verifikasinya bila diminta), kembali, lalu muat ulang.");
     }
+    return amhParseJson(text, url);
+  }
+
+  /**
+   * The body text of `url` opened in the app's WebView, once it is the JSON
+   * itself (not the challenge page); "" when it never got there.
+   */
+  async webviewText(url) {
+    const script = "(function(){var n=0;var t=setInterval(function(){n++;var out='';" +
+      "try{var b=document.body;var x=b?(b.innerText||b.textContent||''):'';x=x.trim();" +
+      "if(x.charAt(0)==='{'||x.charAt(0)==='['){out=x;}}catch(e){}" +
+      "if(out||n>=" + (AMH_WEBVIEW_SECONDS * 4 - 8) + "){clearInterval(t);" +
+      "window.flutter_inappwebview.callHandler('setResponse',out);}},250);})();";
     try {
-      return JSON.parse(res.body);
+      return safeString(await evaluateJavascriptViaWebview(url, { Referer: this.getBaseUrl() + "/" },
+        [script], AMH_WEBVIEW_SECONDS)).trim();
     } catch (e) {
-      console.log("animangahub: JSON rusak dari " + url);
-      return null;
+      console.log("animangahub: WebView gagal untuk " + url + ": " + e);
+      return "";
     }
   }
 

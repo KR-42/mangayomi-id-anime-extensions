@@ -83,7 +83,7 @@
 | **Kuronime** | `0.3.5` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
 | **Oploverz** | `0.2.14` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Anoboy** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Animangahub** | `0.1.9` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Animangahub** | `0.1.10` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
 | **Astronime** | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Anichin (Donghua)** 🐉 | `0.1.5` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **AnimeXin (Donghua)** 🐉 | `0.1.6` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
@@ -162,6 +162,7 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 | **Donghive (Donghua)** | Episode baru sering hanya punya server Dailymotion dulu (tidak bisa diputar di luar pemutar Dailymotion); server D-Tube/OK.ru biasanya menyusul. Judul yang sama biasanya juga ada di **Anichin**, yang servernya lebih lengkap. |
 | **Nimegami** | Sebagian episode (terutama yang diambil dari fansub lain) hanya tersedia di situs unduhan seperti Filesim, LetsUp, atau Mega, jadi tidak bisa diputar. Subtitle HiAnime tidak ikut terunduh; saat menonton hasil unduhan, video tampil tanpa subtitle. |
 | **Kuramanime** | Domainnya diblokir ISP: aktifkan **DNS Pribadi** di Android (mis. `dns.google`), kalau tidak daftar anime kosong. Video dibaca dari pemutar situs lewat WebView, jadi membuka episode butuh beberapa detik. Kualitas maksimal 720p. |
+| **Animangahub** | Situs selalu meminta verifikasi Cloudflare, jadi data dibaca lewat WebView aplikasi: daftar dan episode butuh beberapa detik lebih lama. Bila tetap gagal, ketuk **WebView**, tunggu sampai halaman situs tampil, kembali, lalu muat ulang. |
 
 </div>
 

@@ -334,6 +334,8 @@ function testExtractors(api) {
   eq(api.isSupportedHost("https://rumble.com/embed/v7i3l7w/?pub=2li51c"), true, "rumble embeds are supported");
   eq(api.isSupportedHost("https://nuvorel.top/embed-8fptba89o8f8.html"), true, "streamruby mirrors are supported");
   eq(api.isSupportedHost("https://morencius.com/embed/yqm0avanmgqf"), true, "morencius (vidhide) is supported");
+  eq(api.isSupportedHost("https://play.d.tube/?v=111530cc-5d9f-436e-a52a-8b2f14673f2c"), true, "d-tube embeds are supported");
+  eq(api.isSupportedHost("https://play.d.tube?v=6zvhhaeMqZbLXEcKmqjsbp"), true, "d-tube short ids are supported");
   eq(api.frameLabel(1920, 888), "1080p", "a wide 1920 frame is 1080p");
   eq(api.frameLabel(1280, 544), "720p", "a wide 1280 frame is 720p");
   eq(api.frameLabel(852, 480), "480p", "852x480 is 480p");

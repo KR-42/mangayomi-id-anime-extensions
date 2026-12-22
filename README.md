@@ -8,12 +8,12 @@
   <img src="https://capsule-render.vercel.app/api?type=waving&color=0:7F00FF,50:B026FF,100:E100FF&height=210&section=header&text=ID%20Anime%20Extensions&fontSize=48&fontColor=ffffff&fontAlignY=36&desc=Ekstensi%20Anime%20Sub%20Indo%20untuk%20Mangayomi&descAlignY=58&descSize=18" alt="ID Anime Extensions" width="100%"/>
 </a>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=22&pause=900&color=B026FF&center=true&vCenter=true&width=640&height=46&lines=14+sumber+anime+%26+donghua+sub+Indonesia+%F0%9F%87%AE%F0%9F%87%A9;Streaming+hingga+1080p+%E2%9C%A8;Satu+ketuk+pasang+ke+Mangayomi+%F0%9F%93%B2;Tetap+dukung+situs+streaming+aslinya+%E2%9D%A4%EF%B8%8F" alt="typing" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=22&pause=900&color=B026FF&center=true&vCenter=true&width=640&height=46&lines=15+sumber+anime+%26+donghua+sub+Indonesia+%F0%9F%87%AE%F0%9F%87%A9;Streaming+hingga+1080p+%E2%9C%A8;Satu+ketuk+pasang+ke+Mangayomi+%F0%9F%93%B2;Tetap+dukung+situs+streaming+aslinya+%E2%9D%A4%EF%B8%8F" alt="typing" />
 
 <br/>
 
 ![Mangayomi](https://img.shields.io/badge/Mangayomi-Anime_Extensions-FF2D78?style=for-the-badge&logo=android&logoColor=white)
-![Sumber](https://img.shields.io/badge/Sumber-14-8A2BE2?style=for-the-badge)
+![Sumber](https://img.shields.io/badge/Sumber-15-8A2BE2?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/Subtitle-Indonesia-00B4D8?style=for-the-badge)
 ![Kualitas](https://img.shields.io/badge/Kualitas-hingga_1080p-22C55E?style=for-the-badge)
 [![Lisensi](https://img.shields.io/badge/Lisensi-Apache_2.0-FFD93D?style=for-the-badge)](LICENSE)
@@ -85,8 +85,9 @@
 | **Anoboy** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Animangahub** | `0.1.9` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Astronime** | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Anichin (Donghua)** 🐉 | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **AnimeXin (Donghua)** 🐉 | `0.1.5` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Anichin (Donghua)** 🐉 | `0.1.5` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **AnimeXin (Donghua)** 🐉 | `0.1.6` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Donghive (Donghua)** 🐉🆕 | `0.1.0` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
 | **Doronime** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Sokuja** 🆕 | `0.1.0` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
 
@@ -156,6 +157,7 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 | **Astronime** | Server Apollo belum bisa dipakai, jadi video hanya dari Hydrax. Sebagian anime lama hanya tersedia sampai 720p. |
 | **Anichin (Donghua)** | Sebagian anime lama tidak punya video OK.ru lagi karena sudah dihapus dari OK.ru. Kalau ada server lain (Rumble, Streamruby, Abyss), video tetap bisa diputar dari sana. Rumble butuh DNS Pribadi/DoH karena rumble.com diblokir ISP. Server Dailymotion dan Odysee tidak bisa dipakai (videonya hanya bisa diputar di browser / dikunci). |
 | **AnimeXin (Donghua)** | Video utamanya dari OK.ru dan Rumble. Rumble butuh DNS Pribadi/DoH karena rumble.com diblokir ISP. Anime lama yang videonya sudah dihapus dari OK.ru hanya bisa diputar kalau Rumble atau server cadangan (DoodStream) lagi bisa diakses. Server Dailymotion dan Odysee tidak bisa dipakai. |
+| **Donghive (Donghua)** | Episode baru sering hanya punya server Dailymotion dulu (tidak bisa diputar di luar pemutar Dailymotion); server D-Tube/OK.ru biasanya menyusul. Judul yang sama biasanya juga ada di **Anichin**, yang servernya lebih lengkap. |
 
 </div>
 
@@ -187,8 +189,9 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **Anoboy** | YourUpload, Mp4Upload | 🟢 ±3 MB/s | Sampai 1080p (Mp4Upload dari daftar unduhan, bila filenya masih ada). Episode yang hanya punya Blogger: 🐢 ±12 menit. |
 | **Animangahub** | Filedon dll. | — | |
 | **Astronime** | Hydrax (.mp4) | 🟢 Cepat | Diuji di HP: download 1080p lebih cepat dari Oploverz. |
-| **Anichin (Donghua)** | OK.ru (.mp4), Rumble (.mp4), Abyss | ±0,8 MB/s | Sampai 1080p (±10 menit per episode). Sub Indonesia. |
+| **Anichin (Donghua)** | OK.ru (.mp4), Rumble (.mp4), D-Tube (HLS), Abyss | ±0,8 MB/s | Sampai 1080p (±10 menit per episode). Sub Indonesia. |
 | **AnimeXin (Donghua)** | OK.ru (.mp4), Rumble (.mp4) | ±0,8 MB/s | Sampai 1080p. Bawaan hanya Sub Indo; ganti lewat Pengaturan sumber → Bahasa subtitle (Sub English / semua bahasa). |
+| **Donghive (Donghua)** | D-Tube (HLS), VidHide (HLS), OK.ru (.mp4) | — | D-Tube 360p–1080p. |
 | **Sokuja** | File .mp4 server Sokuja | 🟢 ±4,5 MB/s | 480p, 720p, 1080p langsung dari server fansub Sokuja (tanpa pemutar/iklan). Episode lama yang videonya tidak ada di server bisa diunduh batch-nya dari situs. |
 | **Doronime** | Google Drive (.mkv), AceFile, mirror situs | — | Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN. |
 

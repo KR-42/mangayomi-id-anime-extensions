@@ -34,14 +34,14 @@
     "hasCloudflare": true,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/anichin.js",
     "apiUrl": "",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.4: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby (360p–1080p), serta VidHide dari mirror baru. Semua server dimuat bersamaan, jadi episode terbuka lebih cepat walau servernya lebih banyak. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai."
+    "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.4: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby (360p–1080p), serta VidHide dari mirror baru. Semua server dimuat bersamaan, jadi episode terbuka lebih cepat walau servernya lebih banyak. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai. v0.1.5: Server baru D-Tube (360p/720p)."
   },
   {
     "name": "Animangahub",
@@ -100,14 +100,14 @@
     "hasCloudflare": true,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/animexin.js",
     "apiUrl": "",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; secara bawaan hanya server Sub Indo yang ditampilkan (bisa diubah di Pengaturan sumber → Bahasa subtitle). Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Pengaturan baru 'Bahasa subtitle': tampilkan Sub Indo saja (bawaan; episode tanpa Sub Indo tetap bisa diputar dengan bahasa lain), hanya Sub Indo, Sub English, atau semua bahasa. Memuat video juga lebih cepat karena server bahasa lain tidak ikut dibuka. v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.5: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby, dimuat bersamaan dengan OK.ru. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai."
+    "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; secara bawaan hanya server Sub Indo yang ditampilkan (bisa diubah di Pengaturan sumber → Bahasa subtitle). Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Pengaturan baru 'Bahasa subtitle': tampilkan Sub Indo saja (bawaan; episode tanpa Sub Indo tetap bisa diputar dengan bahasa lain), hanya Sub Indo, Sub English, atau semua bahasa. Memuat video juga lebih cepat karena server bahasa lain tidak ikut dibuka. v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.5: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby, dimuat bersamaan dengan OK.ru. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai. v0.1.6: Server baru D-Tube (360p/720p)."
   },
   {
     "name": "Anoboy",
@@ -152,6 +152,28 @@
     "additionalParams": "",
     "sourceCodeLanguage": 1,
     "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Video dari server Hydrax (sampai 1080p) dan bisa diunduh lewat tombol unduh Mangayomi; kualitas unduhan mengikuti Kualitas yang diutamakan. Server Apollo belum didukung. v0.1.1: peringatan unduhan 1080p lambat dihapus, karena di HP unduhannya ternyata cepat. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: domain pindah ke astronime.com (astronime.id sudah tidak aktif); jika kolom Domain situs di Pengaturan sumber berisi astronime.id, kosongkan. v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  },
+  {
+    "name": "Donghive (Donghua)",
+    "id": 217327602,
+    "baseUrl": "https://donghive.vip",
+    "lang": "id",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/icons/donghive.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": false,
+    "hasCloudflare": true,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/donghive.js",
+    "apiUrl": "",
+    "version": "0.1.0",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Khusus donghua (animasi China) subtitle Indonesia, dari Donghive (dulu Donghub). Video dari D-Tube (360p/720p), VidHide, dan OK.ru (sampai 1080p). Server Dailymotion yang paling banyak dipakai situs tidak bisa diputar di luar pemutar Dailymotion, jadi episode yang hanya punya Dailymotion tidak bisa diputar."
   },
   {
     "name": "Doronime",

@@ -1,0 +1,16 @@
+{
+  "source": "Donghive (Donghua)",
+  "captured": "2026-12-22",
+  "note": "Real pages from donghive.vip. Every series page is served by detail.html and every episode page by episode.html, both The Guardian of Daxia (episode 26 has D-Tube and VidHide; many new episodes start with Dailymotion only). dtube.json is the public api.d.tube answer for that video and dtube-master.m3u8 its HLS master; vidhide.html is the morencius embed. search-empty.html is the empty result for 'naruto' (donghua-only site), so the harness falls back to 'one'.",
+  "responses": [
+    { "url": "https://donghive.vip/anime/?order=popular", "file": "popular.html" },
+    { "url": "https://donghive.vip/anime/?order=update", "file": "latest.html" },
+    { "url": "https://donghive.vip/?s=naruto", "file": "search-empty.html" },
+    { "url": "https://donghive.vip/?s=one", "file": "search.html" },
+    { "match": "donghive\\.vip/[a-z0-9-]+-episode-[^/]+/$", "file": "episode.html" },
+    { "match": "donghive\\.vip/[a-z0-9-]+/$", "file": "detail.html" },
+    { "match": "api\\.d\\.tube/videos/", "file": "dtube.json" },
+    { "match": "nas1\\.d\\.tube/videos/[^/]+/master\\.m3u8", "file": "dtube-master.m3u8" },
+    { "match": "morencius\\.com/embed/", "file": "vidhide.html" }
+  ]
+}

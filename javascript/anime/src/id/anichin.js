@@ -19,8 +19,8 @@
 // `ondemandHls`, which these videos do not have), Rumble (the uploaded .mp4;
 // rumble.com needs DoH/Private DNS in Indonesia), Streamruby (nuvorel.top,
 // rubyvidhub: HLS up to 1080p), Abyss ("New Player"), VidHide (incl.
-// morencius) and DoodStream. Odysee (401 for every file), Dailymotion
-// (manifest 403 outside its own player), D-Tube and Mega are skipped.
+// morencius), D-Tube (360p/720p HLS) and DoodStream. Odysee (401 for every
+// file), Dailymotion (manifest 403 outside its own player) and Mega are skipped.
 
 const mangayomiSources = [{
   "name": "Anichin (Donghua)",
@@ -31,10 +31,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.4",
+  "version": "0.1.5",
   "pkgPath": "anime/src/id/anichin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.4: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby (360p–1080p), serta VidHide dari mirror baru. Semua server dimuat bersamaan, jadi episode terbuka lebih cepat walau servernya lebih banyak. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai."
+  "notes": "Khusus donghua (animasi China) subtitle Indonesia. Video dari OK.ru (sampai 1080p) dan server cadangan (Abyss, VidHide, DoodStream); bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah: alamat terbaru diumumkan di anichin.care, lalu atur di Pengaturan sumber. v0.1.1: server OK.ru lebih andal; bila OK.ru sesekali menjawab kosong, ekstensi mencoba sekali lagi. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.4: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby (360p–1080p), serta VidHide dari mirror baru. Semua server dimuat bersamaan, jadi episode terbuka lebih cepat walau servernya lebih banyak. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai. v0.1.5: Server baru D-Tube (360p/720p)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -1071,6 +1071,7 @@ var HOST_EXTRACTORS = [
   { name: "streampoi", display: "Streampoi", match: /streampoi\./i, fn: extractStreampoi },
   { name: "streamruby", display: "Streamruby", match: /streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i, fn: extractStreampoi },
   { name: "rumble", display: "Rumble", match: /rumble\.com\/embed\//i, fn: extractRumble },
+  { name: "dtube", display: "D-Tube", match: /(?:play\.)?d\.tube\/?[^\s]*[?&]v=/i, fn: extractDtube },
   // Only the dood clones: the native extractor runs first and this is the
   // second attempt for the hosts that sometimes refuse the plain request.
   { name: "doodjs", display: "DoodStream", match: /playmogo\.|plamogo\./i, fn: extractDoodJs },
@@ -1572,6 +1573,33 @@ async function extractWibufile(provider, url, referer, siteQuality) {
     quality: resolutionOf(siteQuality) || resolutionOf(file) || "480p",
     headers: provider.headersFor("https://api.wibufile.com/"),
   }];
+}
+
+// --------------------------------------------------------------- d-tube
+//
+// `play.d.tube/?v=<id>` is a Shaka player page with no data in it; the player
+// asks the public API `api.d.tube/videos/<id>` (a UUID or an older short id
+// both work), whose `video_url` is an HLS master on nas1.d.tube (360p and
+// 720p, plain segments, no headers needed; checked 22 Dec 2026).
+
+async function extractDtube(provider, url, referer, siteQuality) {
+  var id = firstMatch(url, /[?&]v=([A-Za-z0-9-]+)/);
+  if (!id) return [];
+  var info = JSON.parse(await provider.fetch("https://api.d.tube/videos/" + id,
+    { "User-Agent": provider.userAgent(), Accept: "application/json" })) || {};
+  var master = safeString(info.video_url);
+  if (!/^https?:\/\/[^\s]+\.m3u8/i.test(master) || (info.status && info.status !== "ready")) return [];
+  var headers = provider.headersFor("https://play.d.tube/");
+  var variants = [];
+  try {
+    variants = hlsVariants(master, await provider.fetch(master, headers));
+  } catch (e) {
+    console.log("dtube: master playlist gagal: " + e);
+  }
+  if (variants.length) {
+    return variants.map(function (v) { return { url: v.url, quality: v.quality, headers: headers }; });
+  }
+  return [{ url: master, quality: frameLabel(info.width, info.height) || resolutionOf(siteQuality) || "HLS", headers: headers }];
 }
 
 // --------------------------------------------------------------- rumble
@@ -3291,7 +3319,7 @@ const ANICHIN_STATUS = [["Semua", ""], ["Ongoing", "ongoing"], ["Completed", "co
   ["Upcoming", "upcoming"], ["Hiatus", "hiatus"]];
 const ANICHIN_TYPES = [["Semua", ""], ["Donghua", "donghua"], ["TV", "tv"], ["ONA", "ona"],
   ["Movie", "movie"], ["Special", "special"], ["OVA", "ova"]];
-const ANICHIN_SERVERS = ["OK.ru", "Rumble", "Streamruby", "Abyss", "VidHide", "DoodStream"];
+const ANICHIN_SERVERS = ["OK.ru", "Rumble", "Streamruby", "D-Tube", "Abyss", "VidHide", "DoodStream"];
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -3629,6 +3657,7 @@ function anichinEmbeds(doc, provider) {
 function anichinServer(src) {
   if (/(^|\/\/|\.)ok\.ru\/videoembed\//i.test(src)) return "OK.ru";
   if (/rumble\.com\/embed\//i.test(src)) return "Rumble";
+  if (/(?:^|\/\/|\.)d\.tube\/?[^\s]*[?&]v=/i.test(src)) return "D-Tube";
   if (/streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i.test(src)) return "Streamruby";
   if (/abyssplayer\./i.test(src)) return "Abyss";
   if (/vidhide|vidhidepro|vidhidevip|odvidhide|filelions|morencius\.|minochinos\.|bingezove\./i.test(src)) return "VidHide";

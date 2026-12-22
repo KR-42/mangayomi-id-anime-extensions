@@ -17,9 +17,9 @@
 // Servers used: OK.ru (read from the embed's public data-options, which lists
 // one .mp4 per quality up to 1080p; the app's own okruExtractor only reads
 // `ondemandHls`, which these videos do not have), Rumble (the uploaded .mp4;
-// rumble.com needs DoH/Private DNS in Indonesia), Streamruby and DoodStream.
-// Dailymotion (manifest 403 outside its own player), Odysee (401 for every
-// file), D-Tube and Mega are skipped.
+// rumble.com needs DoH/Private DNS in Indonesia), Streamruby, D-Tube (360p/
+// 720p HLS) and DoodStream. Dailymotion (manifest 403 outside its own player),
+// Odysee (401 for every file) and Mega are skipped.
 
 const mangayomiSources = [{
   "name": "AnimeXin (Donghua)",
@@ -30,10 +30,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "pkgPath": "anime/src/id/animexin.js",
   "hasCloudflare": true,
-  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; secara bawaan hanya server Sub Indo yang ditampilkan (bisa diubah di Pengaturan sumber → Bahasa subtitle). Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Pengaturan baru 'Bahasa subtitle': tampilkan Sub Indo saja (bawaan; episode tanpa Sub Indo tetap bisa diputar dengan bahasa lain), hanya Sub Indo, Sub English, atau semua bahasa. Memuat video juga lebih cepat karena server bahasa lain tidak ikut dibuka. v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.5: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby, dimuat bersamaan dengan OK.ru. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai."
+  "notes": "Khusus donghua (animasi China). Tiap episode tersedia dengan subtitle Indonesia dan English; secara bawaan hanya server Sub Indo yang ditampilkan (bisa diubah di Pengaturan sumber → Bahasa subtitle). Video dari OK.ru (sampai 1080p) dan DoodStream sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.1: label server Sub Indo / Sub English kini selalu terbaca dengan benar. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: Pengaturan baru 'Bahasa subtitle': tampilkan Sub Indo saja (bawaan; episode tanpa Sub Indo tetap bisa diputar dengan bahasa lain), hanya Sub Indo, Sub English, atau semua bahasa. Memuat video juga lebih cepat karena server bahasa lain tidak ikut dibuka. v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.5: Server baru Rumble (file asli .mp4 sampai 1080p) dan Streamruby, dimuat bersamaan dengan OK.ru. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP; tanpa itu Rumble dilewati dan server lain tetap dipakai. v0.1.6: Server baru D-Tube (360p/720p)."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -64,7 +64,7 @@ const AX_STATUS = [["Semua", ""], ["Ongoing", "ongoing"], ["Completed", "complet
   ["Upcoming", "upcoming"], ["Hiatus", "hiatus"]];
 const AX_TYPES = [["Semua", ""], ["ONA", "ona"], ["TV", "tv"], ["Movie", "movie"],
   ["Special", "special"], ["OVA", "ova"]];
-const AX_SERVERS = ["OK.ru Indo", "Rumble Indo", "Streamruby Indo", "DoodStream Multi", "OK.ru English", "Rumble English", "DoodStream English", "DoodStream Indo"];
+const AX_SERVERS = ["OK.ru Indo", "Rumble Indo", "D-Tube Indo", "Streamruby Indo", "DoodStream Multi", "OK.ru English", "Rumble English", "DoodStream English", "DoodStream Indo"];
 
 class DefaultExtension extends IdBaseProvider {
   constructor() {
@@ -476,6 +476,7 @@ function axLanguage(label) {
 function axServer(src) {
   if (/(^|\/\/|\.)ok\.ru\/videoembed\//i.test(src)) return "OK.ru";
   if (/rumble\.com\/embed\//i.test(src)) return "Rumble";
+  if (/(?:^|\/\/|\.)d\.tube\/?[^\s]*[?&]v=/i.test(src)) return "D-Tube";
   if (/streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i.test(src)) return "Streamruby";
   if (/abyssplayer\./i.test(src)) return "Abyss";
   if (/vidhide|vidhidepro|vidhidevip|odvidhide|filelions|morencius\.|minochinos\.|bingezove\./i.test(src)) return "VidHide";

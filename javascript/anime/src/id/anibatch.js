@@ -1058,6 +1058,7 @@ var HOST_EXTRACTORS = [
   { name: "streampoi", display: "Streampoi", match: /streampoi\./i, fn: extractStreampoi },
   { name: "streamruby", display: "Streamruby", match: /streamruby\.|rubystm\.|rubyvidhub\.|nuvorel\./i, fn: extractStreampoi },
   { name: "rumble", display: "Rumble", match: /rumble\.com\/embed\//i, fn: extractRumble },
+  { name: "dtube", display: "D-Tube", match: /(?:play\.)?d\.tube\/?[^\s]*[?&]v=/i, fn: extractDtube },
   // Only the dood clones: the native extractor runs first and this is the
   // second attempt for the hosts that sometimes refuse the plain request.
   { name: "doodjs", display: "DoodStream", match: /playmogo\.|plamogo\./i, fn: extractDoodJs },
@@ -1559,6 +1560,33 @@ async function extractWibufile(provider, url, referer, siteQuality) {
     quality: resolutionOf(siteQuality) || resolutionOf(file) || "480p",
     headers: provider.headersFor("https://api.wibufile.com/"),
   }];
+}
+
+// --------------------------------------------------------------- d-tube
+//
+// `play.d.tube/?v=<id>` is a Shaka player page with no data in it; the player
+// asks the public API `api.d.tube/videos/<id>` (a UUID or an older short id
+// both work), whose `video_url` is an HLS master on nas1.d.tube (360p and
+// 720p, plain segments, no headers needed; checked 22 Dec 2026).
+
+async function extractDtube(provider, url, referer, siteQuality) {
+  var id = firstMatch(url, /[?&]v=([A-Za-z0-9-]+)/);
+  if (!id) return [];
+  var info = JSON.parse(await provider.fetch("https://api.d.tube/videos/" + id,
+    { "User-Agent": provider.userAgent(), Accept: "application/json" })) || {};
+  var master = safeString(info.video_url);
+  if (!/^https?:\/\/[^\s]+\.m3u8/i.test(master) || (info.status && info.status !== "ready")) return [];
+  var headers = provider.headersFor("https://play.d.tube/");
+  var variants = [];
+  try {
+    variants = hlsVariants(master, await provider.fetch(master, headers));
+  } catch (e) {
+    console.log("dtube: master playlist gagal: " + e);
+  }
+  if (variants.length) {
+    return variants.map(function (v) { return { url: v.url, quality: v.quality, headers: headers }; });
+  }
+  return [{ url: master, quality: frameLabel(info.width, info.height) || resolutionOf(siteQuality) || "HLS", headers: headers }];
 }
 
 // --------------------------------------------------------------- rumble

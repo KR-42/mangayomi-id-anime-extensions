@@ -1,0 +1,18 @@
+{
+  "source": "Nimegami",
+  "captured": "2026-12-22",
+  "note": "Real pages from nimegami.id. Every series page is served by detail.html (Strange+, whose episodes are HiAnime 720p only). Every download link answers 302 to HiAnime's public download page for episode 12, hianime-download.html, whose buttons are the signed MP4 and its Indonesian WebVTT subtitle. search.html is the result for 'naruto'.",
+  "responses": [
+    { "url": "https://nimegami.id/anime/?sort=popular", "file": "popular.html" },
+    { "url": "https://nimegami.id/anime/?sort=updated", "file": "latest.html" },
+    { "url": "https://nimegami.id/anime/?q=naruto&sort=updated", "file": "search.html" },
+    {
+      "match": "nimegami\\.id/[a-z0-9-]+/download/[^/]+/\\d+p/[^/]+/$",
+      "status": 302,
+      "headers": { "location": "https://hianime-dl.halahgan.com/download/Hi/Strange/Ep_0012/720p/Strange_Ep_0012_720p.mp4" },
+      "file": "bounce.txt"
+    },
+    { "match": "hianime-dl\\.halahgan\\.com/download/", "file": "hianime-download.html" },
+    { "match": "nimegami\\.id/[a-z0-9-]+/$", "file": "detail.html" }
+  ]
+}

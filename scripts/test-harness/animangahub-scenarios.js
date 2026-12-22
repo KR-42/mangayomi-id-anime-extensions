@@ -38,8 +38,9 @@ const CHALLENGE = {
  * A runtime whose HTTP API answers `apiAnswer(url)` and whose WebView answers
  * `webview(url)`; `state` records both.
  */
-function runtimeWith(state, apiAnswer, webview) {
+function runtimeWith(state, apiAnswer, webview, strings) {
   return createRuntime({
+    strings: strings || {},
     code: fs.readFileSync(BUILT, "utf8"),
     source: {
       name: "Animangahub", id: 1, baseUrl: "https://animeindo.cloud", lang: "id",
@@ -86,6 +87,50 @@ async function challengedApiGoesThroughWebview() {
   ok(state.webview.length === 2, "the second listing is read in the WebView too, got " + state.webview.length);
 }
 
+/**
+ * The app builds a fresh runtime for every call. The refusal and recent
+ * answers must outlive it: the next call skips HTTP, and a repeated read
+ * (reopening a series, going back to a list) needs no WebView at all.
+ */
+async function stateOutlivesTheRuntime() {
+  const strings = {};
+  const state = { http: [], webview: [] };
+  const answers = (url) => {
+    if (/\/ongoing\?page=1$/.test(url)) return fixture("ongoing.json");
+    if (/\/detail\//.test(url)) return fixture("detail.json");
+    return "";
+  };
+  await runtimeWith(state, () => CHALLENGE, answers, strings).extension.getPopular(1);
+  ok(state.webview.length === 1, "the first call reads through the WebView, got " + state.webview.length);
+
+  const before = state.http.filter((u) => u.indexOf(API) === 0).length;
+  await runtimeWith(state, () => CHALLENGE, answers, strings).extension.getPopular(1);
+  ok(state.webview.length === 1, "the same list again comes from the cache, got " + state.webview.length + " WebView loads");
+
+  const detail = await runtimeWith(state, () => CHALLENGE, answers, strings).extension.getDetail("/anime/fixture");
+  ok(detail && detail.name, "the detail still loads in a new runtime");
+  ok(state.http.filter((u) => u.indexOf(API) === 0).length === before,
+    "a new runtime skips the refused HTTP attempt, got " +
+      state.http.filter((u) => u.indexOf(API) === 0).slice(before).join(" | "));
+  await runtimeWith(state, () => CHALLENGE, answers, strings).extension.getDetail("/anime/fixture");
+  ok(state.webview.length === 2, "reopening the series needs no second WebView load, got " + state.webview.length);
+
+  const cache = JSON.parse(strings.amh_api_cache || "[]");
+  ok(cache.length === 2 && cache.every((e) => e.url.indexOf(API) === 0),
+    "only API answers are stored, got " + cache.map((e) => e.url).join(" | "));
+}
+
+/** An unreadable answer is not stored, so the next call asks again. */
+async function brokenAnswersAreNotCached() {
+  const strings = {};
+  const state = { http: [], webview: [] };
+  const rt = () => runtimeWith(state, () => CHALLENGE, () => "{not json", strings);
+  await rt().extension.getPopular(1).catch(() => null);
+  await rt().extension.getPopular(1).catch(() => null);
+  ok(state.webview.length === 2, "a broken answer is fetched again, got " + state.webview.length + " WebView loads");
+  ok(!JSON.parse(strings.amh_api_cache || "[]").length, "nothing broken is stored");
+}
+
 /** The WebView never reached the JSON: the user is told what to do. */
 async function stuckWebviewExplainsItself() {
   const state = { http: [], webview: [] };
@@ -118,6 +163,8 @@ async function openApiStaysDirect() {
   const scenarios = [
     ["challengedApiGoesThroughWebview", challengedApiGoesThroughWebview],
     ["stuckWebviewExplainsItself", stuckWebviewExplainsItself],
+    ["stateOutlivesTheRuntime", stateOutlivesTheRuntime],
+    ["brokenAnswersAreNotCached", brokenAnswersAreNotCached],
     ["openApiStaysDirect", openApiStaysDirect],
   ];
   for (const [name, fn] of scenarios) {

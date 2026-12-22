@@ -24,10 +24,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.10",
+  "version": "0.1.11",
   "pkgPath": "anime/src/id/animangahub.js",
   "hasCloudflare": true,
-  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode terbuka sekitar 3 kali lebih cepat (dari 5–6 detik menjadi sekitar 2 detik): server dimuat bersamaan. Tautan server Filedon/Pixeldrain kini dibuka langsung tanpa WebView, yang sebelumnya selalu dipakai di HP sehingga lambat dan hanya sebagian server yang muncul. v0.1.9: Situs kini selalu meminta verifikasi Cloudflare. Sebelumnya, walau sudah diselesaikan di WebView, situs tetap menolak karena ekstensi memakai identitas browser yang berbeda dari WebView; sekarang cukup buka WebView sekali (tunggu sampai halaman situs tampil), kembali, lalu muat ulang. v0.1.10: Bila situs menolak dengan verifikasi Cloudflare, data kini dibaca lewat WebView aplikasi (seperti browser biasa), jadi daftar, detail, dan episode tetap terbuka; tiap halaman butuh beberapa detik lebih lama. Bila verifikasinya meminta interaksi, ketuk WebView sekali, selesaikan, lalu muat ulang."
+  "notes": "Video utama Blogger (kualitas seadanya). Mirror Filedon/Pixeldrain membawa 1080p MP4 maupun MKV; keduanya diambil lewat redirector link.desustream.com yang membalas 302 ke host aslinya, jadi tidak ada gerbang yang perlu ditembus. Domain bisa berpindah; atur di Pengaturan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode terbuka sekitar 3 kali lebih cepat (dari 5–6 detik menjadi sekitar 2 detik): server dimuat bersamaan. Tautan server Filedon/Pixeldrain kini dibuka langsung tanpa WebView, yang sebelumnya selalu dipakai di HP sehingga lambat dan hanya sebagian server yang muncul. v0.1.9: Situs kini selalu meminta verifikasi Cloudflare. Sebelumnya, walau sudah diselesaikan di WebView, situs tetap menolak karena ekstensi memakai identitas browser yang berbeda dari WebView; sekarang cukup buka WebView sekali (tunggu sampai halaman situs tampil), kembali, lalu muat ulang. v0.1.10: Bila situs menolak dengan verifikasi Cloudflare, data kini dibaca lewat WebView aplikasi (seperti browser biasa), jadi daftar, detail, dan episode tetap terbuka; tiap halaman butuh beberapa detik lebih lama. Bila verifikasinya meminta interaksi, ketuk WebView sekali, selesaikan, lalu muat ulang. v0.1.11: Jauh lebih cepat saat situs memasang verifikasi Cloudflare: setelah sekali ditolak, ekstensi langsung memakai WebView selama 30 menit (tidak lagi mencoba HTTP dulu tiap halaman), dan hasil terakhir disimpan sementara (daftar 5 menit, detail dan server episode 30 menit), jadi kembali ke daftar atau membuka ulang anime tidak memuat WebView lagi. Verifikasi yang meminta ketukan kini langsung dilaporkan dalam sekitar 6 detik, bukan menunggu 23 detik."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -47,7 +47,36 @@ const AMH_STREAM_MIRRORS = ["Filedon", "Pdrain", "KFiles"];
 const AMH_MIRROR_BUDGET = 6;
 const AMH_SERVERS = ["Blogger", "Filedon", "Pixeldrain", "Krakenfiles"];
 // How long one API read through the WebView may take (challenge included).
-const AMH_WEBVIEW_SECONDS = 25;
+// A challenge that passes on its own does so in a few seconds.
+const AMH_WEBVIEW_SECONDS = 18;
+// A challenge waiting for a tap is given up on after this many 250 ms ticks.
+const AMH_INTERACTIVE_TICKS = 24;
+// After the site refuses the HTTP client, later calls go straight to the
+// WebView for this long (the app builds a fresh runtime for every call).
+const AMH_WEBVIEW_MODE_KEY = "amh_webview_at";
+const AMH_WEBVIEW_MODE_MS = 30 * 60 * 1000;
+// Recent API answers, newest first, kept in the source's string store.
+const AMH_CACHE_KEY = "amh_api_cache";
+const AMH_CACHE_ENTRIES = 12;
+const AMH_CACHE_MAX_BODY = 200000;
+
+/** How long an answer from `url` stays fresh: lists change faster than a series. */
+function amhCacheMs(url) {
+  if (/\/(sources|detail)\//.test(url)) return 30 * 60 * 1000;
+  return 5 * 60 * 1000;
+}
+
+/** The stored cache entries, or [] when missing or unreadable. */
+function amhCacheRead(raw) {
+  try {
+    const list = JSON.parse(raw || "[]");
+    return Array.isArray(list) ? list.filter(function (e) {
+      return e && typeof e.url === "string" && typeof e.body === "string" && typeof e.at === "number";
+    }) : [];
+  } catch (e) {
+    return [];
+  }
+}
 
 /** JSON.parse that logs instead of throwing. */
 function amhParseJson(text, url) {
@@ -84,23 +113,32 @@ class DefaultExtension extends IdBaseProvider {
    * plain client. So when the client is refused, the same API URL is opened
    * in the app's WebView instead — a real browser, which gets past the
    * challenge the way any visitor does (or uses the clearance the user earned
-   * through the WebView button) — and the JSON is read from the page. Once
-   * refused, the rest of the session goes straight to the WebView.
+   * through the WebView button) — and the JSON is read from the page.
+   *
+   * The app builds a fresh runtime for every call, so anything that should
+   * last longer than one call lives in the source's string store:
+   *   - the refusal itself (AMH_WEBVIEW_MODE_MS), so later calls skip the
+   *     doomed HTTP attempt and open the WebView straight away;
+   *   - recent answers (amhCacheMs), so going back to a list, reopening a
+   *     series or playing an episode twice costs no WebView at all.
    */
   async getJson(path) {
     const url = /^https?:/i.test(path) ? path : this.api() + path;
-    if (!this.viaWebview) {
+    const cached = this.cacheGet(url);
+    if (cached) return cached;
+
+    if (!this.webviewMode()) {
       const res = await this.client.get(url, this.jsonHeaders());
       const challenged = res && res.headers && res.headers["cf-mitigated"];
       if (res && (res.statusCode === 403 || res.statusCode === 503 || challenged)) {
         console.log("animangahub: API ditolak (HTTP " + res.statusCode + "), lewat WebView");
-        this.viaWebview = true;
+        this.setWebviewMode(true);
       } else {
         if (!res || res.statusCode >= 400 || !res.body) {
           console.log("animangahub: API gagal " + url + " (HTTP " + (res && res.statusCode) + ")");
           return null;
         }
-        return amhParseJson(res.body, url);
+        return this.cachePut(url, res.body);
       }
     }
     const text = await this.webviewText(url);
@@ -108,18 +146,72 @@ class DefaultExtension extends IdBaseProvider {
       throw new Error("Situs meminta verifikasi Cloudflare. Ketuk WebView, tunggu sampai halaman situs " +
         "tampil (selesaikan verifikasinya bila diminta), kembali, lalu muat ulang.");
     }
-    return amhParseJson(text, url);
+    return this.cachePut(url, text);
+  }
+
+  /** Whether a refusal within AMH_WEBVIEW_MODE_MS says to skip HTTP. */
+  webviewMode() {
+    const at = parseInt(this.storeGet(AMH_WEBVIEW_MODE_KEY), 10) || 0;
+    return at > 0 && Date.now() - at < AMH_WEBVIEW_MODE_MS;
+  }
+
+  setWebviewMode(on) {
+    this.storeSet(AMH_WEBVIEW_MODE_KEY, on ? String(Date.now()) : "");
+  }
+
+  storeGet(key) {
+    try {
+      return safeString(this.prefs.getString(key, ""));
+    } catch (e) {
+      return "";
+    }
+  }
+
+  storeSet(key, value) {
+    try {
+      this.prefs.setString(key, value);
+    } catch (e) {
+      // No store: every call simply starts from scratch.
+    }
+  }
+
+  /** The parsed answer for `url` if one younger than its lifetime is stored. */
+  cacheGet(url) {
+    const entries = amhCacheRead(this.storeGet(AMH_CACHE_KEY));
+    const hit = entries.filter(function (e) { return e.url === url; })[0];
+    if (!hit || Date.now() - hit.at >= amhCacheMs(url)) return null;
+    return amhParseJson(hit.body, url);
+  }
+
+  /** Parses `body`; a valid answer is stored (newest first, bounded) and returned. */
+  cachePut(url, body) {
+    const parsed = amhParseJson(body, url);
+    if (!parsed || body.length > AMH_CACHE_MAX_BODY) return parsed;
+    const now = Date.now();
+    const kept = amhCacheRead(this.storeGet(AMH_CACHE_KEY)).filter(function (e) {
+      return e.url !== url && now - e.at < amhCacheMs(e.url);
+    });
+    kept.unshift({ url: url, at: now, body: body });
+    this.storeSet(AMH_CACHE_KEY, JSON.stringify(kept.slice(0, AMH_CACHE_ENTRIES)));
+    return parsed;
   }
 
   /**
    * The body text of `url` opened in the app's WebView, once it is the JSON
    * itself (not the challenge page); "" when it never got there.
+   *
+   * The script runs again on every page the WebView lands on, so a challenge
+   * that passes and reloads into the JSON is read on that second page. A
+   * challenge that waits for a tap ("...by completing the action below") is
+   * given up on after AMH_INTERACTIVE_TICKS instead of the whole time-box, so
+   * the user is sent to the WebView button quickly instead of waiting.
    */
   async webviewText(url) {
-    const script = "(function(){var n=0;var t=setInterval(function(){n++;var out='';" +
+    const script = "(function(){var n=0,w=0;var t=setInterval(function(){n++;var out='';" +
       "try{var b=document.body;var x=b?(b.innerText||b.textContent||''):'';x=x.trim();" +
-      "if(x.charAt(0)==='{'||x.charAt(0)==='['){out=x;}}catch(e){}" +
-      "if(out||n>=" + (AMH_WEBVIEW_SECONDS * 4 - 8) + "){clearInterval(t);" +
+      "if(x.charAt(0)==='{'||x.charAt(0)==='['){out=x;}" +
+      "else if(/completing the action|menyelesaikan tindakan/i.test(x)){w++;}}catch(e){}" +
+      "if(out||w>=" + AMH_INTERACTIVE_TICKS + "||n>=" + (AMH_WEBVIEW_SECONDS * 4 - 8) + "){clearInterval(t);" +
       "window.flutter_inappwebview.callHandler('setResponse',out);}},250);})();";
     try {
       return safeString(await evaluateJavascriptViaWebview(url, { Referer: this.getBaseUrl() + "/" },
@@ -303,10 +395,20 @@ class DefaultExtension extends IdBaseProvider {
     const direct = await this.mapLimit(mirrors, 4, function (m) {
       return /link\.desustream\./i.test(m.link) ? self.desustreamHttp(m.link) : Promise.resolve(m.link);
     });
-    this._webviewBudget = AMH_MIRROR_BUDGET;
+    // The hops HTTP could not read, best quality first, up to the budget,
+    // three WebView loads at a time (one after another this took up to a
+    // minute when every hop needed the WebView).
+    const viaWebview = [];
+    for (let i = 0; i < mirrors.length && viaWebview.length < AMH_MIRROR_BUDGET; i++) {
+      if (!direct[i] && /link\.desustream\./i.test(mirrors[i].link)) viaWebview.push(i);
+    }
+    const hopped = await this.mapLimit(viaWebview, 3, function (i) {
+      return self.desustreamWebview(mirrors[i].link);
+    });
+    viaWebview.forEach(function (i, k) { direct[i] = hopped[k] || ""; });
     const resolvedSeen = {};
     for (let i = 0; i < mirrors.length; i++) {
-      const real = direct[i] || await this.desustreamWebview(mirrors[i].link);
+      const real = direct[i];
       if (!real || resolvedSeen[real]) continue;
       resolvedSeen[real] = true;
       embeds.push({ url: real, server: mirrors[i].server, quality: mirrors[i].quality });
@@ -357,11 +459,9 @@ class DefaultExtension extends IdBaseProvider {
    * link.desustream.com hands the real mirror host to a browser but bounces the
    * app's HTTP client. Loading it in the app WebView (a real browser) follows
    * the 302 to filedon/pixeldrain; the final URL is read back. Hops are rationed
-   * by `_webviewBudget` because each one is a full page load.
+   * to AMH_MIRROR_BUDGET by the caller because each one is a full page load.
    */
   async desustreamWebview(url) {
-    if (!this._webviewBudget || this._webviewBudget <= 0) return "";
-    this._webviewBudget--;
     const script = "(function(){var n=0;var t=setInterval(function(){n++;" +
       "if(!/link\\.desustream/i.test(location.href)||n>=80){clearInterval(t);" +
       "window.flutter_inappwebview.callHandler('setResponse',location.href);}},250);})();";

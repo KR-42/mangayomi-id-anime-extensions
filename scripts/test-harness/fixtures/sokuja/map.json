@@ -1,0 +1,12 @@
+{
+  "source": "Sokuja",
+  "captured": "2026-12-22",
+  "note": "Every series page is served by Ao Ashi Season 2 (12 episodes in the React payload) and every video-mirrors call by its episode 1 (three MP4 files). Search for 'naruto' answers the 'boruto' capture.",
+  "responses": [
+    { "match": "sokuja\\.uk/anime/\\?order=popular", "file": "popular.html" },
+    { "match": "sokuja\\.uk/anime/\\?", "file": "latest.html" },
+    { "match": "sokuja\\.uk/\\?s=", "file": "search.html" },
+    { "match": "sokuja\\.uk/anime/[a-z0-9-]+/$", "file": "series.html" },
+    { "match": "sokuja\\.uk/api/video-mirrors\\?e=\\d+$", "file": "mirrors.json" }
+  ]
+}

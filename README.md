@@ -8,12 +8,12 @@
   <img src="https://capsule-render.vercel.app/api?type=waving&color=0:7F00FF,50:B026FF,100:E100FF&height=210&section=header&text=ID%20Anime%20Extensions&fontSize=48&fontColor=ffffff&fontAlignY=36&desc=Ekstensi%20Anime%20Sub%20Indo%20untuk%20Mangayomi&descAlignY=58&descSize=18" alt="ID Anime Extensions" width="100%"/>
 </a>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=22&pause=900&color=B026FF&center=true&vCenter=true&width=640&height=46&lines=13+sumber+anime+%26+donghua+sub+Indonesia+%F0%9F%87%AE%F0%9F%87%A9;Streaming+hingga+1080p+%E2%9C%A8;Satu+ketuk+pasang+ke+Mangayomi+%F0%9F%93%B2;Tetap+dukung+situs+streaming+aslinya+%E2%9D%A4%EF%B8%8F" alt="typing" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=22&pause=900&color=B026FF&center=true&vCenter=true&width=640&height=46&lines=14+sumber+anime+%26+donghua+sub+Indonesia+%F0%9F%87%AE%F0%9F%87%A9;Streaming+hingga+1080p+%E2%9C%A8;Satu+ketuk+pasang+ke+Mangayomi+%F0%9F%93%B2;Tetap+dukung+situs+streaming+aslinya+%E2%9D%A4%EF%B8%8F" alt="typing" />
 
 <br/>
 
 ![Mangayomi](https://img.shields.io/badge/Mangayomi-Anime_Extensions-FF2D78?style=for-the-badge&logo=android&logoColor=white)
-![Sumber](https://img.shields.io/badge/Sumber-13-8A2BE2?style=for-the-badge)
+![Sumber](https://img.shields.io/badge/Sumber-14-8A2BE2?style=for-the-badge)
 ![Bahasa](https://img.shields.io/badge/Subtitle-Indonesia-00B4D8?style=for-the-badge)
 ![Kualitas](https://img.shields.io/badge/Kualitas-hingga_1080p-22C55E?style=for-the-badge)
 [![Lisensi](https://img.shields.io/badge/Lisensi-Apache_2.0-FFD93D?style=for-the-badge)](LICENSE)
@@ -88,6 +88,7 @@
 | **Anichin (Donghua)** 🐉 | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **AnimeXin (Donghua)** 🐉 | `0.1.5` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Doronime** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Sokuja** 🆕 | `0.1.0` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
 
 <sub>🟢 = tersedia hingga 1080p · 🟡 = maksimal 720p · 🐉 = khusus donghua (animasi China).</sub>
 
@@ -188,6 +189,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **Astronime** | Hydrax (.mp4) | 🟢 Cepat | Diuji di HP: download 1080p lebih cepat dari Oploverz. |
 | **Anichin (Donghua)** | OK.ru (.mp4), Rumble (.mp4), Abyss | ±0,8 MB/s | Sampai 1080p (±10 menit per episode). Sub Indonesia. |
 | **AnimeXin (Donghua)** | OK.ru (.mp4), Rumble (.mp4) | ±0,8 MB/s | Sampai 1080p. Bawaan hanya Sub Indo; ganti lewat Pengaturan sumber → Bahasa subtitle (Sub English / semua bahasa). |
+| **Sokuja** | File .mp4 server Sokuja | 🟢 ±4,5 MB/s | 480p, 720p, 1080p langsung dari server fansub Sokuja (tanpa pemutar/iklan). Episode lama yang videonya tidak ada di server bisa diunduh batch-nya dari situs. |
 | **Doronime** | Google Drive (.mkv), AceFile, mirror situs | — | Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN. |
 
 **Kenapa ada yang lambat?** Mangayomi mengunduh satu episode per sumber dengan satu koneksi.

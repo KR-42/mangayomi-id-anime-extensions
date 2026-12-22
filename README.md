@@ -81,7 +81,7 @@
 | **Nonton Anime ID** | `0.2.0` | ✅ Bisa | 🟡 720p | 21 Des 2026 |
 | **Anibatch** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Kuronime** | `0.3.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
-| **Oploverz** | `0.2.13` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Oploverz** | `0.2.14` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Anoboy** | `0.1.8` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Animangahub** | `0.1.9` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Astronime** | `0.1.4` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
@@ -182,7 +182,7 @@ Menemukan masalah lain? → [**Lapor di sini**](#feedback) 🙏
 | **Nonton Anime ID** | Cepat, Nontonku, Nonton, Kotakvideo (.mp4), Lokal-B/C (HLS) | — | Sampai 720p. Pindah ke situs resmi baru s13.nontonanimeid.boats (domain lama mati); anime di perpustakaan dari versi lama perlu ditambahkan ulang. Tiap server dibuka lewat WebView (1–2 detik). |
 | **Anibatch** | BerkasDrive, HiAnime | 🟢 ±2 MB/s | Sampai 1080p. Sebagian 1080p berformat MKV, tetap bisa diputar. HiAnime ikut mengunduh subtitle Indonesia. |
 | **Kuronime** | Kuroplayer (HLS), Mp4Upload/Pixeldrain (cadangan) | 🟢 Cepat | Sampai 1080p. Episode dibuka lewat master HLS (satu permintaan, ~1,5 detik). Bila master gagal, host unduhan Mp4Upload/Pixeldrain dipakai dan itu MP4 yang juga bisa diunduh. |
-| **Oploverz** | Abyss (.mp4), Upbolt (HLS), Filedon (.mkv) | 🐢 1080p lambat | Abyss 1080p bisa ±10–20 menit per episode. **Disarankan 720p ke bawah.** Anime lama memakai file asli Filedon (480p–1080p), tidak lagi hanya 360p. |
+| **Oploverz** | Filedon (.mp4/.mkv), Abyss (.mp4), Upbolt (HLS) | 🐢 1080p lambat | Episode baru hampir semuanya Filedon, tiap kualitas dalam MP4, MKV, dan MKV hemat (x265, sekitar separuh ukurannya; pilih ini untuk unduhan hemat kuota). Abyss 1080p bisa ±10–20 menit per episode. Anime lama memakai file asli Filedon (480p–1080p), tidak lagi hanya 360p. |
 | **Anoboy** | YourUpload, Mp4Upload | 🟢 ±3 MB/s | Sampai 1080p (Mp4Upload dari daftar unduhan, bila filenya masih ada). Episode yang hanya punya Blogger: 🐢 ±12 menit. |
 | **Animangahub** | Filedon dll. | — | |
 | **Astronime** | Hydrax (.mp4) | 🟢 Cepat | Diuji di HP: download 1080p lebih cepat dari Oploverz. |

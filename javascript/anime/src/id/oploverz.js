@@ -34,10 +34,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.2.13",
+  "version": "0.2.14",
   "pkgPath": "anime/src/id/oploverz.js",
   "hasCloudflare": true,
-  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.2.12: memperbaiki error \"tidak ada server yang bisa diputar\" di semua episode. Situs pindah ke oploverz.xin dan daftar server episode tidak lagi dikirim lewat API, jadi kini dibaca dari halaman episode. Ekstensi memakai alamat oploverz.mov (halaman Web Asli) yang selalu meneruskan ke domain aktif. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan. v0.2.13: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  "notes": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot. v0.2.2: episode bisa diunduh (tombol unduh Mangayomi). Server Abyss memberi file .mp4 per resolusi (1080p/720p/480p), jadi unduhan mengikuti Kualitas yang diutamakan. v0.2.3: memperbaiki error \"tidak ada server yang bisa diputar (player.abyssplayer.com)\" yang muncul di sebagian episode (kira-kira 1 dari 20), karena data terenkripsi Abyss terpotong satu byte. v0.2.4: memperbaiki unduhan yang gagal dengan \"status 403\". Server Abyss mengalihkan video ke server lain yang hanya menerima permintaan dari halaman player, dan pengunduh aplikasi kehilangan informasi itu saat dialihkan. Ekstensi kini langsung memberi alamat tujuan akhirnya. v0.2.5: perbaikan v0.2.4 ternyata tidak berjalan di HP karena klien HTTP bawaan aplikasi selalu mengikuti pengalihan. Kini memakai klien yang bisa berhenti di pengalihan, jadi unduhan tidak lagi gagal 403. v0.2.6 (catatan unduhan): server Abyss membatasi kecepatan per koneksi (sering hanya 0,2–0,5 MB/s) dan aplikasi mengunduh satu episode per sumber dengan satu koneksi, jadi unduhan 1080p (±200–400 MB) bisa makan 10–20 menit per episode. Untuk mengunduh disarankan memilih kualitas 720p ke bawah di Kualitas yang diutamakan (480p biasanya hanya beberapa menit). Streaming tidak terpengaruh. v0.2.7: episode dari server Upbolt kini juga bisa diunduh (sebelumnya hanya Abyss). Unduhan Upbolt berupa HLS dan mengikuti Kualitas yang diutamakan. v0.2.8: anime lama yang dulu hanya 360p (Blogger) kini juga memakai file asli dari server Filedon dan Pixeldrain, biasanya 480p–1080p, dan bisa diunduh. File tanpa keterangan resolusi diberi label \"file asli\". v0.2.9: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.2.10: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.2.11: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.2.12: memperbaiki error \"tidak ada server yang bisa diputar\" di semua episode. Situs pindah ke oploverz.xin dan daftar server episode tidak lagi dikirim lewat API, jadi kini dibaca dari halaman episode. Ekstensi memakai alamat oploverz.mov (halaman Web Asli) yang selalu meneruskan ke domain aktif. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan. v0.2.13: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.2.14: File unduhan kini diberi keterangan format (MKV, MKV hemat = x265 yang ukurannya sekitar separuh), jadi tiga pilihan 1080p tidak lagi tampak sama. Server yang hanya bernama 'HD' kini menampilkan kualitas aslinya (mis. 1080p) dan ikut terurut sesuai Kualitas yang diutamakan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -3439,8 +3439,9 @@ class DefaultExtension extends IdBaseProvider {
     const pageUrl = this.resolve("/series/" + match[1] + "/episode/" + match[2]);
     this.upboltChallenged = false;
     const self = this;
+    const listed = oploListedQualities(episode);
     const found = await this.mapLimit(streams, 2, function (stream) {
-      return self.resolveStream(stream, pageUrl);
+      return self.resolveStream(stream, pageUrl, listed);
     });
     const results = [];
     found.forEach(function (videos) {
@@ -3528,7 +3529,7 @@ class DefaultExtension extends IdBaseProvider {
       return {
         url: stream,
         originalUrl: file.url,
-        quality: qualityLabel(resolution, "Filedon", resolution ? "Hardsub ID" : "Hardsub ID · file asli"),
+        quality: qualityLabel(resolution, "Filedon", oploFileNote(resolution, file.format)),
         server: "Filedon",
         headers: this.headersFor("https://filedon.co/"),
       };
@@ -3561,7 +3562,7 @@ class DefaultExtension extends IdBaseProvider {
       return {
         url: direct,
         originalUrl: direct + "/oploverz-" + id + ext,
-        quality: qualityLabel(resolution, "Pixeldrain", resolution ? "Hardsub ID" : "Hardsub ID · file asli"),
+        quality: qualityLabel(resolution, "Pixeldrain", oploFileNote(resolution, file.format)),
         server: "Pixeldrain",
         headers: this.headersFor("https://pixeldrain.com/"),
       };
@@ -3602,9 +3603,11 @@ class DefaultExtension extends IdBaseProvider {
     }
   }
 
-  async resolveStream(stream, pageUrl) {
+  async resolveStream(stream, pageUrl, listed) {
     const url = safeString(stream.url);
-    const siteQuality = resolutionOf(stream.source);
+    // Some streams are only named "HD"; the same file in the download list
+    // carries its real resolution.
+    const siteQuality = resolutionOf(stream.source) || oploListedQuality(listed, url);
     const server = oploServer(url);
     const label = function (video) {
       video.server = server;
@@ -3866,11 +3869,56 @@ function oploDownloadFiles(episode, streams) {
         const key = filedon ? "f:" + filedon : pixeldrain ? "p:" + pixeldrain : "";
         if (!key || seen[key]) return;
         seen[key] = true;
-        out.push({ url: url, quality: safeString(res && res.quality), host: filedon ? "Filedon" : "Pixeldrain" });
+        out.push({
+          url: url,
+          quality: safeString(res && res.quality),
+          format: oploFormatName(format && format.format),
+          host: filedon ? "Filedon" : "Pixeldrain",
+        });
       });
     });
   });
   return out;
+}
+
+/**
+ * The download list's format as a short label. New episodes come as "mp4",
+ * "mkv" and "mkv | versi hemat" (x265, about half the size) at each
+ * resolution; without it the three read as the same "1080p · Filedon".
+ * MP4 is the plain case and gets no label.
+ */
+function oploFormatName(format) {
+  const text = cleanText(format).toLowerCase();
+  if (!text || text === "mp4") return "";
+  const kind = /mkv/.test(text) ? "MKV" : /mp4/.test(text) ? "MP4" : text.toUpperCase();
+  return /hemat|x265|hevc/.test(text) ? kind + " hemat" : kind;
+}
+
+function oploFileNote(resolution, format) {
+  return ["Hardsub ID", format, resolution ? "" : "file asli"].filter(Boolean).join(" · ");
+}
+
+/** Filedon/Pixeldrain file key -> the resolution the download list gives it. */
+function oploListedQualities(episode) {
+  const out = {};
+  ((episode && episode.downloadUrl) || []).forEach(function (format) {
+    ((format && format.resolutions) || []).forEach(function (res) {
+      const quality = oploResolution(res && res.quality);
+      if (!quality) return;
+      ((res && res.download_links) || []).forEach(function (link) {
+        const url = safeString(link && link.url);
+        const key = oploFiledonKey(url) ? "f:" + oploFiledonKey(url) : oploPixeldrainId(url) ? "p:" + oploPixeldrainId(url) : "";
+        if (key && !out[key]) out[key] = quality;
+      });
+    });
+  });
+  return out;
+}
+
+function oploListedQuality(listed, url) {
+  if (!listed) return "";
+  const key = oploFiledonKey(url) ? "f:" + oploFiledonKey(url) : oploPixeldrainId(url) ? "p:" + oploPixeldrainId(url) : "";
+  return (key && listed[key]) || "";
 }
 
 /** "https://pixeldrain.com/u/AbC" (or /api/file/AbC) -> "AbC"; "" otherwise. */

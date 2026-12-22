@@ -232,14 +232,14 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/kuronime.js",
     "apiUrl": "",
-    "version": "0.3.4",
+    "version": "0.3.5",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "v0.3.3: master HLS jadi jalur utama saat membuka episode — satu permintaan jawaban pemutar ditambah satu master, sekitar 1,5 detik. Sebelumnya semua host unduhan ikut diurai setiap kali episode dibuka (3-8 detik), yang membuat tombol putar menggantung dan memicu pesan timeout preparing download pada unduhan. Host unduhan (Mp4Upload/Pixeldrain) hanya dipakai bila master gagal; DoodStream dicoba paling akhir karena selalu 403 untuk permintaan biasa. Satu sesi CSRF dan satu pasangan kunci ECDH untuk seluruh episode. HLS kuroplayer 5 kualitas (240p-1080p). Domain bisa berpindah; atur di Pengaturan sumber. v0.3.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+    "notes": "v0.3.3: master HLS jadi jalur utama saat membuka episode — satu permintaan jawaban pemutar ditambah satu master, sekitar 1,5 detik. Sebelumnya semua host unduhan ikut diurai setiap kali episode dibuka (3-8 detik), yang membuat tombol putar menggantung dan memicu pesan timeout preparing download pada unduhan. Host unduhan (Mp4Upload/Pixeldrain) hanya dipakai bila master gagal; DoodStream dicoba paling akhir karena selalu 403 untuk permintaan biasa. Satu sesi CSRF dan satu pasangan kunci ECDH untuk seluruh episode. HLS kuroplayer 5 kualitas (240p-1080p). Domain bisa berpindah; atur di Pengaturan sumber. v0.3.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.3.5: Unduhan diperbaiki: sebelumnya episode terunduh sebagai .ts tanpa header dan tanpa suara (tidak bisa diputar di Mangayomi/AnymeX). Kini unduhan memakai file MP4 dari Pixeldrain/Mp4Upload (1080p/720p/480p) yang diambil bersamaan dengan stream, sedangkan HLS hanya untuk menonton langsung."
   },
   {
     "name": "Nekopoi",

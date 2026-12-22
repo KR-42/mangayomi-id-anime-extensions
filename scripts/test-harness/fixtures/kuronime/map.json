@@ -1,7 +1,7 @@
 {
   "source": "Kuronime",
   "captured": "2026-12-08",
-  "note": "Situs Laravel + Inertia.js sejak Des 2026. Tiap berkas halaman asli dipangkas menjadi blok <script data-page=\"app\"> saja, dan hanya props yang dibaca ekstensi. home.html melayani Populer dan Terbaru; detail.html semua halaman seri; episode.html semua halaman episode (Fool Night, episode 1). props.episode.servers memang kosong di situs asli — daftar stream datang dari POST /api/v1/episodes/<slug>/stream yang jawabannya tersegel (ECDH P-256 + HKDF + AES-GCM), jadi alur itu diuji di scripts/test-harness/kuronime-scenarios.js dengan segel tiruan. master.m3u8 adalah master HLS asli yang dikembalikan endpoint itu (5 varian 240p–1080p).",
+  "note": "Situs Laravel + Inertia.js sejak Des 2026. Tiap berkas halaman asli dipangkas menjadi blok <script data-page=\"app\"> saja, dan hanya props yang dibaca ekstensi. home.html melayani Populer dan Terbaru; detail.html semua halaman seri; episode.html semua halaman episode (Fool Night, episode 1). props.episode.servers memang kosong di situs asli — daftar stream datang dari POST /api/v1/episodes/<slug>/stream yang jawabannya tersegel (ECDH P-256 + HKDF + AES-GCM), jadi alur itu diuji di scripts/test-harness/kuronime-scenarios.js dengan segel tiruan. master.m3u8 adalah master HLS asli yang dikembalikan endpoint itu (5 varian 240p–1080p). stream_plain.json lists one download group (DoodStream, Pixeldrain) and mirror_plain.json is the plain mirror answer for it: since 0.3.5 the episode's MP4 from the download hosts is what gets downloaded (the HLS variants are fMP4 + separate audio and would download as a broken .ts).",
   "responses": [
     {
       "url": "https://kuronime.sbs/",
@@ -30,6 +30,11 @@
       "method": "POST",
       "match": "^https://kuronime\\.sbs/api/v1/episodes/[^/]+/stream$",
       "file": "stream_plain.json"
+    },
+    {
+      "method": "POST",
+      "match": "^https://kuronime\\.sbs/api/v1/episodes/[^/]+/mirror$",
+      "file": "mirror_plain.json"
     },
     {
       "match": "^https://[^/]*kuroplayer\\.xyz/.+/read\\.m3u8$",

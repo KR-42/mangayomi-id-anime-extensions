@@ -120,6 +120,12 @@ function siteTransport(state, options) {
     if (/kuroplayer\.xyz\/.+\/read\.m3u8$/.test(url)) {
       return { status: 200, headers: { "content-type": "application/vnd.apple.mpegurl" }, body: MASTER };
     }
+    if (method === "POST" && /\/api\/v1\/episodes\/[^/]+\/mirror$/.test(url)) {
+      const sent = JSON.parse(String(body || "{}"));
+      state.mirrorAsked = (state.mirrorAsked || []).concat(sent.host + " " + sent.label);
+      const target = "https://pixeldrain.com/u/FIX" + String(sent.label).replace(/\D/g, "");
+      return { status: 200, headers: {}, body: JSON.stringify(await seal({ url: target }, sent.k, "mirror")) };
+    }
     throw new Error("no scenario response for " + method + " " + url);
   };
 }
@@ -142,8 +148,8 @@ async function opensTheSealedAnswer() {
 
   ok(videos.length === 5, "the master's five renditions become five videos, got " + videos.length);
   ok(videos[0].quality.indexOf("1080p") === 0, "1080p leads, got " + videos[0].quality);
-  ok(videos.every((v) => /kuroplayer\.xyz\/.*\.m3u8$/.test(v.url)),
-    "every url is one of the master's variant playlists");
+  ok(videos.every((v) => /kuroplayer\.xyz\/.*\.m3u8\?kuro=stream$/.test(v.url)),
+    "every url is one of the master's variant playlists, marked stream-only");
   // The variants are video only; the master's audio rendition rides along so a
   // player that wants a separate audio track has one.
   ok(videos.every((v) => v.audios && v.audios.length === 1 &&
@@ -313,20 +319,38 @@ async function mirrorDownloadsBecomeVideos() {
 
 
 /**
- * Opening an episode must be cheap. The HLS master alone answers in one request;
- * resolving every download host (sealed exchange + embed fetch each) made an
- * episode take seconds and tripped the app's 45 s download-prep timeout. This
- * pins the flow: on a normal episode the master is used and no /mirror call is
- * made at all.
+ * Downloads must never take the HLS variants: they are fMP4 with the audio in a
+ * separate playlist, and Mangayomi's HLS downloader concatenates segments into
+ * a .ts with no init segment and no sound (unplayable in Mangayomi and AnymeX).
+ * Opening an episode therefore returns the HLS renditions for streaming, marked
+ * stream-only (no .m3u8 ending), plus the download hosts' MP4s, which are what
+ * the app's downloader picks (the first MP4 in the list).
  */
-async function openingAnEpisodeAvoidsMirrorWork() {
+async function downloadsTakeTheMp4() {
   const state = { calls: [] };
-  const rt = runtimeWith(state);
+  const rt = runtimeWith(state, {
+    answer: {
+      url: "https://rr1---nl-23uuxa3vh-0tj1cmkx46v7ie8j.kuroplayer.xyz/v/4/4/HKqT63FBL67S5Aixq029FA/1796756400/12/c437e5b51e4bf45b7a36418d5da00dbd/f-e67ceda2b7db/read.m3u8",
+      mirrors: [],
+      downloads: [
+        { label: "1080p", links: [{ host: "doodstream", name: "DOODSTREAM" }, { host: "pixeldrain", name: "PIXELDRAIN" }] },
+        { label: "720p", links: [{ host: "pixeldrain", name: "PIXELDRAIN" }] },
+      ],
+    },
+  });
   const videos = await rt.extension.getVideoList(EPISODE);
-  ok(videos.length === 5, "the master's renditions are used, got " + videos.length);
-  ok(state.calls.every(function (c) { return !/\/mirror$/.test(c.url); }),
-    "no download-host resolution on a plain open, got: " +
-      state.calls.map(function (c) { return c.url; }).join(" | "));
+  const hls = videos.filter((v) => /kuroplayer\.xyz/.test(v.url));
+  const mp4 = videos.filter((v) => /pixeldrain\.com\/api\/file\//.test(v.url));
+  ok(hls.length === 5, "the master's five renditions are still there for streaming, got " + hls.length);
+  ok(mp4.length === 2, "each download group gives one MP4, got " + mp4.length);
+  ok(videos.every((v) => !/\.m3u8?$/.test(String(v.url)) && !/\.m3u8?$/.test(String(v.originalUrl))),
+    "no entry ends in .m3u8, so the app never downloads the broken HLS");
+  const first = videos.find((v) => /\.(mp4|mkv|webm)$/i.test(String(v.originalUrl).replace(/[?#].*$/, "")) ||
+    /\.(mp4|mkv|webm)$/i.test(String(v.url).replace(/[?#].*$/, "")));
+  ok(first && /pixeldrain/.test(first.url), "the download pick is a Pixeldrain MP4, got " + (first && first.url));
+  ok(/kuroplayer\.xyz/.test(videos[0].url), "streaming still starts with the HLS rendition");
+  ok((state.mirrorAsked || []).every((m) => /^pixeldrain /.test(m)),
+    "Pixeldrain is asked before DoodStream, got " + (state.mirrorAsked || []).join(", "));
 }
 
 (async () => {
@@ -336,7 +360,7 @@ async function openingAnEpisodeAvoidsMirrorWork() {
     ["refusalExplainsItself", refusalExplainsItself],
     ["tamperedCiphertextIsRejected", tamperedCiphertextIsRejected],
     ["mirrorDownloadsBecomeVideos", mirrorDownloadsBecomeVideos],
-    ["openingAnEpisodeAvoidsMirrorWork", openingAnEpisodeAvoidsMirrorWork],
+    ["downloadsTakeTheMp4", downloadsTakeTheMp4],
   ];
   for (const [name, fn] of scenarios) {
     const before = failures.length;

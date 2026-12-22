@@ -33,10 +33,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.3.4",
+  "version": "0.3.5",
   "pkgPath": "anime/src/id/kuronime.js",
   "hasCloudflare": false,
-  "notes": "v0.3.3: master HLS jadi jalur utama saat membuka episode — satu permintaan jawaban pemutar ditambah satu master, sekitar 1,5 detik. Sebelumnya semua host unduhan ikut diurai setiap kali episode dibuka (3-8 detik), yang membuat tombol putar menggantung dan memicu pesan timeout preparing download pada unduhan. Host unduhan (Mp4Upload/Pixeldrain) hanya dipakai bila master gagal; DoodStream dicoba paling akhir karena selalu 403 untuk permintaan biasa. Satu sesi CSRF dan satu pasangan kunci ECDH untuk seluruh episode. HLS kuroplayer 5 kualitas (240p-1080p). Domain bisa berpindah; atur di Pengaturan sumber. v0.3.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  "notes": "v0.3.3: master HLS jadi jalur utama saat membuka episode — satu permintaan jawaban pemutar ditambah satu master, sekitar 1,5 detik. Sebelumnya semua host unduhan ikut diurai setiap kali episode dibuka (3-8 detik), yang membuat tombol putar menggantung dan memicu pesan timeout preparing download pada unduhan. Host unduhan (Mp4Upload/Pixeldrain) hanya dipakai bila master gagal; DoodStream dicoba paling akhir karena selalu 403 untuk permintaan biasa. Satu sesi CSRF dan satu pasangan kunci ECDH untuk seluruh episode. HLS kuroplayer 5 kualitas (240p-1080p). Domain bisa berpindah; atur di Pengaturan sumber. v0.3.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.3.5: Unduhan diperbaiki: sebelumnya episode terunduh sebagai .ts tanpa header dan tanpa suara (tidak bisa diputar di Mangayomi/AnymeX). Kini unduhan memakai file MP4 dari Pixeldrain/Mp4Upload (1080p/720p/480p) yang diambil bersamaan dengan stream, sedangkan HLS hanya untuk menonton langsung."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -3672,25 +3672,30 @@ class DefaultExtension extends IdBaseProvider {
    *
    * Downloads: the variants are fMP4 (`#EXT-X-MAP` init segment, segments
    * disguised as .jpg). Mangayomi's HLS downloader only concatenates the
-   * segment lines — it skips EXT-X-MAP and has no audio support — so a
-   * downloaded episode had no header and no sound and would not play. The URL
-   * gets a `?kuro=stream` suffix (the CDN ignores it, verified) so it no longer
-   * ends in `.m3u8`: the app then refuses to download instead of writing a
-   * broken file. Streaming is unaffected; players detect HLS by content.
+   * segment lines into a .ts — it skips EXT-X-MAP and has no audio support —
+   * so a downloaded episode had no header and no sound and would not play.
+   * The URL therefore gets a `?kuro=stream` suffix (the CDN ignores it) so it
+   * no longer ends in `.m3u8` and is never picked for a download; players
+   * detect HLS by content, so streaming is unaffected. Downloads take the
+   * download hosts' MP4 instead (the app downloads the first MP4 in the list),
+   * resolved alongside the master: Pixeldrain answers without an extra fetch,
+   * so all three qualities cost about one second, in parallel.
    *
    * Headers stay minimal — the CDN answers without a Referer, and a wrong one
    * is the usual way to break these playlists.
    */
   async hlsVideos(answer, pageUrl) {
     // The HLS master is one request and always lists 240p-1080p, so it is what
-    // the player gets first: a few hundred ms, no extractor round trips.
-    //
-    // The download hosts (Mp4Upload/Pixeldrain) give MP4 files that Mangayomi
-    // can also *save*, but each one costs a sealed exchange plus an embed fetch;
-    // asking for all of them up front made an episode take many seconds and
-    // tripped the app's own 45 s download-prep timeout. They are therefore used
-    // only when the master yields nothing (see below), not on every open.
+    // the player gets first. The download hosts' MP4s (the only thing that
+    // downloads correctly) are resolved at the same time: Pixeldrain, ranked
+    // first, needs no extra fetch, so they add about nothing to the wait.
+    // (Up to 0.3.2 DoodStream came first and every host cost an embed fetch,
+    // which took many seconds and tripped the app's 45 s download-prep timeout.)
     const master = safeString(answer && answer.url);
+    const mirrorsLater = this.mirrorVideos(answer, pageUrl).catch(function (e) {
+      console.log("kuronime: host unduhan gagal: " + e);
+      return [];
+    });
     let variants = [];
     let text = "";
     if (/^https?:\/\//i.test(master)) {
@@ -3705,9 +3710,9 @@ class DefaultExtension extends IdBaseProvider {
       const headers = { "User-Agent": this.userAgent(), Referer: this.getBaseUrl() + "/" };
       const audio = kuroAudioRendition(master, text);
       const audios = audio ? [{ file: audio, label: "Audio" }] : [];
-      return variants.map(function (variant) {
+      const streams = variants.map(function (variant) {
         return {
-          url: variant.url,
+          url: kuroStreamOnly(variant.url),
           quality: qualityLabel(variant.quality, KURO_SERVERS[0], "Hardsub ID"),
           originalUrl: pageUrl,
           server: KURO_SERVERS[0],
@@ -3716,11 +3721,11 @@ class DefaultExtension extends IdBaseProvider {
           audios: audios,
         };
       });
+      return streams.concat(await mirrorsLater);
     }
 
-    // No usable master: fall back to the episode's download hosts, which is
-    // where MP4 files come from.
-    return this.mirrorVideos(answer, pageUrl);
+    // No usable master: the episode's download hosts are all there is.
+    return mirrorsLater;
   }
 
 
@@ -3791,7 +3796,15 @@ class DefaultExtension extends IdBaseProvider {
           const name = safeString(link.name) || safeString(link.host);
           return found.videos.map(function (video) {
             video.server = name;
-            video.quality = qualityLabel(resolutionOf(video.quality) || group.label, name, "Hardsub ID");
+            const resolution = resolutionOf(video.quality) || resolutionOf(group.label);
+            video.quality = qualityLabel(resolution || group.label, name, "Hardsub ID");
+            // Pixeldrain's /api/file/<id> has no extension, and the app only
+            // downloads a URL (or originalUrl) ending in a video extension.
+            // The hint goes in originalUrl; the real URL stays untouched.
+            const bare = safeString(video.url).replace(/[?#].*$/, "");
+            if (/^https?:\/\//i.test(bare) && !/\.(mp4|mkv|webm|m3u8)$/i.test(bare)) {
+              video.originalUrl = bare.replace(/\/+$/, "") + "/kuronime-" + (resolution || "video") + ".mp4";
+            }
             return video;
           });
         } catch (e) {
@@ -3964,7 +3977,16 @@ function p256Session() {
   };
 }
 
-/** Hosts whose download pages the shared extractors already understand. */
+/**
+ * An HLS variant URL that no longer ends in .m3u8, so Mangayomi never
+ * downloads it as a broken .ts (see hlsVideos); the CDN ignores the query.
+ */
+function kuroStreamOnly(url) {
+  const text = safeString(url);
+  if (!/\.m3u8?$/i.test(text)) return text;
+  return text + (text.indexOf("?") === -1 ? "?" : "&") + "kuro=stream";
+}
+
 /** Download hosts this source tries, in the order the site lists them. */
 const KURONIME_DL_HOSTS = /^(mp4upload|pixeldrain|doodstream|dood|playmogo|dsvplay)$/i;
 

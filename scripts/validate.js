@@ -81,10 +81,19 @@ function stripNonCode(code) {
   // True after operators, punctuation and opening brackets; false after any
   // value (identifier, number, closing bracket, string).
   let regexAllowed = true;
+  // The last few characters emitted, for the keyword check below. Joining the
+  // whole output for every character made this quadratic: once the shared
+  // helpers were inlined into every built file, validate took many minutes.
+  let recent = "";
+
+  function emit(text) {
+    out.push(text);
+    recent = (recent + text).slice(-10);
+  }
 
   function blank(text) {
     // Keep newlines so nothing downstream depends on line layout.
-    out.push(text.replace(/[^\n]/g, " "));
+    emit(text.replace(/[^\n]/g, " "));
   }
 
   while (i < source.length) {
@@ -149,14 +158,13 @@ function stripNonCode(code) {
       }
     }
 
-    out.push(ch);
+    emit(ch);
     i++;
     if (/\s/.test(ch)) continue;
     regexAllowed = !/[)\]}A-Za-z0-9_$]/.test(ch);
     if (!regexAllowed) {
       // `return /re/` and `typeof /re/` take a regex despite the letter before.
-      const tail = out.join("").slice(-10);
-      if (/(?:^|[^\w$])(?:return|typeof|case|in|of|new|delete|void|throw|do|else)$/.test(tail)) {
+      if (/(?:^|[^\w$])(?:return|typeof|case|in|of|new|delete|void|throw|do|else)$/.test(recent)) {
         regexAllowed = true;
       }
     }

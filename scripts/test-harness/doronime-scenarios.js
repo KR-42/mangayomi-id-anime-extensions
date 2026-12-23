@@ -602,9 +602,79 @@ async function acefileWithNoIdIsDropped() {
     "an unresolvable AceFile entry is dropped instead of listed broken");
 }
 
+
+/**
+ * Some links skip the shortener: /go answers straight with the file host
+ * (drive.google.com/uc?... or acefile.co/f/<n>). That is the destination, not a
+ * gate, so it plays without any WebView; an AceFile landing resolves through
+ * resource_check to the same Drive file.
+ */
+async function directFileHostIsNotAGate() {
+  const webview = [];
+  const rt = createRuntime({
+    code: fs.readFileSync(BUILT, "utf8"),
+    source: {
+      name: "Doronime", id: 441062476, baseUrl: "https://doronime.id", lang: "id",
+      typeSource: "single", itemType: 1, version: "0.0.0", pkgPath: "anime/src/id/doronime.js",
+    },
+    globals: {
+      evaluateJavascriptViaWebview: async function (url) {
+        webview.push(url);
+        return "";
+      },
+    },
+    transport: async function (method, url, headers) {
+      if (url === "https://doronime.id" + EPISODE) {
+        return {
+          status: 200,
+          headers: {},
+          body: '<div id="contentLink"><div class="Download__container">' +
+            '<div class="Download__group"><div class="Download__group-title">1080p</div><div class="Download__link">' +
+            '<span><a href="https://doronime.id/download?id=direct1080"><span class="d-none d-md-block">GDrive</span></a></span>' +
+            '</div></div>' +
+            '<div class="Download__group"><div class="Download__group-title">720p</div><div class="Download__link">' +
+            '<span><a href="https://doronime.id/download?id=direct720"><span class="d-none d-md-block">GDrive</span></a></span>' +
+            "</div></div></div></div>",
+        };
+      }
+      if (method === "GET" && url.indexOf("https://doronime.id/download?id=") === 0) {
+        return {
+          status: 200,
+          headers: { "set-cookie": "uuid=u; path=/, doronime_session=s; path=/; httponly" },
+          body: '<meta name="csrf-token" content="tok">',
+        };
+      }
+      if (method === "POST" && url === "https://doronime.id/safelink") {
+        const which = /Referer/.test(JSON.stringify(headers)) && /direct720/.test(headers.Referer) ? "ace" : "gd";
+        return { status: 200, headers: {}, body: '{"message":"Menuju Link","data":{"url":"https://doronime.id/go/' + which + '"}}' };
+      }
+      if (method === "GET" && url === "https://doronime.id/go/gd") {
+        return { status: 302, headers: { location: "https://drive.google.com/uc?export=download&id=DIRECTDRIVE1080" }, body: "" };
+      }
+      if (method === "GET" && url === "https://doronime.id/go/ace") {
+        return { status: 302, headers: { location: "https://acefile.co/f/102682933/doronime-episode-02" }, body: "" };
+      }
+      if (url.indexOf("https://acefile.co/service/resource_check/102682933/") === 0) {
+        return { status: 200, headers: {}, body: '{"code":200,"data":"ACEDRIVE720"}' };
+      }
+      if (method === "GET" && url.indexOf("https://drive.usercontent.google.com/download") === 0) {
+        return { status: 206, headers: { "content-type": "application/octet-stream" }, body: "\u001aE" };
+      }
+      throw new Error("unexpected request " + method + " " + url);
+    },
+  });
+  const videos = await rt.extension.getVideoList(EPISODE);
+  ok(webview.length === 0, "a direct file host needs no WebView, got " + webview.join(" | "));
+  ok(videos.some((v) => /id=DIRECTDRIVE1080&/.test(v.url) && v.quality.indexOf("1080p") === 0),
+    "a /go straight to drive.google.com plays as 1080p, got " + videos.map((v) => v.quality + " " + v.url).join(" | "));
+  ok(videos.some((v) => /id=ACEDRIVE720&/.test(v.url) && v.quality.indexOf("720p") === 0),
+    "a /go straight to acefile.co plays its Drive file as 720p, got " + videos.map((v) => v.quality + " " + v.url).join(" | "));
+}
+
 (async () => {
   const scenarios = [
     ["chainProducesPlayableDriveUrls", chainProducesPlayableDriveUrls],
+    ["directFileHostIsNotAGate", directFileHostIsNotAGate],
     ["headlineOrderFollowsQualityPreference", headlineOrderFollowsQualityPreference],
     ["brokenChainExplainsItself", brokenChainExplainsItself],
     ["acefileOnlyIsReported", acefileOnlyIsReported],

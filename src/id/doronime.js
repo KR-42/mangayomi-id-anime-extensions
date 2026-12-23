@@ -40,10 +40,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.7",
+  "version": "0.1.8",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.6: pesan error menyebut langkah yang gagal (halaman unduhan, safelink, /go, Google Drive) plus petunjuk DNS Pribadi bila situs terblokir; tanggal episode juga muncul di AnymeX; label AceFile disamakan dengan GDrive. v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.6: pesan error menyebut langkah yang gagal (halaman unduhan, safelink, /go, Google Drive) plus petunjuk DNS Pribadi bila situs terblokir; tanggal episode juga muncul di AnymeX; label AceFile disamakan dengan GDrive. v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode yang tautannya langsung mengarah ke Google Drive atau AceFile (tanpa pemendek) kini bisa diputar; sebelumnya dianggap gerbang iklan dan gagal."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -119,6 +119,8 @@ function doroStepError(step, detail) {
 
 /** Shorteners that only resolve inside a browser (see gateViaWebview). */
 const DORO_GATE_HOSTS = /^(.*\.)?(teknosimple|bahasteknologi|litetekno)\.com$/i;
+// Hosts /go may point at directly; their URL is the file, not a gate.
+const DORO_FILE_HOSTS = /^(drive\.google\.com|drive\.usercontent\.google\.com|drive\.mekatik\.my\.id|(www\.)?acefile\.co)$/i;
 
 const DORO_MONTHS = {
   jan: 0, feb: 1, mar: 2, apr: 3, may: 4, mei: 4, jun: 5, jul: 6,
@@ -492,6 +494,11 @@ class DefaultExtension extends IdBaseProvider {
     });
     const location = this.headerOf(go, "location");
     if (!location) throw doroStepError("/go", "HTTP " + (go ? go.statusCode : "-") + " tanpa pengalihan");
+    // Some links skip the shortener and /go answers with the file host itself
+    // (seen Dec 2026: drive.google.com/uc?... and acefile.co/f/<n>). That is
+    // already the destination, not a gate.
+    const absolute = resolveUrl(origin, location);
+    if (DORO_FILE_HOSTS.test(hostOf(absolute))) return { target: absolute };
     // The older shortener puts the destination in ?url=; the newer one is a
     // plain alias that only a browser can cash in.
     const encoded = /[?&]url=([^&]+)/.exec(location);
@@ -783,7 +790,14 @@ class DefaultExtension extends IdBaseProvider {
         lastFailure = String((e && e.message) || e);
         throw e;
       }
-      const direct = self.driveDirect(target);
+      let direct = self.driveDirect(target);
+      const aceId = /acefile\.co\/f\/(\d+)/.exec(target);
+      if (!direct && aceId) {
+        // A Drive-labelled link that lands on AceFile names the same Drive
+        // file through AceFile's public resource_check.
+        const driveId = await self.acefileDriveId(aceId[1]);
+        if (driveId) direct = self.driveDirect("https://drive.google.com/uc?export=download&id=" + driveId);
+      }
       if (!direct) {
         if (target) console.log("doronime: bukan tautan Google Drive: " + target);
         lastFailure = target ? "tujuan bukan Google Drive (" + hostOf(target) + ")" : "gerbang iklan tidak selesai";

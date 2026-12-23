@@ -92,7 +92,7 @@
 | **Anichin (Donghua)** 🐉 | `0.1.5` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **AnimeXin (Donghua)** 🐉 | `0.1.6` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
 | **Donghive (Donghua)** 🐉🆕 | `0.1.0` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
-| **Doronime** | `0.1.7` | ✅ Bisa | 🟢 1080p | 21 Des 2026 |
+| **Doronime** | `0.1.8` | ✅ Bisa | 🟢 1080p | 23 Des 2026 |
 | **Sokuja** 🆕 | `0.1.0` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
 | **Nimegami** 🆕 | `0.1.0` | ✅ Bisa | 🟢 1080p | 22 Des 2026 |
 | **Kuramanime** 🆕 | `0.1.0` | ✅ Bisa | 🟡 720p | 22 Des 2026 |
@@ -192,6 +192,7 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 | **Donghive (Donghua)** | Episode baru sering hanya punya server Dailymotion dulu (tidak bisa diputar di luar pemutar Dailymotion); server D-Tube/OK.ru biasanya menyusul. Judul yang sama biasanya juga ada di **Anichin**, yang servernya lebih lengkap. |
 | **Nimegami** | Sebagian episode (terutama yang diambil dari fansub lain) hanya tersedia di situs unduhan seperti Filesim, LetsUp, atau Mega, jadi tidak bisa diputar. Subtitle HiAnime tidak ikut terunduh; saat menonton hasil unduhan, video tampil tanpa subtitle. |
 | **Kuramanime** | Domainnya diblokir ISP: aktifkan **DNS Pribadi** di Android (mis. `dns.google`), kalau tidak daftar anime kosong. Video dibaca dari pemutar situs lewat WebView, jadi membuka episode butuh beberapa detik. Kualitas maksimal 720p. |
+| **Doronime** | Situs unduhan: episode terbaru lancar, tetapi banyak berkas Google Drive episode lama sudah dihapus pengunggahnya, jadi episode itu tidak bisa diputar (pesan error menyebut "berkas Google Drive tidak bisa diakses"). Sebagian tautan lewat gerbang iklan yang hanya bisa diselesaikan di WebView; bila gagal, buka episode lewat WebView dan unduh manual. Membuka banyak episode dalam waktu singkat bisa membuat situs menolak sementara (coba lagi beberapa menit kemudian). |
 | **Animangahub** | Situs selalu meminta verifikasi Cloudflare, jadi data dibaca lewat WebView aplikasi. Halaman pertama butuh beberapa detik; setelah itu hasilnya disimpan sementara (daftar 5 menit, detail dan episode 30 menit), jadi membuka ulang terasa cepat. Bila muncul error, ketuk **WebView**, tunggu sampai halaman situs tampil, kembali, lalu muat ulang. |
 
 </div>

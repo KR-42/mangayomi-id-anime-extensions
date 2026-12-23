@@ -32,15 +32,19 @@
 > [**kr-42.github.io/mangayomi-id-anime-extensions**](https://kr-42.github.io/mangayomi-id-anime-extensions/).
 
 > [!TIP]
-> **Pakai AnymeX?** Ekstensi ini juga bisa dipakai di [**AnymeX**](https://github.com/RyanYuuki/AnymeX)
-> dan berjalan normal seperti di Mangayomi. Cukup tambahkan URL index yang sama
-> (lihat [Pasang Manual](#pasang-manual)) di pengaturan repo ekstensi AnymeX.
+> **Pakai AnymeX?** Ekstensi ini juga bisa dipakai di [**AnymeX**](https://github.com/RyanYuuki/AnymeX).
+> Tambahkan URL index yang sama (lihat [Pasang Manual](#pasang-manual)) di tab **Mangayomi** pada pengaturan ekstensi AnymeX.
+
+> [!WARNING]
+> **AnymeX 3.2.x punya bug pada repo Mangayomi**: daftar repo tampil kosong setelah aplikasi dibuka ulang,
+> URL yang sudah pernah dimasukkan ditolak, dan tombol update ekstensi tidak pernah muncul.
+> Ini bug AnymeX, bukan repo ini. Cara mengatasinya ada di [**Pakai AnymeX**](#anymex).
 
 <div align="center">
 
 ### ✦ Navigasi Cepat ✦
 
-[📲 Pasang Sekali Ketuk](#pasang-sekali-ketuk) • [🗂️ Daftar Sumber](#daftar-sumber) • [🛠️ Pasang Manual](#pasang-manual) • [⚠️ Masalah](#masalah) • [⬇️ Download](#download) • [💬 Lapor / Feedback](#feedback) • [⚖️ Disclaimer](#disclaimer)
+[📲 Pasang Sekali Ketuk](#pasang-sekali-ketuk) • [🗂️ Daftar Sumber](#daftar-sumber) • [🛠️ Pasang Manual](#pasang-manual) • [📱 AnymeX](#anymex) • [⚠️ Masalah](#masalah) • [⬇️ Download](#download) • [💬 Lapor / Feedback](#feedback) • [⚖️ Disclaimer](#disclaimer)
 
 </div>
 
@@ -139,6 +143,32 @@ Link di perpustakaan disimpan **relatif**, jadi ganti domain **tidak** menghilan
 Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru punya tampilan yang berbeda, [**lapor bug**](https://github.com/KR-42/mangayomi-id-anime-extensions/issues/new) atau minta di [**Discussions**](https://github.com/KR-42/mangayomi-id-anime-extensions/discussions) supaya ekstensinya diperbarui ke domain baru.
 
 </details>
+
+---
+
+<a id="anymex"></a>
+
+## 📱 Pakai AnymeX
+
+1. Buka **AnymeX** → pengaturan **Extensions** → tab **Mangayomi** → **Anime** → **Add Repo**.
+2. Tempel URL index yang sama seperti di [Pasang Manual](#pasang-manual), lalu pasang sumber dari daftar ekstensi.
+
+> [!WARNING]
+> **Bug AnymeX 3.2.x pada repo Mangayomi** (ditemukan di 3.2.0 dan 3.2.3; masalahnya ada di AnymeX, bukan di repo ini):
+>
+> | Gejala | Yang terjadi | Cara mengatasi |
+> |:---|:---|:---|
+> | Daftar repo **kosong** setelah AnymeX dibuka ulang | Repo tetap tersimpan dan ekstensi yang terpasang tetap berjalan; hanya daftarnya yang tidak ditampilkan. | Tidak perlu apa-apa. |
+> | **"Could not save repository"** (3.2.3) atau "1 repo added" tapi tidak muncul apa-apa (3.2.0) | URL yang sudah pernah dimasukkan diabaikan diam-diam. | Tambahkan **varian URL** yang belum pernah dimasukkan (di bawah tabel ini). |
+> | Tombol **update tidak pernah muncul** | AnymeX tidak pernah membandingkan versi ekstensi Mangayomi yang terpasang. | **Copot** ekstensinya lalu **pasang lagi**; periksa ulang _Pengaturan sumber_ setelahnya. |
+>
+> Varian URL (isinya sama persis dengan URL utama):
+>
+> ```text
+> https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/refs/heads/main/anime_index.json
+> ```
+>
+> Kalau varian itu juga sudah pernah dimasukkan, ganti `refs/heads/main` dengan `HEAD`.
 
 ---
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ekstensi Anime Sub Indo untuk Mangayomi &amp; AnymeX · ID Anime Extensions</title>
-  <meta name="description" content="Ekstensi anime Indonesia (sub Indo) untuk Mangayomi dan AnymeX: Otakudesu, Samehadaku, Kuronime, Oploverz, Anoboy, AnimeIndo, dan donghua Anichin &amp; AnimeXin. Gratis, streaming dan unduh sampai 1080p, pasang sekali ketuk.">
+  <meta name="description" content="Ekstensi anime Indonesia (sub Indo) untuk Mangayomi dan AnymeX: Otakudesu, Samehadaku, Kuronime, Oploverz, Anoboy, Kuramanime, Nimegami, dan donghua Anichin &amp; AnimeXin. Gratis, streaming dan unduh sampai 1080p, pasang sekali ketuk.">
   <link rel="canonical" href="https://kr-42.github.io/mangayomi-id-anime-extensions/">
   <meta name="theme-color" content="#7c3aed">
   <meta property="og:type" content="website">
@@ -48,7 +48,7 @@
           {
             "@type": "Question",
             "name": "Apakah ekstensi anime sub Indo ini bisa dipakai di AnymeX?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Bisa. AnymeX memakai format ekstensi yang sama dengan Mangayomi. Buka pengaturan Ekstensi di AnymeX, tambahkan repo anime, lalu tempel URL anime_index.json yang sama." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Bisa. AnymeX memakai format ekstensi yang sama dengan Mangayomi: buka pengaturan Ekstensi di AnymeX, pilih Mangayomi, tambahkan repo anime, lalu tempel URL anime_index.json yang sama. AnymeX 3.2.x punya bug pada repo Mangayomi: daftar repo tampil kosong setelah aplikasi dibuka ulang, URL yang sudah pernah dimasukkan ditolak, dan pembaruan ekstensi tidak pernah muncul. Ekstensi yang terpasang tetap berjalan; untuk memperbaruinya, copot lalu pasang ulang." }
           },
           {
             "@type": "Question",
@@ -274,6 +274,10 @@
       border-left: 3px solid var(--warn); padding: 10px 14px; border-radius: 0 8px 8px 0;
     }
     .callout b { color: var(--text-1); }
+    .callout ul { margin: 6px 0 0; padding-left: 18px; }
+    .callout li { margin-top: 4px; }
+    .callout .url { margin-top: 6px; }
+    .callout .url code { font-size: 11.5px; }
 
     /* ekstensi */
     .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
@@ -447,7 +451,7 @@
   <section class="block" id="pasang">
     <div class="wrap">
       <div class="sec-head"><span class="num">01</span><h2>Pasang</h2></div>
-      <p class="lead">Repo cukup ditambahkan sekali. Setelah itu, pembaruan ekstensi muncul sendiri di aplikasi.</p>
+      <p class="lead">Repo cukup ditambahkan sekali. Setelah itu, pembaruan ekstensi muncul sendiri di Mangayomi. Pengguna AnymeX, baca catatan di panel manual.</p>
       <div class="install">
         <div class="panel">
           <h3>Mangayomi</h3>
@@ -463,7 +467,7 @@
           <h3>Manual · Mangayomi &amp; AnymeX</h3>
           <p class="sub">Tempel URL repo ini di pengaturan repo ekstensi.</p>
           <ol class="steps">
-            <li><b>Mangayomi:</b> Jelajahi → Ekstensi → Anime → ikon <b>+</b> (Extension repos).<br><b>AnymeX:</b> pengaturan Ekstensi → tambah repo anime.</li>
+            <li><b>Mangayomi:</b> Jelajahi → Ekstensi → Anime → ikon <b>+</b> (Extension repos).<br><b>AnymeX:</b> pengaturan Extensions → tab <b>Mangayomi</b> → Anime → <b>Add Repo</b>.</li>
             <li>Tempel URL berikut, lalu simpan.
               <div class="url">
                 <code id="repo-url">https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/anime_index.json</code>
@@ -472,6 +476,18 @@
             </li>
             <li>Pilih sumber di daftar ekstensi, lalu ketuk <b>Pasang</b>.</li>
           </ol>
+          <div class="callout warn"><b>⚠️ Bug AnymeX (3.2.x).</b> Ini bug AnymeX, bukan repo ini.
+            <ul>
+              <li>Daftar repo Mangayomi tampil <b>kosong</b> setelah AnymeX dibuka ulang. Ekstensi yang terpasang tidak hilang.</li>
+              <li>URL yang pernah dimasukkan <b>ditolak</b> ("Could not save repository"). Untuk menambah ulang, pakai varian URL ini:
+                <div class="url">
+                  <code id="repo-url-alt">https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/refs/heads/main/anime_index.json</code>
+                  <button class="copy" type="button" data-copy="repo-url-alt">Salin</button>
+                </div>
+              </li>
+              <li>Tombol <b>update tidak pernah muncul</b>. Untuk memperbarui, copot ekstensinya lalu pasang lagi; periksa ulang pengaturan sumbernya setelah itu.</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
@@ -480,7 +496,7 @@
   <section class="block" id="ekstensi">
     <div class="wrap">
       <div class="sec-head"><span class="num">02</span><h2>Ekstensi</h2></div>
-      <p class="lead">Repo ini berisi ekstensi untuk situs anime sub Indo populer: <b>Otakudesu</b>, <b>Samehadaku</b>, <b>Kuronime</b>, <b>Oploverz</b>, <b>Anoboy</b>, <b>AnimeIndo</b>, <b>Anibatch</b>, <b>Animangahub</b>, <b>Astronime</b>, dan <b>Nonton Anime ID</b>, serta donghua sub Indo dari <b>Anichin</b> dan <b>AnimeXin</b>. Semuanya bisa dipakai di Mangayomi maupun AnymeX. Daftar di bawah dibaca langsung dari repo, jadi versinya selalu sama dengan yang ditawarkan aplikasi.</p>
+      <p class="lead">Repo ini berisi ekstensi untuk situs anime sub Indo populer: <b>Otakudesu</b>, <b>Samehadaku</b>, <b>Kuronime</b>, <b>Oploverz</b>, <b>Anoboy</b>, <b>AnimeIndo</b>, <b>Anibatch</b>, <b>Animangahub</b>, <b>Astronime</b>, <b>Nonton Anime ID</b>, <b>Kuramanime</b>, <b>Nimegami</b>, dan <b>Sokuja</b>, serta donghua sub Indo dari <b>Anichin</b>, <b>AnimeXin</b>, dan <b>Donghive</b>. Semuanya bisa dipakai di Mangayomi maupun AnymeX. Daftar di bawah dibaca langsung dari repo, jadi versinya selalu sama dengan yang ditawarkan aplikasi.</p>
 
       <div class="toolbar">
         <label class="search">
@@ -519,7 +535,8 @@
         <details>
           <summary>Apakah ekstensi anime sub Indo ini bisa dipakai di AnymeX?</summary>
           <div class="ans">
-            <p>Bisa. AnymeX memakai format ekstensi yang sama dengan Mangayomi. Buka pengaturan <b>Ekstensi</b> di AnymeX, tambahkan repo anime, lalu tempel URL <code>anime_index.json</code> yang sama seperti di atas.</p>
+            <p>Bisa. AnymeX memakai format ekstensi yang sama dengan Mangayomi. Buka pengaturan <b>Ekstensi</b> di AnymeX, pilih tab <b>Mangayomi</b>, tambahkan repo anime, lalu tempel URL <code>anime_index.json</code> yang sama seperti di atas.</p>
+            <p><b>Perhatian:</b> AnymeX 3.2.x punya bug pada repo Mangayomi. Daftar repo tampil kosong setelah aplikasi dibuka ulang, URL yang sudah pernah dimasukkan ditolak, dan tombol update tidak pernah muncul. Ekstensi yang terpasang tetap berjalan. Untuk menambah ulang repo, pakai varian URL di <a href="#pasang">panel manual</a>; untuk memperbarui ekstensi, copot lalu pasang ulang.</p>
           </div>
         </details>
         <details>
@@ -553,6 +570,7 @@
           <div class="ans">
             <p>Muat ulang daftar ekstensi (tarik ke bawah di halaman Ekstensi). GitHub menyimpan salinan lama beberapa menit, jadi versi baru bisa terlambat muncul.</p>
             <p>Mangayomi dan AnymeX memperbarui ekstensi secara terpisah, jadi periksa keduanya bila kamu memakai dua aplikasi itu.</p>
+            <p>Di <b>AnymeX</b> tombol update ekstensi Mangayomi memang tidak pernah muncul karena bug AnymeX. Copot ekstensinya, lalu pasang lagi untuk mendapat versi terbaru.</p>
           </div>
         </details>
         <details>
@@ -583,7 +601,7 @@
     "Otaku Desu": "Salah satu situs anime sub Indo terbesar, berisi anime ongoing dan tamat.",
     "Samehadaku": "Situs anime sub Indo populer dengan katalog besar.",
     "AnimeIndo": "Anime sub Indo rilisan terbaru dan daftar anime populer.",
-    "Nonton Anime ID": "Katalog kecil, didominasi donghua.",
+    "Nonton Anime ID": "Situs resmi baru Nonton Anime ID dengan katalog anime sub Indo yang besar.",
     "Anibatch": "Anime sub Indo dengan koleksi batch, dari rilisan musiman sampai judul lama.",
     "Kuronime": "Anime sub Indo musiman dan judul populer.",
     "Oploverz": "Anime sub Indo musiman, dengan daftar seri pilihan di tab Populer.",
@@ -592,7 +610,11 @@
     "Astronime": "Anime sub Indo rilisan musiman.",
     "Anichin (Donghua)": "Khusus donghua (animasi China) sub Indo.",
     "AnimeXin (Donghua)": "Khusus donghua, dengan subtitle Indonesia dan Inggris.",
+    "Donghive (Donghua)": "Khusus donghua sub Indo. Episode terbaru kadang baru punya server yang belum bisa diputar.",
     "Doronime": "Situs anime batch untuk diunduh. Masih tahap pengembangan.",
+    "Sokuja": "Fansub anime sub Indo, video MP4 langsung sampai 1080p tanpa iklan.",
+    "Nimegami": "Katalog sekitar 4.500 judul anime sub Indo, termasuk judul lama.",
+    "Kuramanime": "Katalog besar anime sub Indo. Butuh DNS Pribadi karena domainnya diblokir ISP.",
     "Nekopoi": "Anime hentai, JAV, dan animasi dewasa sub Indo (18+)."
   };
   /* Sumber yang masih dikembangkan: ditandai "Under construction". */

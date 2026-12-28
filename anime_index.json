@@ -1,5 +1,27 @@
 [
   {
+    "name": "Alqanime",
+    "id": 428367009,
+    "baseUrl": "https://alqanime.net",
+    "lang": "id",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/icons/alqanime.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": false,
+    "hasCloudflare": true,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/alqanime.js",
+    "apiUrl": "",
+    "version": "0.1.0",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Situs unduhan anime sub Indo. Video MP4 sampai 1080p dari AceFile (berkas Google Drive) dan PixelDrain; keduanya bisa diunduh. ReShare dan GoFile tidak dipakai (ReShare memakai captcha, GoFile butuh token khusus situsnya). Episode lama sering hanya tersedia sebagai batch atau folder, atau berkasnya sudah dihapus, jadi tidak bisa diputar."
+  },
+  {
     "name": "Anibatch",
     "id": 276261939,
     "baseUrl": "https://www.animebatch.id",

@@ -1,0 +1,13 @@
+{
+  "source": "Alqanime",
+  "captured": "2026-12-28",
+  "note": "Real pages from alqanime.net. Popular and latest both serve latest.html (the popular page is mostly adult titles). Every series page is served by detail.html (Yozakura-san Chi no Daisakusen 2nd Season Part 2, whose blocks link AceFile, ReShare and GoFile only). Every AceFile resource_check answers the Google Drive id of episode 1 at 1080p, and every Drive range request answers 206. search.html is the result for 'naruto'.",
+  "responses": [
+    { "url": "https://alqanime.net/advanced-search/?order=popular", "file": "latest.html" },
+    { "url": "https://alqanime.net/advanced-search/?order=update", "file": "latest.html" },
+    { "url": "https://alqanime.net/?s=naruto", "file": "search.html" },
+    { "match": "^https://acefile\\.co/service/resource_check/\\d+/$", "file": "resource_check.json" },
+    { "match": "^https://drive\\.usercontent\\.google\\.com/download;\\.mp4\\?id=[A-Za-z0-9_-]+&export=download&confirm=t$", "status": 206, "file": "drive-range.bin" },
+    { "match": "^https://alqanime\\.net/[a-z0-9-]+/$", "file": "detail.html" }
+  ]
+}

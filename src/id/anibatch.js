@@ -16,10 +16,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.8",
+  "version": "0.1.9",
   "pkgPath": "anime/src/id/anibatch.js",
   "hasCloudflare": true,
-  "notes": "Pencarian hanya satu halaman, sesuai situs. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: episode bisa diunduh (tombol unduh Mangayomi). Server BerkasDrive (1080p/720p/480p/360p, sekitar 2 MB/s) dan HiAnime (file .mp4 dengan subtitle Indonesia) kini bisa diunduh. Unduhan mengikuti Kualitas yang diutamakan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode lebih cepat terbuka: empat server dimuat bersamaan (sebelumnya dua)."
+  "notes": "Pencarian hanya satu halaman, sesuai situs. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: episode bisa diunduh (tombol unduh Mangayomi). Server BerkasDrive (1080p/720p/480p/360p, sekitar 2 MB/s) dan HiAnime (file .mp4 dengan subtitle Indonesia) kini bisa diunduh. Unduhan mengikuti Kualitas yang diutamakan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode lebih cepat terbuka: empat server dimuat bersamaan (sebelumnya dua). v0.1.9: Server Filedon dari daftar unduhan situs kini ikut ditawarkan (sering satu-satunya 1080p selain BerkasDrive), dan server Komikcast/Desustream yang lewat relay situs kini terbaca. Catatan: banyak episode memang hanya tersedia sampai 720p di situsnya."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -234,8 +234,9 @@ class DefaultExtension extends IdBaseProvider {
 
     const self = this;
     const pageUrl = this.resolve(path);
-    // Four at a time: a JoJo episode lists a dozen embeds (5 s at two).
-    const found = await this.mapLimit(embeds, 4, function (embed) {
+    // Six at a time: with Filedon's download links an episode can list a
+    // dozen embeds (6 s at four).
+    const found = await this.mapLimit(embeds, 6, function (embed) {
       return self.resolveEmbed(embed, path, pageUrl);
     });
     const results = [];
@@ -468,11 +469,15 @@ function anibatchEmbeds(links, episode) {
   const out = [];
   for (let i = 0; i < links.length; i++) {
     const link = links[i];
-    if (!link || link.mode !== "embed" || link.episode !== episode) continue;
+    if (!link || link.episode !== episode) continue;
     if (link.kind !== "episode" && link.kind !== "movie") continue;
     if (/\.(rar|zip|7z)$/i.test(safeString(link.filename))) continue;
     const url = anibatchUnwrap(safeString(link.playUrl || link.url));
     if (!url) continue;
+    // Many files are listed only as download links ("external"). Filedon's
+    // file page plays like its embed (often the only 1080p), so those are
+    // offered as a server too; the other download hosts have no player.
+    if (link.mode !== "embed" && !(link.mode === "external" && /^https?:\/\/filedon\.[a-z]+\/(view|embed)\//i.test(url))) continue;
     const berkas = /\/hal\/streaming\//.test(url) && !!link.id;
     const server = berkas ? "BerkasDrive" : anibatchServer(link, url);
     const quality = resolutionOf(link.quality);
@@ -484,9 +489,14 @@ function anibatchEmbeds(links, episode) {
   return out;
 }
 
-/** `https://<x>.workers.dev/https://desustream.net/...` proxies the inner URL. */
+/**
+ * `https://<x>.workers.dev/https://desustream.net/...` and
+ * `https://<n>.edgerelay.cc/animebatch/sr/https://desustream.net/...` proxy
+ * the inner URL, which the shared extractors read directly.
+ */
 function anibatchUnwrap(url) {
-  const match = /^https?:\/\/[^/]+\.workers\.dev\/(https?:\/\/.+)$/i.exec(url);
+  const match = /^https?:\/\/[^/]+\.workers\.dev\/(https?:\/\/.+)$/i.exec(url) ||
+    /^https?:\/\/[^/]*edgerelay\.cc\/[^/]+\/sr\/(https?:\/\/.+)$/i.exec(url);
   return match ? match[1] : url;
 }
 

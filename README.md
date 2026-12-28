@@ -9,7 +9,7 @@ Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.c
   </picture>
 </a>
 
-**[Pasang ke Mangayomi](https://kr-42.github.io/mangayomi-id-anime-extensions/add.html)** · [Website](https://kr-42.github.io/mangayomi-id-anime-extensions/) · [Lisensi Apache 2.0](LICENSE) · ![Stars](https://img.shields.io/github/stars/KR-42/mangayomi-id-anime-extensions?style=flat&color=6d28d9&label=stars)
+**[Pasang ke Mangayomi](https://kr-42.github.io/mangayomi-id-anime-extensions/add.html)** · Website: [Kamar 3D](https://kr-42.github.io/mangayomi-id-anime-extensions/3d/) atau [simpel](https://kr-42.github.io/mangayomi-id-anime-extensions/simple.html) · [Lisensi Apache 2.0](LICENSE) · ![Stars](https://img.shields.io/github/stars/KR-42/mangayomi-id-anime-extensions?style=flat&color=6d28d9&label=stars)
 
 Ditulis dalam JavaScript sesuai format ekstensi resmi Mangayomi. Ekstensi hanya membaca halaman publik situs sumbernya.
 
@@ -272,7 +272,10 @@ npm run build      # inline src-shared/ ke javascript/anime/src/id/
 npm run generate   # tulis ulang anime_index.json
 npm run check      # lint + validate + test harness
 npm run test:live  # jalankan test yang sama ke situs asli
+npm run web3d      # perbarui data web 3D (3d/data.js) setelah versi, README, atau simple.html berubah
 ```
+
+Website: `index.html` adalah halaman pilihan, `simple.html` tampilan simpel, `3d/` kamar 3D (Three.js dan GSAP disertakan di `3d/vendor/`).
 
 Jangan edit `javascript/anime/src/id/*.js` langsung — itu hasil `npm run build`.
 Panduan menambah sumber: [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).

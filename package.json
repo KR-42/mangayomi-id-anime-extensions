@@ -12,7 +12,8 @@
     "test": "node scripts/test-shared.js && node scripts/test-harness/run.js && node scripts/test-harness/nekopoi-scenarios.js && node scripts/test-harness/doronime-scenarios.js && node scripts/test-harness/kuronime-scenarios.js && node scripts/test-harness/animangahub-scenarios.js && node scripts/test-harness/domain-scenarios.js",
     "test:shared": "node scripts/test-shared.js",
     "test:live": "node scripts/test-harness/run.js --live",
-    "check": "npm run lint && npm run validate && npm run test"
+    "check": "npm run lint && npm run validate && npm run test",
+    "web3d": "python -I scripts/build-3d-data.py"
   },
   "devDependencies": {
     "linkedom": "^0.18.15"

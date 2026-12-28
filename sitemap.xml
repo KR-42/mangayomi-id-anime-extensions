@@ -4,4 +4,12 @@
     <loc>https://kr-42.github.io/mangayomi-id-anime-extensions/</loc>
     <changefreq>weekly</changefreq>
   </url>
+  <url>
+    <loc>https://kr-42.github.io/mangayomi-id-anime-extensions/simple.html</loc>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://kr-42.github.io/mangayomi-id-anime-extensions/3d/</loc>
+    <changefreq>weekly</changefreq>
+  </url>
 </urlset>

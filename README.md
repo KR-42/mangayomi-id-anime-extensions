@@ -36,6 +36,9 @@ Lebih suka cara manual? Lihat [Pasang manual](#pasang-manual): cukup tempel URL 
 
 ## Daftar sumber
 
+<details>
+<summary><b>Lihat 20 sumber (versi, kualitas, tanggal update)</b></summary>
+
 | Sumber | Versi | Kualitas maks. | Unduh | Diperbarui |
 |:---|:---|:---|:---|:---|
 | **Otaku Desu** | `0.3.10` | `1080p` | Bisa | 21 Des 2026 |
@@ -58,6 +61,8 @@ Lebih suka cara manual? Lihat [Pasang manual](#pasang-manual): cukup tempel URL 
 | **Alqanime** | `0.1.0` | `1080p` | Bisa | 28 Des 2026 |
 | **AnimeSail** | `0.1.0` | `1080p` | Bisa | 28 Des 2026 |
 | **Nekopoi** · 18+ | `0.2.15` | `720p` | Bisa | 21 Des 2026 |
+
+</details>
 
 Sumber bertanda "(Donghua)" khusus donghua (animasi China).
 
@@ -141,6 +146,9 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 
 > Sumber yang tidak ada di tabel ini belum punya masalah yang diketahui.
 
+<details>
+<summary><b>Lihat masalah per sumber</b></summary>
+
 | Sumber | Masalah |
 |:---|:---|
 | **Otaku Desu** | Situs pindah ke **otakudesu.show** (v0.3.9). Kalau kolom Domain situs di Pengaturan sumber masih berisi otakudesu.blog, kosongkan. |
@@ -159,6 +167,8 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 | **Nekopoi** · 18+ | Konten dewasa (18+/NSFW). Situs diblokir lewat DNS operator: pakai **DNS Pribadi** Android, mis. `dns.adguard-dns.com`. Domain bisa berpindah; ekstensi mengikuti pengalihan domain lama secara otomatis, atau atur di Pengaturan sumber. Sebagian episode yang hanya punya server Playmogo dibuka lewat WebView aplikasi karena server itu memasang verifikasi Cloudflare. |
 | **Animangahub** | Situs selalu meminta verifikasi Cloudflare, jadi data dibaca lewat WebView aplikasi. Halaman pertama butuh beberapa detik; setelah itu hasilnya disimpan sementara (daftar 5 menit, detail dan episode 30 menit), jadi membuka ulang terasa cepat. Bila muncul error, ketuk **WebView**, tunggu sampai halaman situs tampil, kembali, lalu muat ulang. |
 
+</details>
+
 Menemukan masalah lain? [Lapor di sini](#feedback).
 
 ---
@@ -173,7 +183,8 @@ Menemukan masalah lain? [Lapor di sini](#feedback).
 - **Kualitas mana yang diunduh?** Mangayomi tidak menanyakan kualitas saat mengunduh; ia mengambil video **teratas** di daftar. Urutan itu mengikuti **Pengaturan sumber → Kualitas yang diutamakan** (bawaan: tertinggi dulu). Untuk unduhan hemat kuota, hilangkan centang 1080p/720p sebelum mengunduh.
 - Mangayomi selalu mendahulukan file **.mp4** daripada stream HLS. Di **Otaku Desu** file Pixeldrain tersedia dari 360p sampai 1080p, jadi unduhan mengikuti **Kualitas yang diutamakan**.
 
-**Server yang dipakai saat mengunduh:**
+<details>
+<summary><b>Lihat server unduhan per sumber</b></summary>
 
 | Sumber | Server unduhan | Kecepatan terukur | Catatan |
 |:---|:---|:---:|:---|
@@ -197,6 +208,8 @@ Menemukan masalah lain? [Lapor di sini](#feedback).
 | **Nekopoi** · 18+ | DoodStream (playmogo/my3cloud), PeePlayer, AsiaStream, Streampoi | — | Konten dewasa (18+). Server 1 360p/480p, server 2 720p. |
 | **Kuramanime** | File .mp4 Kuramadrive | ±10 MB/s | 360p, 480p, 720p dari penyimpanan Cloudflare R2 situs. Tautan video berlaku sekitar 14 jam; kalau unduhan gagal karena kedaluwarsa, buka episodenya lagi lalu ulangi. |
 | **Doronime** | Google Drive (.mkv), AceFile, mirror situs | — | Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN. |
+
+</details>
 
 **Kenapa ada yang lambat?** Mangayomi mengunduh satu episode per sumber dengan satu koneksi.
 Server Abyss (Oploverz) dan Blogger (Google) membatasi kecepatan per koneksi, jadi ini tidak bisa

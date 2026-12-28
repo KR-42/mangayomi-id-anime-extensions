@@ -1,0 +1,13 @@
+{
+  "source": "AnimeSail",
+  "captured": "2026-12-28",
+  "note": "Real pages from anisail.com. home.html carries the 'Lagi Rame' widget (popular). Every series page is served by detail.html (Spirit Circle, 7 episodes) and every episode page by episode.html (Spirit Circle episode 1: Abyss, my3cloud, Mp4Upload, Mixdrop, PixelDrain, VikingFile and BuzzHeavier servers). Every PixelDrain info request answers the 1080p file's info; the other hosts have no fixture, so only PixelDrain plays offline. search.html is the result for 'naruto'.",
+  "responses": [
+    { "url": "https://anisail.com/", "file": "home.html" },
+    { "url": "https://anisail.com/rilisan-anime-terbaru/", "file": "latest.html" },
+    { "url": "https://anisail.com/?s=naruto", "file": "search.html" },
+    { "match": "^https://pixeldrain\\.com/api/file/[A-Za-z0-9]+/info$", "file": "pixeldrain-info.json" },
+    { "match": "^https://anisail\\.com/anime/[a-z0-9-]+/$", "file": "detail.html" },
+    { "match": "^https://anisail\\.com/[a-z0-9-]+-episode-[0-9-]+/$", "file": "episode.html" }
+  ]
+}

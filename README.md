@@ -5,7 +5,7 @@ Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.c
 <a href="https://kr-42.github.io/mangayomi-id-anime-extensions/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme-hero-dark.png">
-    <img src="docs/readme-hero-light.png" alt="Halaman ID Anime Extensions: daftar ekstensi Anime di Mangayomi berisi Otaku Desu, Samehadaku, Oploverz, Kuronime, AnimeSail, dan Anichin" width="100%">
+    <img src="docs/readme-hero-light.png" alt="Halaman ID Anime Extensions: 20 situs anime sub Indo dalam satu repo, dengan tombol Tambah ke Mangayomi dan ikon semua sumber" width="100%">
   </picture>
 </a>
 

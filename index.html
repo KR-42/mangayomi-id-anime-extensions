@@ -79,6 +79,7 @@
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, a count could open any catalogue; tied it to the repo by reading it live from anime_index.json and listing the real sources right under it */
 /* Hallmark · dropped #preview, #pv-list, #pv-count, #eyebrow-text, #feat-count, the three summary cards and the source-name paragraph · 84 and 47c name the built Mangayomi mock; the cards, the kicker and the paragraph repeated the nav and the list */
 /* Hallmark · waive 44c · Corridor hero box runs 56 to 884px, content centred 116px above and 132px below · the Pasang head sits under the fold because its section keeps the 144px gap */
+/* Hallmark · waive 79 · the icon wall runs to y 748 at 1440x900, 152px above the fold, and the text column centres on it · the linter reads the text column's foot at 717 rather than the wall beside it */
 /* Hallmark · answered F4 · one filled primary per page; the second hero action is a text link */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -96,27 +97,59 @@
 .nav-links a, .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); font: 400 var(--text-sm)/1 var(--font-body); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .icon-btn { width: 44px; padding: 0; }
 .nav-links a:hover, .icon-btn:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.nav-links a[aria-current="true"] { background: var(--color-accent-soft); color: var(--color-accent-text); font-weight: 600; }
+.icon-btn .ico { transition: transform var(--dur-long) var(--ease-out); }
+#theme:hover .ico { transform: rotate(-20deg); }
 .nav-links a:active, .icon-btn:active { background: var(--color-paper-3); }
 .nav-links a:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .dark .i-sun { display: none; } html:not(.dark) .i-moon { display: none; }
 
-/* hero: Corridor, the count as the figure */
-.hero { display: grid; place-items: center; min-height: calc(100dvh - 72px); padding-block: var(--space-2xl); }
-.hero-col { width: 100%; max-width: 58rem; margin-inline: auto; }
-.hero h1 { max-width: 16ch; font-size: var(--text-display); line-height: 1.04; }
-.hero .stat { display: block; font-size: clamp(7rem, 18vw, 15rem); line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+/* page grain: one texture family, never animated */
+body::before { content: ""; position: fixed; inset: 0; z-index: var(--z-raised); pointer-events: none; background-image: var(--grain-image); background-size: 200px 200px; opacity: var(--texture-opacity); }
+body > * { position: relative; z-index: var(--z-base); }
+.nav { z-index: var(--z-sticky-nav); }
+
+/* hero: Stage, the count as the figure, the real source icons as the visual */
+.hero { display: grid; align-items: center; min-height: 100dvh; margin-top: -72px; padding-block: calc(72px + var(--space-md)) var(--space-md); background: linear-gradient(to bottom, var(--color-paper-2), var(--color-paper) 85%); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); column-gap: var(--space-3xl); row-gap: var(--space-xl); align-items: center; }
+.hero-col { min-width: 0; }
+.hero h1 { max-width: 14ch; font-size: var(--text-display-s); line-height: 1.06; }
+.hero .stat { display: block; font-size: clamp(6rem, 15vw, 13.5rem); line-height: 0.9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .hero .lead { margin-top: var(--space-lg); color: var(--color-ink-2); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); margin-top: var(--space-xl); }
 .btn { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-lg); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font: 600 var(--text-md)/1 var(--font-body); white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
-.btn:hover { background: color-mix(in oklab, var(--color-accent) 86%, var(--color-ink)); }
-.btn:active { transform: translateY(1px); }
+.btn { box-shadow: var(--shadow-btn); transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.btn:hover { background: color-mix(in oklab, var(--color-accent) 86%, var(--color-ink)); transform: translateY(-2px); box-shadow: var(--shadow-btn-hover); }
+.btn:active { transform: translateY(0) scale(0.98); box-shadow: var(--shadow-btn); }
+.btn .plus { transition: transform var(--dur-long) var(--ease-out); }
+.btn:hover .plus, .btn:focus-visible .plus { transform: rotate(90deg); }
 .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
-.text-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.3em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
-.text-link:hover { text-decoration-color: var(--color-accent); }
+.text-link { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--color-ink); font-weight: 600; text-decoration: none; }
+.text-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 2px; background: var(--color-rule); }
+.text-link::before { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 2px; z-index: 1; background: var(--color-accent); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-long) var(--ease-out); }
+.text-link:hover::before, .text-link:focus-visible::before { transform: scaleX(1); }
 .text-link:active { color: var(--color-ink-2); }
 .text-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+
+/* the wall of real source icons */
+.wall { margin: 0; padding: var(--space-xl); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-panel); background: var(--color-paper); box-shadow: var(--shadow-panel); }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); }
+.tile { display: grid; place-items: center; aspect-ratio: 1; border-radius: 14px; background: var(--color-paper-2); color: var(--color-ink-2); transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.tile:nth-child(2n) { transform: translateY(var(--space-xs)); }
+.tile img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.tile:hover, .tile:focus-visible { transform: translateY(calc(var(--space-2xs) * -1)); }
+.tile:hover { box-shadow: var(--shadow-tile); }
+.tile:nth-child(2n):hover, .tile:nth-child(2n):focus-visible { transform: translateY(var(--space-2xs)); }
+.tile:active { transform: scale(0.96); }
+.tile:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.tile-all { border: var(--rule-hair) dashed var(--color-muted); background: transparent; }
+.wall-cap { margin-top: var(--space-lg); color: var(--color-muted); font-size: var(--text-sm); min-height: 1.5em; }
+.wall-cap b { color: var(--color-ink); font-weight: 600; }
+.ext:target { background: var(--color-accent-soft); box-shadow: -16px 0 0 var(--color-accent-soft), 16px 0 0 var(--color-accent-soft); }
+.copy .ico { width: 16px; height: 16px; }
+.copy { display: inline-flex; align-items: center; gap: var(--space-2xs); }
 
 /* sections */
 section.block { padding-top: var(--section-gap); }
@@ -149,7 +182,7 @@ section.block.wide { padding-top: var(--section-gap-l); }
 .copy:active { transform: translateY(1px); }
 .copy:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .copy:disabled { opacity: 0.55; cursor: not-allowed; }
-.copy.done { color: var(--color-success); }
+.copy.done { color: var(--color-success); border-color: currentColor; }
 
 /* ekstensi: an index of the real sources */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); margin-bottom: var(--space-lg); }
@@ -225,6 +258,10 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 .foot a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 
 @media (max-width: 60rem) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .hero { min-height: 0; padding-block: calc(72px + var(--space-xl)) var(--space-2xl); }
+  .wall { padding: var(--space-lg); }
+  .tiles { gap: var(--space-sm); }
   .split-head > .head, .split-head > .body, .head-row h2, .head-row .lead, .foot .colophon, .foot .links { grid-column: 1 / -1; }
   .split-head > .head { position: static; }
   .head-row { row-gap: var(--space-md); }
@@ -272,18 +309,43 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 <main id="top">
 
   <section class="hero">
-    <div class="container">
+    <div class="container hero-grid">
       <div class="hero-col">
         <h1><span class="stat" id="hero-count">20</span> situs anime sub Indo, satu repo</h1>
         <p class="lead">Untuk Mangayomi dan AnymeX. Streaming dan unduh sampai 1080p, tanpa iklan tambahan.</p>
         <div class="actions">
           <a class="btn" href="add.html">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <svg class="ico plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
             Tambah ke Mangayomi
           </a>
           <a class="text-link" href="#ekstensi">Lihat daftar sumber</a>
         </div>
       </div>
+      <figure class="wall" aria-label="Ikon sumber di repo">
+        <div class="tiles" id="tiles">
+          <a class="tile" href="#src-alqanime" data-name="Alqanime" data-ver="0.1.0"><img src="icons/alqanime.png" alt="Alqanime" width="72" height="72"></a>
+          <a class="tile" href="#src-anibatch" data-name="Anibatch" data-ver="0.1.9"><img src="icons/anibatch.png" alt="Anibatch" width="72" height="72"></a>
+          <a class="tile" href="#src-anichin" data-name="Anichin" data-ver="0.1.5"><img src="icons/anichin.png" alt="Anichin" width="72" height="72"></a>
+          <a class="tile" href="#src-animangahub" data-name="Animangahub" data-ver="0.1.11"><img src="icons/animangahub.png" alt="Animangahub" width="72" height="72"></a>
+          <a class="tile" href="#src-animeindo" data-name="AnimeIndo" data-ver="0.1.7"><img src="icons/animeindo.png" alt="AnimeIndo" width="72" height="72"></a>
+          <a class="tile" href="#src-animesail" data-name="AnimeSail" data-ver="0.1.0"><img src="icons/animesail.png" alt="AnimeSail" width="72" height="72"></a>
+          <a class="tile" href="#src-animexin" data-name="AnimeXin" data-ver="0.1.6"><img src="icons/animexin.png" alt="AnimeXin" width="72" height="72"></a>
+          <a class="tile" href="#src-anoboy" data-name="Anoboy" data-ver="0.1.8"><img src="icons/anoboy.png" alt="Anoboy" width="72" height="72"></a>
+          <a class="tile" href="#src-astronime" data-name="Astronime" data-ver="0.1.4"><img src="icons/astronime.png" alt="Astronime" width="72" height="72"></a>
+          <a class="tile" href="#src-donghive" data-name="Donghive" data-ver="0.1.0"><img src="icons/donghive.png" alt="Donghive" width="72" height="72"></a>
+          <a class="tile" href="#src-doronime" data-name="Doronime" data-ver="0.1.8"><img src="icons/doronime.png" alt="Doronime" width="72" height="72"></a>
+          <a class="tile" href="#src-kuramanime" data-name="Kuramanime" data-ver="0.1.0"><img src="icons/kuramanime.png" alt="Kuramanime" width="72" height="72"></a>
+          <a class="tile" href="#src-kuronime" data-name="Kuronime" data-ver="0.3.5"><img src="icons/kuronime.png" alt="Kuronime" width="72" height="72"></a>
+          <a class="tile" href="#src-nimegami" data-name="Nimegami" data-ver="0.1.0"><img src="icons/nimegami.png" alt="Nimegami" width="72" height="72"></a>
+          <a class="tile" href="#src-nonton-anime-id" data-name="Nonton Anime ID" data-ver="0.2.0"><img src="icons/nontonanimeid.ico" alt="Nonton Anime ID" width="72" height="72"></a>
+          <a class="tile" href="#src-oploverz" data-name="Oploverz" data-ver="0.2.14"><img src="icons/oploverz.png" alt="Oploverz" width="72" height="72"></a>
+          <a class="tile" href="#src-otaku-desu" data-name="Otaku Desu" data-ver="0.3.10"><img src="icons/otakudesu.png" alt="Otaku Desu" width="72" height="72"></a>
+          <a class="tile" href="#src-samehadaku" data-name="Samehadaku" data-ver="0.1.14"><img src="icons/samehadaku.jpg" alt="Samehadaku" width="72" height="72"></a>
+          <a class="tile" href="#src-sokuja" data-name="Sokuja" data-ver="0.1.0"><img src="icons/sokuja.png" alt="Sokuja" width="72" height="72"></a>
+          <a class="tile tile-all" href="#ekstensi" data-name="Semua sumber" data-ver=""><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><span class="visually-hidden">Semua sumber</span></a>
+        </div>
+        <figcaption class="wall-cap" id="wall-cap" aria-live="polite">Pilih ikon untuk melompat ke sumbernya</figcaption>
+      </figure>
     </div>
   </section>
 
@@ -502,6 +564,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
     if (s.isNsfw) return "nsfw";
     return /donghua/i.test(s.name) ? "donghua" : "anime";
   }
+  function slug(n) { return n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function cleanName(n) { return n.replace(/\s*\(Donghua\)\s*/i, ""); }
 
   /* Pecah notes menjadi bagian umum dan riwayat per versi ("v0.1.2: ..."). */
@@ -549,7 +612,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
             return "<li><code>v" + esc(e.v) + "</code> " + esc(e.text) + "</li>";
           }).join("") + "</ol></details>"
         : "";
-      return '<li class="ext' + (s.dev ? " is-dev" : "") + '">' +
+      return '<li class="ext' + (s.dev ? " is-dev" : "") + '" id="src-' + slug(s.display) + '" tabindex="-1">' +
         '<img src="' + esc(s.icon) + '" alt="" loading="lazy" width="48" height="48">' +
         "<div>" +
           '<div class="name"><strong>' + esc(s.display) + "</strong>" + tags + "</div>" +
@@ -562,6 +625,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
     }).join("");
   }
 
+  var CHECK = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   var CHEV = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
 
   fetch("anime_index.json", { cache: "no-cache" })
@@ -581,11 +645,50 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
         return a.display.localeCompare(b.display, "id");
       });
       document.getElementById("hero-count").textContent = items.filter(function (s) { return !s.dev; }).length;
+      var tilesEl = document.getElementById("tiles"), allTile = tilesEl.querySelector(".tile-all");
+      tilesEl.innerHTML = items.filter(function (s) { return !s.isNsfw && !s.dev; }).slice(0, 19).map(function (s) {
+        return '<a class="tile" href="#src-' + slug(s.display) + '" data-name="' + esc(s.display) + '" data-ver="' + esc(s.version) + '"><img src="' + esc(s.icon) + '" alt="' + esc(s.display) + '" width="72" height="72"></a>';
+      }).join("");
+      tilesEl.appendChild(allTile);
+      if (location.hash.indexOf("#src-") === 0) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
       render();
     })
     .catch(function () {
       list.innerHTML = '<li class="empty-state">Daftar gagal dimuat. Lihat <a href="https://github.com/KR-42/mangayomi-id-anime-extensions#daftar-sumber">daftar di GitHub</a>.</li>';
     });
+
+  /* the wall's caption names the icon under the pointer or the focus */
+  var cap = document.getElementById("wall-cap"), capDefault = cap.textContent;
+  function capFor(e) {
+    var t = e.target.closest && e.target.closest(".tile");
+    if (!t) return;
+    cap.innerHTML = "<b>" + esc(t.getAttribute("data-name")) + "</b>" + (t.getAttribute("data-ver") ? " versi " + esc(t.getAttribute("data-ver")) : "");
+  }
+  var tilesBox = document.getElementById("tiles");
+  tilesBox.addEventListener("mouseover", capFor);
+  tilesBox.addEventListener("focusin", capFor);
+  tilesBox.addEventListener("mouseleave", function () { cap.textContent = capDefault; });
+  tilesBox.addEventListener("click", function (e) {
+    var t = e.target.closest(".tile");
+    if (!t || t.classList.contains("tile-all")) return;
+    filter = "all"; q.value = "";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (o) { o.setAttribute("aria-pressed", o.getAttribute("data-f") === "all" ? "true" : "false"); });
+    render();
+    var row = document.getElementById(t.getAttribute("href").slice(1));
+    if (row) { e.preventDefault(); history.replaceState(null, "", t.getAttribute("href")); row.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); row.focus({ preventScroll: true }); }
+  });
+
+  /* the nav marks the section in view */
+  if ("IntersectionObserver" in window) {
+    var navLinks = document.querySelectorAll('.nav-links a[href^="#"]');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        Array.prototype.forEach.call(navLinks, function (a) { a.setAttribute("aria-current", a.getAttribute("href") === "#" + en.target.id ? "true" : "false"); });
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    ["pasang", "ekstensi", "bantuan"].forEach(function (id) { io.observe(document.getElementById(id)); });
+  }
 
   q.addEventListener("input", render);
   Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (b) {
@@ -607,7 +710,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
     b.addEventListener("click", function () {
       var text = document.getElementById(b.getAttribute("data-copy")).textContent.trim();
       var done = function () {
-        b.textContent = "Tersalin"; b.classList.add("done");
+        b.innerHTML = CHECK + "Tersalin"; b.classList.add("done");
         setTimeout(function () { b.textContent = "Salin"; b.classList.remove("done"); }, 1800);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {

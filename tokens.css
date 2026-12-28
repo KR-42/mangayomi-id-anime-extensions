@@ -20,6 +20,8 @@
   --color-accent-soft: oklch(48% 0.21 293 / 0.1); --color-accent-text: oklch(44% 0.2 293);
   --shadow-btn: 0 1px 2px oklch(30% 0.1 293 / 0.15); --shadow-btn-hover: 0 8px 20px -6px oklch(40% 0.2 293 / 0.45);
   --shadow-tile: 0 8px 18px -8px oklch(20% 0.03 293 / 0.35); --shadow-panel: 0 1px 2px oklch(20% 0.02 293 / 0.05);
+  --color-dot: oklch(45% 0.06 293 / 0.3); --color-dot-lit: oklch(52% 0.2 293 / 0.75); --mask-on: oklch(0% 0 0); --mask-half: oklch(0% 0 0 / 0.45); --mask-off: oklch(0% 0 0 / 0);
+  --shadow-nav: 0 10px 30px -12px oklch(25% 0.05 293 / 0.25);
 }
 .dark {
   --color-paper: oklch(16% 0.012 293); --color-paper-2: oklch(20% 0.016 293); --color-paper-3: oklch(24% 0.02 293);
@@ -32,5 +34,7 @@
   --color-accent-soft: oklch(76% 0.13 293 / 0.14); --color-accent-text: oklch(82% 0.1 293);
   --shadow-btn: 0 1px 2px oklch(0% 0 0 / 0.3); --shadow-btn-hover: 0 8px 22px -8px oklch(0% 0 0 / 0.6);
   --shadow-tile: 0 8px 18px -8px oklch(0% 0 0 / 0.6); --shadow-panel: 0 1px 2px oklch(0% 0 0 / 0.3);
+  --color-dot: oklch(80% 0.04 293 / 0.14); --color-dot-lit: oklch(78% 0.14 293 / 0.8);
+  --shadow-nav: 0 10px 30px -12px oklch(0% 0 0 / 0.7);
   color-scheme: dark;
 }

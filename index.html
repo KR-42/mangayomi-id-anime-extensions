@@ -67,6 +67,7 @@
     (function () {
       var t = localStorage.getItem("theme");
       if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+      document.documentElement.classList.add("js");
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -98,20 +99,32 @@
 .icon-btn { width: 44px; padding: 0; }
 .nav-links a:hover, .icon-btn:hover { background: var(--color-paper-2); color: var(--color-ink); }
 .nav-links a[aria-current="true"] { background: var(--color-accent-soft); color: var(--color-accent-text); font-weight: 600; }
-.icon-btn .ico { transition: transform var(--dur-long) var(--ease-out); }
-#theme:hover .ico { transform: rotate(-20deg); }
+
 .nav-links a:active, .icon-btn:active { background: var(--color-paper-3); }
 .nav-links a:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.dark .i-sun { display: none; } html:not(.dark) .i-moon { display: none; }
+/* theme toggle: sun and moon trade places */
+#theme { position: relative; overflow: hidden; }
+#theme .ico { position: absolute; inset: 0; margin: auto; transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+html:not(.dark) #theme .i-moon, .dark #theme .i-sun { transform: rotate(-90deg) scale(0); }
+#theme:hover .i-sun { transform: rotate(45deg); }
+#theme:hover .i-moon { transform: rotate(-18deg) scale(1.08); }
+#theme:active { transform: scale(0.9); }
+.icon-btn { transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.icon-btn:active { transform: scale(0.92); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: theme-reveal 620ms var(--ease-in-out); }
+@keyframes theme-reveal { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0)); } to { clip-path: circle(var(--vt-r, 150%) at var(--vt-x, 50%) var(--vt-y, 0)); } }
 
 /* page grain: one texture family, never animated */
-body::before { content: ""; position: fixed; inset: 0; z-index: var(--z-raised); pointer-events: none; background-image: var(--grain-image); background-size: 200px 200px; opacity: var(--texture-opacity); }
+body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(var(--color-dot) 1px, transparent 1.4px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, var(--mask-on), var(--mask-half) 70%, var(--mask-on)); -webkit-mask-image: linear-gradient(to bottom, var(--mask-on), var(--mask-half) 70%, var(--mask-on)); }
+.spot { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; background-image: radial-gradient(var(--color-dot-lit) 1.3px, transparent 1.8px); background-size: 22px 22px; mask-image: radial-gradient(circle 200px at var(--mx, -999px) var(--my, -999px), var(--mask-on), var(--mask-off)); -webkit-mask-image: radial-gradient(circle 200px at var(--mx, -999px) var(--my, -999px), var(--mask-on), var(--mask-off)); transition: opacity var(--dur-long) var(--ease-out); }
+.spot.on { opacity: 1; }
 body > * { position: relative; z-index: var(--z-base); }
 .nav { z-index: var(--z-sticky-nav); }
 
 /* hero: Stage, the count as the figure, the real source icons as the visual */
-.hero { display: grid; align-items: center; min-height: 100dvh; margin-top: -72px; padding-block: calc(72px + var(--space-md)) var(--space-md); background: linear-gradient(to bottom, var(--color-paper-2), var(--color-paper) 85%); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hero { display: grid; align-items: center; min-height: 100dvh; margin-top: -72px; padding-block: calc(72px + var(--space-md)) var(--space-md); background: linear-gradient(to bottom, color-mix(in oklab, var(--color-paper-2) 75%, transparent), transparent 85%); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); column-gap: var(--space-3xl); row-gap: var(--space-xl); align-items: center; }
 .hero-col { min-width: 0; }
 .hero h1 { max-width: 14ch; font-size: var(--text-display-s); line-height: 1.06; }
@@ -120,8 +133,9 @@ body > * { position: relative; z-index: var(--z-base); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-lg); margin-top: var(--space-xl); }
 .btn { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-lg); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font: 600 var(--text-md)/1 var(--font-body); white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .btn { box-shadow: var(--shadow-btn); transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
-.btn:hover { background: color-mix(in oklab, var(--color-accent) 86%, var(--color-ink)); transform: translateY(-2px); box-shadow: var(--shadow-btn-hover); }
-.btn:active { transform: translateY(0) scale(0.98); box-shadow: var(--shadow-btn); }
+.btn { position: relative; overflow: hidden; isolation: isolate; transform: translate3d(var(--tx, 0px), calc(var(--ty, 0px) + var(--lift, 0px)), 0) scale(var(--press, 1)); }
+.btn:hover { background: color-mix(in oklab, var(--color-accent) 86%, var(--color-ink)); --lift: -2px; box-shadow: var(--shadow-btn-hover); }
+.btn:active { --lift: 0px; --press: 0.97; box-shadow: var(--shadow-btn); }
 .btn .plus { transition: transform var(--dur-long) var(--ease-out); }
 .btn:hover .plus, .btn:focus-visible .plus { transform: rotate(90deg); }
 .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
@@ -136,13 +150,12 @@ body > * { position: relative; z-index: var(--z-base); }
 /* the wall of real source icons */
 .wall { margin: 0; padding: var(--space-xl); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-panel); background: var(--color-paper); box-shadow: var(--shadow-panel); }
 .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); }
-.tile { display: grid; place-items: center; aspect-ratio: 1; border-radius: 14px; background: var(--color-paper-2); color: var(--color-ink-2); transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
-.tile:nth-child(2n) { transform: translateY(var(--space-xs)); }
+.tile { --base: 0px; display: grid; place-items: center; aspect-ratio: 1; border-radius: 14px; background: var(--color-paper-2); color: var(--color-ink-2); transform: perspective(500px) translateY(calc(var(--base) + var(--lift, 0px))) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--press, 1)); transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.tile:nth-child(2n) { --base: var(--space-xs); }
 .tile img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.tile:hover, .tile:focus-visible { transform: translateY(calc(var(--space-2xs) * -1)); }
+.tile:hover, .tile:focus-visible { --lift: -6px; }
 .tile:hover { box-shadow: var(--shadow-tile); }
-.tile:nth-child(2n):hover, .tile:nth-child(2n):focus-visible { transform: translateY(var(--space-2xs)); }
-.tile:active { transform: scale(0.96); }
+.tile:active { --press: 0.94; }
 .tile:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .tile-all { border: var(--rule-hair) dashed var(--color-muted); background: transparent; }
 .wall-cap { margin-top: var(--space-lg); color: var(--color-muted); font-size: var(--text-sm); min-height: 1.5em; }
@@ -150,6 +163,30 @@ body > * { position: relative; z-index: var(--z-base); }
 .ext:target { background: var(--color-accent-soft); box-shadow: -16px 0 0 var(--color-accent-soft), 16px 0 0 var(--color-accent-soft); }
 .copy .ico { width: 16px; height: 16px; }
 .copy { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+
+/* ripple on press, any control with .rip */
+.rip { position: relative; overflow: hidden; isolation: isolate; }
+.ripple { position: absolute; z-index: -1; width: 12px; height: 12px; border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none; animation: ripple 560ms var(--ease-out); }
+@keyframes ripple { from { opacity: 0.28; transform: translate(-50%, -50%) scale(0); } to { opacity: 0; transform: translate(-50%, -50%) scale(var(--rs, 24)); } }
+
+/* filter: a pill that slides to the chosen option */
+.seg { position: relative; }
+.seg .thumb { position: absolute; top: var(--space-2xs); left: 0; height: calc(100% - var(--space-xs)); border-radius: var(--radius-pill); background: var(--color-paper); box-shadow: var(--shadow-seg); transform: translateX(var(--thumb-x, 4px)); width: var(--thumb-w, 0px); transition: transform var(--dur-long) var(--ease-out); pointer-events: none; }
+.seg.ready .thumb { display: block; }
+.seg.ready button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.seg button { position: relative; z-index: 1; }
+
+/* entrances: visible without script, lifted only under .js */
+.js [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: calc(var(--i, 0) * 80ms); }
+.js [data-reveal].in { opacity: 1; transform: none; }
+.ext.enter { animation: row-in 420ms var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 10) * 35ms); }
+@keyframes row-in { from { opacity: 0; transform: translateY(12px); } }
+.faq details[open] .ans { animation: ans-in 360ms var(--ease-out); }
+@keyframes ans-in { from { opacity: 0; transform: translateY(-6px); } }
+.ext { transition: background-color var(--dur-short) var(--ease-out); }
+.ext:hover { background: color-mix(in oklab, var(--color-paper-2) 60%, transparent); }
+.nav-pill { transition: box-shadow var(--dur-long) var(--ease-out), background-color var(--dur-long) var(--ease-out); }
+.nav.scrolled .nav-pill { box-shadow: var(--shadow-nav); background: color-mix(in oklab, var(--color-paper) 96%, transparent); }
 
 /* sections */
 section.block { padding-top: var(--section-gap); }
@@ -196,6 +233,7 @@ section.block.wide { padding-top: var(--section-gap-l); }
 .seg button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .seg button:disabled { opacity: 0.55; cursor: not-allowed; }
 .seg button[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); font-weight: 600; box-shadow: var(--shadow-seg); }
+.seg .thumb { display: none; }
 .count { margin-left: auto; color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 
 .ext-list { list-style: none; margin: 0; padding: 0; border-top: var(--rule-hair) solid var(--color-ink); }
@@ -257,6 +295,12 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 .foot .links a:hover { color: var(--color-accent); }
 .foot a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] { opacity: 1; transform: none; }
+  .spot { display: none; }
+  ::view-transition-new(root) { animation: none; }
+}
+@media (hover: none) { .spot { display: none; } }
 @media (max-width: 60rem) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
   .hero { min-height: 0; padding-block: calc(72px + var(--space-xl)) var(--space-2xl); }
@@ -283,6 +327,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
   </style>
 </head>
 <body>
+<div class="spot" id="spot" aria-hidden="true"></div>
 <a class="skip" href="#ekstensi">Langsung ke daftar sumber</a>
 
 <header class="nav">
@@ -314,7 +359,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
         <h1><span class="stat" id="hero-count">20</span> situs anime sub Indo, satu repo</h1>
         <p class="lead">Untuk Mangayomi dan AnymeX. Streaming dan unduh sampai 1080p, tanpa iklan tambahan.</p>
         <div class="actions">
-          <a class="btn" href="add.html">
+          <a class="btn rip magnetic" href="add.html">
             <svg class="ico plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
             Tambah ke Mangayomi
           </a>
@@ -351,11 +396,11 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 
   <section class="block" id="pasang">
     <div class="container split-head">
-      <div class="head">
+      <div class="head" data-reveal>
         <h2>Pasang sekali, diperbarui sendiri</h2>
         <p class="lead">Repo cukup ditambahkan sekali. Pembaruan ekstensi muncul sendiri di Mangayomi.</p>
       </div>
-      <ol class="methods body">
+      <ol class="methods body" data-reveal>
         <li class="method">
           <div>
             <h3>Sekali ketuk</h3>
@@ -377,7 +422,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
             <li>Tempel URL berikut, lalu simpan.
               <div class="url">
                 <code id="repo-url">https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/anime_index.json</code>
-                <button class="copy" type="button" data-copy="repo-url">Salin</button>
+                <button class="copy rip" type="button" data-copy="repo-url">Salin</button>
               </div>
             </li>
             <li>Pilih sumber di daftar ekstensi, lalu ketuk <b>Pasang</b>.</li>
@@ -389,22 +434,22 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 
   <section class="block wide" id="ekstensi">
     <div class="container">
-      <div class="head-row">
+      <div class="head-row" data-reveal>
         <h2>Sumber yang bisa dipasang</h2>
         <p class="lead">Dibaca langsung dari repo, jadi versinya selalu sama dengan yang ditawarkan aplikasi.</p>
       </div>
 
-      <div class="toolbar">
+      <div class="toolbar" data-reveal>
         <label class="search">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <span class="visually-hidden">Cari ekstensi</span>
           <input id="q" type="search" placeholder="Cari nama atau domain" autocomplete="off">
         </label>
-        <div class="seg" role="group" aria-label="Saring">
-          <button type="button" data-f="all" aria-pressed="true">Semua</button>
-          <button type="button" data-f="anime" aria-pressed="false">Anime</button>
-          <button type="button" data-f="donghua" aria-pressed="false">Donghua</button>
-          <button type="button" data-f="nsfw" aria-pressed="false">18+</button>
+        <div class="seg" role="group" aria-label="Saring"><span class="thumb" aria-hidden="true"></span>
+          <button class="rip" type="button" data-f="all" aria-pressed="true">Semua</button>
+          <button class="rip" type="button" data-f="anime" aria-pressed="false">Anime</button>
+          <button class="rip" type="button" data-f="donghua" aria-pressed="false">Donghua</button>
+          <button class="rip" type="button" data-f="nsfw" aria-pressed="false">18+</button>
         </div>
         <span class="count" id="count" aria-live="polite"></span>
       </div>
@@ -418,7 +463,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 
   <section class="block" id="anymex">
     <div class="container">
-      <div class="well">
+      <div class="well" data-reveal>
         <div class="head-row">
           <h2>Bug AnymeX 3.2.x dan jalan keluarnya</h2>
           <p class="lead">Ini bug AnymeX, bukan repo ini. Ekstensi yang terpasang tetap berjalan.</p>
@@ -433,7 +478,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
         </table>
         <div class="url">
           <code id="repo-url-alt">https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/refs/heads/main/anime_index.json</code>
-          <button class="copy" type="button" data-copy="repo-url-alt">Salin</button>
+          <button class="copy rip" type="button" data-copy="repo-url-alt">Salin</button>
         </div>
       </div>
     </div>
@@ -441,11 +486,11 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 
   <section class="block wide" id="bantuan">
     <div class="container split-head">
-      <div class="head">
+      <div class="head" data-reveal>
         <h2>Kalau ada yang macet</h2>
         <p class="lead">Belum terjawab? <a href="https://github.com/KR-42/mangayomi-id-anime-extensions/issues/new/choose">Lapor di GitHub</a>.</p>
       </div>
-      <div class="faq body">
+      <div class="faq body" data-reveal>
         <details>
           <summary>Bagaimana cara menambahkan ekstensi anime Indonesia di Mangayomi?<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></summary>
           <div class="ans">
@@ -508,7 +553,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 
 <footer class="foot">
   <div class="container foot-grid">
-    <p class="colophon">Ekstensi ini hanya membaca halaman publik situs sumber dan tidak menyimpan video apa pun. Seluruh konten milik situs dan pemegang haknya masing-masing.</p>
+    <p class="colophon" data-reveal>Ekstensi ini hanya membaca halaman publik situs sumber dan tidak menyimpan video apa pun. Seluruh konten milik situs dan pemegang haknya masing-masing.</p>
     <ul class="links">
       <li><a href="https://github.com/KR-42/mangayomi-id-anime-extensions">GitHub</a></li>
       <li><a href="https://github.com/KR-42/mangayomi-id-anime-extensions/discussions">Diskusi</a></li>
@@ -601,7 +646,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
       list.innerHTML = '<li class="empty-state">Tidak ada ekstensi yang cocok.</li>';
       return;
     }
-    list.innerHTML = shown.map(function (s) {
+    list.innerHTML = shown.map(function (s, i) {
       var tags = "";
       if (s.kind === "donghua") tags += '<span class="tag">Donghua</span>';
       if (s.kind === "nsfw") tags += '<span class="tag nsfw">18+</span>';
@@ -612,7 +657,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
             return "<li><code>v" + esc(e.v) + "</code> " + esc(e.text) + "</li>";
           }).join("") + "</ol></details>"
         : "";
-      return '<li class="ext' + (s.dev ? " is-dev" : "") + '" id="src-' + slug(s.display) + '" tabindex="-1">' +
+      return '<li class="ext enter' + (s.dev ? " is-dev" : "") + '" id="src-' + slug(s.display) + '" tabindex="-1" style="--i:' + i + '">' +
         '<img src="' + esc(s.icon) + '" alt="" loading="lazy" width="48" height="48">' +
         "<div>" +
           '<div class="name"><strong>' + esc(s.display) + "</strong>" + tags + "</div>" +
@@ -644,7 +689,16 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
         if ((a.kind === "nsfw") !== (b.kind === "nsfw")) return a.kind === "nsfw" ? 1 : -1;
         return a.display.localeCompare(b.display, "id");
       });
-      document.getElementById("hero-count").textContent = items.filter(function (s) { return !s.dev; }).length;
+      var total = items.filter(function (s) { return !s.dev; }).length, countEl2 = document.getElementById("hero-count");
+      if (reduced.matches) countEl2.textContent = total;
+      else {
+        var t0 = performance.now();
+        (function tick(now) {
+          var k = Math.min(1, (now - t0) / 1100), e = 1 - Math.pow(1 - k, 4);
+          countEl2.textContent = Math.round(total * e);
+          if (k < 1) requestAnimationFrame(tick);
+        })(t0);
+      }
       var tilesEl = document.getElementById("tiles"), allTile = tilesEl.querySelector(".tile-all");
       tilesEl.innerHTML = items.filter(function (s) { return !s.isNsfw && !s.dev; }).slice(0, 19).map(function (s) {
         return '<a class="tile" href="#src-' + slug(s.display) + '" data-name="' + esc(s.display) + '" data-ver="' + esc(s.version) + '"><img src="' + esc(s.icon) + '" alt="' + esc(s.display) + '" width="72" height="72"></a>';
@@ -701,10 +755,101 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
     });
   });
 
-  document.getElementById("theme").addEventListener("click", function () {
-    var dark = document.documentElement.classList.toggle("dark");
-    localStorage.setItem("theme", dark ? "dark" : "light");
+  var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  var root = document.documentElement;
+
+  /* theme: the new mode spreads as a circle from the button */
+  document.getElementById("theme").addEventListener("click", function (e) {
+    var swap = function () {
+      var dark = root.classList.toggle("dark");
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    };
+    if (!document.startViewTransition || reduced.matches) { swap(); return; }
+    var r = this.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    root.style.setProperty("--vt-x", x + "px");
+    root.style.setProperty("--vt-y", y + "px");
+    root.style.setProperty("--vt-r", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+    document.startViewTransition(swap);
   });
+
+  /* ripple from the pointer on every .rip control */
+  document.addEventListener("pointerdown", function (e) {
+    var b = e.target.closest && e.target.closest(".rip");
+    if (!b || reduced.matches) return;
+    var r = b.getBoundingClientRect(), dot = document.createElement("span");
+    dot.className = "ripple";
+    dot.style.left = (e.clientX - r.left) + "px";
+    dot.style.top = (e.clientY - r.top) + "px";
+    dot.style.setProperty("--rs", Math.ceil(Math.hypot(r.width, r.height) / 6));
+    b.appendChild(dot);
+    dot.addEventListener("animationend", function () { dot.remove(); });
+  });
+
+  var finePointer = matchMedia("(hover: hover) and (pointer: fine)");
+  if (finePointer.matches && !reduced.matches) {
+    /* the dot field lights up around the cursor */
+    var spot = document.getElementById("spot"), raf = 0, px = 0, py = 0;
+    addEventListener("pointermove", function (e) {
+      px = e.clientX; py = e.clientY;
+      if (!raf) raf = requestAnimationFrame(function () {
+        spot.style.setProperty("--mx", px + "px");
+        spot.style.setProperty("--my", py + "px");
+        raf = 0;
+      });
+      spot.classList.add("on");
+    }, { passive: true });
+    document.addEventListener("pointerleave", function () { spot.classList.remove("on"); });
+
+    /* the primary button leans toward the cursor */
+    Array.prototype.forEach.call(document.querySelectorAll(".magnetic"), function (b) {
+      b.addEventListener("pointermove", function (e) {
+        var r = b.getBoundingClientRect();
+        b.style.setProperty("--tx", ((e.clientX - r.left - r.width / 2) * 0.18).toFixed(1) + "px");
+        b.style.setProperty("--ty", ((e.clientY - r.top - r.height / 2) * 0.3).toFixed(1) + "px");
+      });
+      b.addEventListener("pointerleave", function () { b.style.setProperty("--tx", "0px"); b.style.setProperty("--ty", "0px"); });
+    });
+
+    /* source icons tilt toward the cursor */
+    var tiltBox = document.getElementById("tiles");
+    tiltBox.addEventListener("pointermove", function (e) {
+      var t = e.target.closest(".tile"); if (!t) return;
+      var r = t.getBoundingClientRect();
+      t.style.setProperty("--ry", (((e.clientX - r.left) / r.width - 0.5) * 18).toFixed(1) + "deg");
+      t.style.setProperty("--rx", ((0.5 - (e.clientY - r.top) / r.height) * 18).toFixed(1) + "deg");
+    });
+    tiltBox.addEventListener("pointerout", function (e) {
+      var t = e.target.closest(".tile"); if (!t || t.contains(e.relatedTarget)) return;
+      t.style.setProperty("--rx", "0deg"); t.style.setProperty("--ry", "0deg");
+    });
+  }
+
+  /* the filter pill slides to the chosen option */
+  var seg = document.querySelector(".seg"), thumb = seg.querySelector(".thumb");
+  function moveThumb() {
+    var on = seg.querySelector('[aria-pressed="true"]'); if (!on) return;
+    seg.style.setProperty("--thumb-x", on.offsetLeft + "px");
+    seg.style.setProperty("--thumb-w", on.offsetWidth + "px");
+    seg.classList.add("ready");
+  }
+  moveThumb();
+  addEventListener("resize", moveThumb);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveThumb);
+  seg.addEventListener("click", function () { requestAnimationFrame(moveThumb); });
+
+  /* sections rise in once as they enter */
+  if ("IntersectionObserver" in window && !reduced.matches) {
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); rio.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -10% 0px" });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-reveal]"), function (el, i) { el.style.setProperty("--i", i % 2); rio.observe(el); });
+  } else {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-reveal]"), function (el) { el.classList.add("in"); });
+  }
+
+  /* the nav gains a shadow once the page scrolls */
+  var navEl = document.querySelector(".nav");
+  addEventListener("scroll", function () { navEl.classList.toggle("scrolled", scrollY > 24); }, { passive: true });
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (b) {
     b.addEventListener("click", function () {

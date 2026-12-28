@@ -11,9 +11,11 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Development notes: stay local, not published. Only CONTRIBUTING.md is public.
+# Development notes: stay local, not published. Only CONTRIBUTING.md and the README hero images are public.
 docs/*
 !docs/CONTRIBUTING.md
+!docs/readme-hero-light.png
+!docs/readme-hero-dark.png
 
 # Discussion announcement draft (posted by hand on GitHub)
 .github/ANNOUNCEMENT.md

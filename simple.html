@@ -61,8 +61,14 @@
     ]
   }
   </script>
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:image" content="https://kr-42.github.io/mangayomi-id-anime-extensions/brand/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Logo ID Anime Extensions: 20 situs anime sub Indo, satu repo">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
   <script>
     (function () {
       var t = localStorage.getItem("theme");
@@ -93,7 +99,8 @@
 .nav-pill { display: flex; align-items: center; gap: var(--space-xs); max-width: 880px; min-height: 56px; margin-inline: auto; padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-paper) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .wordmark { display: inline-flex; align-items: center; gap: var(--space-xs); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .wordmark svg { flex-shrink: 0; }
-.wordmark .mark-bg { fill: var(--color-accent); } .wordmark .mark-fg { fill: var(--color-accent-ink); }
+.wordmark .mark { flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; transition: transform var(--dur-long) var(--ease-out); }
+.wordmark:hover .mark { transform: rotate(-8deg) scale(1.06); }
 .nav-links { display: flex; align-items: center; gap: var(--space-2xs); margin-left: auto; list-style: none; padding: 0; margin-block: 0; }
 .nav-links a, .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); font: 400 var(--text-sm)/1 var(--font-body); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .icon-btn { width: 44px; padding: 0; }
@@ -333,7 +340,7 @@ details.log li code { font-family: var(--font-outlier); color: var(--color-ink);
 <header class="nav">
   <nav class="nav-pill" aria-label="Navigasi utama">
     <a class="wordmark" href="#top" aria-label="ID Anime Extensions, ke atas">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect class="mark-bg" width="32" height="32" rx="8"/><path class="mark-fg" d="M12 9.5v13l10.5-6.5z"/></svg>
+      <img class="mark" src="brand/mark-96.png" width="28" height="28" alt="">
       ID Anime Extensions
     </a>
     <ul class="nav-links">

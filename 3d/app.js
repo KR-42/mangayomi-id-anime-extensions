@@ -81,7 +81,7 @@ const HAND = 'Caveat, "Segoe Print", cursive';
 /* ---------- loading ---------- */
 const fill = $("loader-fill");
 let loaded = 0;
-const toLoad = SOURCES.length + 1;
+const toLoad = SOURCES.length + 2;
 function tick() { loaded++; fill.style.transform = `scaleX(${Math.min(1, loaded / toLoad)})`; }
 
 const icons = await Promise.all(SOURCES.map((s) => new Promise((res) => {
@@ -97,6 +97,8 @@ await Promise.race([
   ]),
   new Promise((r) => setTimeout(r, 2500)),
 ]);
+const [LOGO, MARK] = await Promise.all(["../brand/logo.png", "../brand/mark-96.png"].map((src) => new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = src; })));
+tick();
 tick();
 
 const iconTex = icons.map((img, i) => {
@@ -357,8 +359,7 @@ let titleArtM, titleShine, titleGlass, titleTextM;
   titleGlass.castShadow = false; titleGlass.userData.title = true; titleG.add(titleGlass);
   const [tc, tx] = canvas(2048, 632);
   tx.fillStyle = "rgba(255,255,255,0.14)"; rr(tx, 70, 64, 440, 64, 32); tx.fill();
-  tx.fillStyle = "#8b6cf6"; rr(tx, 84, 74, 44, 44, 12); tx.fill();
-  tx.fillStyle = "#fff"; tx.beginPath(); tx.moveTo(100, 84); tx.lineTo(100, 108); tx.lineTo(118, 96); tx.closePath(); tx.fill();
+  if (MARK) { tx.save(); rr(tx, 84, 74, 44, 44, 12); tx.clip(); tx.drawImage(MARK, 84, 74, 44, 44); tx.restore(); }
   tx.fillStyle = "#f4f1fb"; tx.font = `600 34px ${FONT}`; tx.textBaseline = "middle"; tx.fillText("ID Anime Extensions", 146, 97);
   tx.textBaseline = "alphabetic";
   tx.shadowColor = "rgba(10,6,24,0.45)"; tx.shadowBlur = 18; tx.shadowOffsetY = 4;
@@ -383,15 +384,17 @@ function shineTitle() { const t = titleShine.material.map; gsap.fromTo(t.offset,
 
 /* poster above the shelf */
 {
-  const [c, x] = canvas(600, 440);
-  x.fillStyle = "#efe8dc"; x.fillRect(0, 0, 600, 440);
-  x.fillStyle = "#8b6cf6"; x.beginPath(); x.arc(420, 200, 130, 0, 7); x.fill();
-  x.fillStyle = "#1b1726"; x.beginPath(); x.arc(470, 170, 50, 0, 7); x.fill();
-  x.fillStyle = "#1b1726"; x.font = `700 64px ${FONT}`; x.fillText("アニメ", 40, 120);
-  x.font = `600 22px ${FONT}`; x.fillText("sub Indo, 20 sumber", 42, 170);
-  x.font = `400 16px ${MONO}`; x.fillStyle = "#6d6676"; x.fillText("ID ANIME EXTENSIONS", 42, 390);
-  const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.455), mat("#ffffff", { map: tex(c), roughness: 0.9 }));
-  poster.position.set(-2.35, 2.5, -2.605); room.add(poster);
+  const [c, x] = canvas(600, 760);
+  x.fillStyle = "#e5dccb"; x.fillRect(0, 0, 600, 760);
+  if (LOGO) x.drawImage(LOGO, 60, 50, 480, 480);
+  x.fillStyle = "#1c1c1c"; x.textAlign = "center"; x.font = `700 46px ${FONT}`; x.fillText("ID Anime Extensions", 300, 620);
+  x.fillStyle = "#6b3fa0"; x.font = `500 24px ${MONO}`; x.fillText("20 sumber sub Indo", 300, 668);
+  x.textAlign = "left";
+  const posterG = new THREE.Group(); posterG.position.set(-2.35, 2.62, -2.6); room.add(posterG);
+  const frame = box(0.47, 0.59, 0.02, new THREE.MeshPhysicalMaterial({ color: "#1f1b24", roughness: 0.45, clearcoat: 0.4 }));
+  frame.position.z = 0.01; frame.userData.back = true; posterG.add(frame);
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(0.43, 0.545), mat("#ffffff", { map: tex(c), roughness: 0.85 }));
+  poster.position.z = 0.021; poster.userData.back = true; posterG.add(poster);
 }
 
 /* ---------- shelf and books ---------- */
@@ -653,7 +656,7 @@ const DESK_Y = 0.75;
   mug.position.set(2.6, DESK_Y + 0.05, -2.02); mug.castShadow = true; desk.add(mug);
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 20), mat("#8b6cf6", { roughness: 0.35 }));
   handle.position.set(2.645, DESK_Y + 0.05, -2.02); handle.rotation.y = Math.PI / 2; desk.add(handle);
-  ["#e8e2d6", "#ff6b81", "#5b4a8c"].forEach((col, i) => { const mb = box(0.15, 0.022, 0.21, mat(col, { roughness: 0.6 })); mb.position.set(1.25 + i * 0.004, DESK_Y + 0.011 + i * 0.022, -2.42); mb.rotation.y = 0.2 - i * 0.12; desk.add(mb); });
+  ["#e8e2d6", "#ff6b81", "#5b4a8c"].forEach((col, i) => { const mb = box(0.15, 0.022, 0.21, mat(col, { roughness: 0.6 })); mb.position.set(1.08 + i * 0.004, DESK_Y + 0.011 + i * 0.022, -2.44); mb.rotation.y = 0.2 - i * 0.12; desk.add(mb); });
 }
 /* monitor */
 const monitor = new THREE.Group();
@@ -676,7 +679,7 @@ const screenGlow = new THREE.PointLight("#9fa8ff", 0.6, 1.6, 2);
 screenGlow.position.set(1.95, 1.1, -2.1); desk.add(screenGlow);
 /* phone on a stand */
 const phoneStand = new THREE.Group();
-phoneStand.position.set(1.15, DESK_Y, -2.2);
+phoneStand.position.set(1.5, DESK_Y, -2.14);
 desk.add(phoneStand);
 const phone = new THREE.Group();
 const PH = { W: 400, H: 860 };
@@ -769,8 +772,7 @@ function drawPhone() {
   x.fillStyle = "#8a84a0"; x.font = `500 17px ${FONT}`; x.fillText("Mangayomi", 30, 102);
   x.fillStyle = "#f1eef8"; x.font = `700 34px ${FONT}`; x.fillText("Repo ekstensi", 30, 142);
   x.fillStyle = "#1b1826"; rr(x, 24, 172, W - 48, 250, 26); x.fill();
-  x.fillStyle = "#8b6cf6"; rr(x, 46, 196, 70, 70, 18); x.fill();
-  x.fillStyle = "#fff"; x.beginPath(); x.moveTo(72, 214); x.lineTo(72, 248); x.lineTo(98, 231); x.closePath(); x.fill();
+  if (MARK) { x.save(); rr(x, 46, 196, 70, 70, 18); x.clip(); x.drawImage(MARK, 46, 196, 70, 70); x.restore(); }
   x.fillStyle = "#f1eef8"; x.font = `700 22px ${FONT}`; x.fillText("ID Anime Extensions", 132, 226);
   x.fillStyle = "#8a84a0"; x.font = `500 16px ${FONT}`; x.fillText("20 sumber anime sub Indo", 132, 254);
   x.fillStyle = "#b9b3c9"; x.font = `400 14px ${MONO}`;
@@ -799,7 +801,8 @@ function drawPC() {
     const d = new Date();
     x.fillStyle = "#f1eef8"; x.font = `600 120px ${FONT}`; x.textAlign = "center";
     x.fillText(String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"), W / 2, H / 2 + 20);
-    x.fillStyle = "#b9b3c9"; x.font = `500 26px ${FONT}`; x.fillText("Klik layar untuk memasang repo di PC", W / 2, H / 2 + 80);
+    x.fillStyle = "#b9b3c9"; x.font = `500 26px ${FONT}`; x.fillText(`${touch ? "Ketuk" : "Klik"} layar untuk memasang repo di PC`, W / 2, H / 2 + 80);
+    if (LOGO) x.drawImage(LOGO, W / 2 - 60, 46, 120, 120);
     x.textAlign = "left"; pcTex.needsUpdate = true; return;
   }
   x.fillStyle = "#14111c"; rr(x, 70, 40, W - 140, H - 80, 16); x.fill();
@@ -847,7 +850,8 @@ function viewFor(name) {
   if (name === "room") return small() ? frameView(V(-0.6, 1.5, -2.5), 3.3, 2.5, V(0.12, 0.1, 1)) : frameView(V(0.1, 1.5, -2.55), 7.3, 2.85, V(0, 0.1, 1));
   if (name === "shelf") return frameView(V(-2.35, 1.32, -2.3), 1.55, small() ? 1.5 : 1.7, V(0.16, 0.06, 1), small() ? 1.02 : 1.1);
   if (name === "board") return frameView(V(-0.25, 1.75, -2.58), 2.02, 1.2, V(0, 0.02, 1));
-  if (name === "desk") return frameView(V(1.85, 1.0, -2.25), small() ? 1.2 : 2.3, 1.0, V(-0.08, 0.35, 1));
+  if (name === "desk" && small() && camera.aspect > 1.3) return frameView(V(1.68, 0.88, -2.2), 0.95, 0.72, V(-0.05, 0.3, 1));
+  if (name === "desk") return small() ? frameView(V(1.57, 0.9, -2.16), 0.52, 0.5, V(-0.02, 0.3, 1)) : frameView(V(1.85, 1.0, -2.25), 2.3, 1.0, V(-0.08, 0.35, 1));
   if (name === "pc") return frameView(V(1.95, DESK_Y + 0.362, -2.35), 0.78, 0.5, V(0, 0.05, 1), small() ? 1.0 : 1.12);
   if (name.startsWith("book:")) { const b = books[+name.slice(5)]; b.g.getWorldPosition(tmpV); return frameView(tmpV.clone(), 0.55, 0.6, V(0.1, 0.05, 1)); }
   return viewFor("room");
@@ -904,6 +908,11 @@ notes.forEach((n) => n.g.traverse((m) => m.isMesh && pickables.push(m)));
 lampG.traverse((m) => m.isMesh && pickables.push(m));
 monitor.traverse((m) => m.isMesh && pickables.push(m));
 phone.traverse((m) => m.isMesh && pickables.push(m));
+/* a larger, invisible tap target around the phone on its stand, for fingers */
+{
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.16), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, 0.1, 0); hit.userData.device = "phone"; phoneStand.add(hit); pickables.push(hit);
+}
 shelf.traverse((m) => { if (m.isMesh && !m.userData.book) { m.userData.area = "shelf"; pickables.push(m); } });
 board.traverse((m) => { if (m.isMesh && !m.userData.note) { m.userData.area = "board"; pickables.push(m); } });
 desk.traverse((m) => { if (m.isMesh && !m.userData.device && !m.userData.screen && !m.userData.lamp && !m.isLight && m.material !== beamMat) { m.userData.area = "desk"; pickables.push(m); } });

@@ -6,6 +6,9 @@
   <meta name="robots" content="noindex" />
   <meta name="description" content="Menambahkan repo ID Anime Extensions ke aplikasi Mangayomi." />
   <title>Tambah ke Mangayomi</title>
+  <link rel="icon" href="brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
   <script>
     (function () {
       var t = localStorage.getItem("theme");
@@ -30,6 +33,7 @@ body { min-height: 100dvh; display: grid; place-items: center; padding: var(--sp
 .spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--color-rule); border-top-color: var(--color-accent); animation: spin 0.9s linear infinite; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 h1 { margin-top: var(--space-md); font-size: var(--text-section); max-width: 14ch; }
+.logo-tile { display: block; width: 72px; height: 72px; margin-bottom: var(--space-lg); border-radius: var(--radius-card); box-shadow: var(--shadow-tile); }
 .lead { margin-top: var(--space-md); color: var(--color-ink-2); }
 .warn { margin-top: var(--space-lg); padding: var(--space-md); border-radius: var(--radius-input); background: var(--color-paper-2); color: var(--color-ink-2); }
 .warn b { color: var(--color-ink); }
@@ -59,6 +63,7 @@ h1 { margin-top: var(--space-md); font-size: var(--text-section); max-width: 14c
 </head>
 <body>
   <main class="page">
+    <img class="logo-tile" src="brand/logo-tile-rounded.png" width="72" height="72" alt="Logo ID Anime Extensions">
     <p class="status"><span class="spin" aria-hidden="true"></span> Menunggu aplikasi terbuka</p>
     <h1>Membuka Mangayomi…</h1>
     <p class="lead">Repo <b>ID Anime Extensions</b> sedang ditambahkan. Jika aplikasi tidak terbuka, ketuk tombol di bawah.</p>

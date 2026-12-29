@@ -61,8 +61,14 @@
     ]
   }
   </script>
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:image" content="https://kr-42.github.io/mangayomi-id-anime-extensions/brand/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Logo ID Anime Extensions: 20 situs anime sub Indo, satu repo">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
   <script>
     (function () {
       var t = localStorage.getItem("theme");
@@ -83,7 +89,8 @@ html { background: var(--color-paper); }
 body { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; background-image: radial-gradient(var(--color-dot) 1px, transparent 1.2px); background-size: 22px 22px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding-block: var(--space-lg); }
 .wordmark { display: inline-flex; align-items: center; gap: var(--space-sm); color: var(--color-ink); font-weight: 600; text-decoration: none; min-height: 44px; border-radius: var(--radius-input); }
-.wordmark .mark-bg { fill: var(--color-accent); } .wordmark .mark-fg { fill: var(--color-accent-ink); }
+.wordmark .mark { flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; transition: transform var(--dur-long) var(--ease-out); }
+.wordmark:hover .mark { transform: rotate(-8deg) scale(1.06); }
 .utils { display: flex; gap: var(--space-2xs); }
 .icon-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .icon-btn:hover { background: var(--color-paper-2); color: var(--color-ink); }
@@ -95,8 +102,12 @@ body { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; bac
 html:not(.dark) #theme .i-moon, .dark #theme .i-sun { transform: rotate(-90deg) scale(0); }
 #theme:hover .i-sun { transform: rotate(45deg); } #theme:hover .i-moon { transform: rotate(-18deg) scale(1.08); }
 main { display: grid; align-content: center; gap: var(--space-xl); padding-block: var(--space-md) var(--space-2xl); }
-.intro { display: grid; gap: var(--space-sm); }
+.intro { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-lg); row-gap: var(--space-sm); align-items: center; }
+.intro .logo-tile { grid-row: span 2; }
+.intro h1, .intro .lead { grid-column: 2; }
 .intro h1 { font-size: var(--text-display-s); max-width: 18ch; }
+.logo-tile { width: 96px; height: 96px; border-radius: var(--radius-panel); box-shadow: var(--shadow-tile); }
+@media (max-width: 40rem) { .logo-tile { width: 64px; height: 64px; } .intro { column-gap: var(--space-md); } .intro .logo-tile { grid-row: 1; align-self: start; } .intro .lead { grid-column: 1 / -1; } }
 .intro .lead { color: var(--color-ink-2); }
 .doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); }
 .door { display: grid; grid-template-rows: auto 1fr; gap: var(--space-md); padding: var(--space-sm); border-radius: var(--radius-panel); background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); text-decoration: none; box-shadow: var(--shadow-panel); transition: transform var(--dur-long) var(--ease-out), border-color var(--dur-short) var(--ease-out), box-shadow var(--dur-long) var(--ease-out); }
@@ -139,7 +150,7 @@ footer a { color: var(--color-ink-2); }
 <body>
   <header class="container top">
     <a class="wordmark" href="./" aria-label="ID Anime Extensions">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect class="mark-bg" width="32" height="32" rx="8"/><path class="mark-fg" d="M12 9.5v13l10.5-6.5z"/></svg>
+      <img class="mark" src="brand/mark-96.png" width="28" height="28" alt="">
       ID Anime Extensions
     </a>
     <div class="utils">
@@ -155,11 +166,12 @@ footer a { color: var(--color-ink-2); }
 
   <main class="container" id="main">
     <div class="intro">
-      <h1 class="reveal">Mau lihat repo dengan cara apa?</h1>
-      <p class="lead reveal" style="--i:1">Isinya sama: 20 sumber, versi terbaru, dan cara pasang.</p>
+      <img class="logo-tile reveal" src="brand/logo-tile-rounded.png" width="96" height="96" alt="Logo ID Anime Extensions">
+      <h1 class="reveal" style="--i:1">Mau lihat repo dengan cara apa?</h1>
+      <p class="lead reveal" style="--i:2">Isinya sama: 20 sumber, versi terbaru, dan cara pasang.</p>
     </div>
     <div class="doors">
-      <a class="door reveal" style="--i:2" href="3d/" id="door-3d">
+      <a class="door reveal" style="--i:3" href="3d/" id="door-3d">
         <span class="shot"><img src="assets/pilih-3d.webp" width="1200" height="750" alt="Tampilan 3D interaktif: kamar dengan rak berisi 20 buku sumber, papan catatan FAQ, dan meja dengan HP dan monitor" fetchpriority="high"></span>
         <div class="body">
           <div>
@@ -170,7 +182,7 @@ footer a { color: var(--color-ink-2); }
           <span class="go">Buka 3D <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </div>
       </a>
-      <a class="door reveal" style="--i:3" href="simple.html" id="door-simple">
+      <a class="door reveal" style="--i:4" href="simple.html" id="door-simple">
         <span class="shot"><img class="on-light" src="assets/pilih-simpel.webp" width="1200" height="750" alt="Tampilan simpel: ikon 20 sumber dan tombol Tambah ke Mangayomi"><img class="on-dark" src="assets/pilih-simpel-gelap.webp" width="1200" height="750" alt="" loading="lazy"></span>
         <div class="body">
           <div>
@@ -182,7 +194,7 @@ footer a { color: var(--color-ink-2); }
         </div>
       </a>
     </div>
-    <p class="quiet reveal" style="--i:4">Sudah tahu caranya? <a href="add.html">Tambah ke Mangayomi</a> langsung dari HP.</p>
+    <p class="quiet reveal" style="--i:5">Sudah tahu caranya? <a href="add.html">Tambah ke Mangayomi</a> langsung dari HP.</p>
   </main>
 
   <footer class="container">

@@ -1,4 +1,6 @@
-# ID Anime Extensions
+<p align="center"><img src="brand/logo-tile-rounded.png" width="120" height="120" alt="Logo ID Anime Extensions"></p>
+
+<h1 align="center">ID Anime Extensions</h1>
 
 Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.com/kodjodevf/mangayomi) dan [AnymeX](https://github.com/RyanYuuki/AnymeX). 20 sumber dalam satu repo, streaming dan unduh sampai 1080p, tanpa iklan tambahan.
 

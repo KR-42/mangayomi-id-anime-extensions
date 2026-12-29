@@ -50,7 +50,8 @@ body.zoomout #scene { cursor: zoom-out; }
 .loader-inner { display: grid; justify-items: center; gap: 16px; color: var(--text-2); font-size: 14px; }
 .loader-inner p { margin: 0; }
 .loader-mark, .brand-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: #fff; }
-.loader-mark svg { width: 22px; height: 22px; fill: currentColor; stroke: none; animation: breathe 1.6s var(--ease) infinite; }
+.loader-mark { width: 96px; height: 96px; background: none; }
+.loader-mark img { width: 96px; height: 96px; animation: breathe 1.6s var(--ease) infinite; }
 .loader-bar { width: 180px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .loader-bar span { display: block; height: 100%; width: 100%; background: var(--accent-2); transform: scaleX(0); transform-origin: left; transition: transform 300ms var(--ease); }
 @keyframes breathe { 50% { transform: scale(0.86); } }
@@ -61,8 +62,8 @@ body.zoomout #scene { cursor: zoom-out; }
 .brand { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 14px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 15px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: transform 300ms var(--ease); }
 .brand:hover { transform: translateY(-1px); }
 .brand-mark { width: 32px; height: 32px; border-radius: 9px; }
-.brand-mark svg { width: 15px; height: 15px; fill: currentColor; stroke: none; transition: transform 500ms var(--ease); }
-.brand:hover .brand-mark svg { transform: scale(1.15) rotate(-8deg); }
+.brand-mark { object-fit: cover; transition: transform 500ms var(--ease); }
+.brand:hover .brand-mark { transform: scale(1.1) rotate(-8deg); }
 
 .views, .chips { position: relative; display: flex; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .views button, .chips button { position: relative; z-index: 1; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font-size: 14px; font-weight: 500; transition: color 250ms var(--ease); }

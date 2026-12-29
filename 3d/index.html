@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Kamar Ekstensi · ID Anime Extensions 3D</title>
-  <meta name="description" content="Kamar 3D berisi 20 ekstensi anime sub Indo untuk Mangayomi dan AnymeX.">
+  <title>Tampilan 3D interaktif · ID Anime Extensions</title>
+  <meta name="description" content="Tampilan 3D interaktif berisi 20 ekstensi anime sub Indo untuk Mangayomi dan AnymeX.">
   <meta name="theme-color" content="#0f0d15">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%238b6cf6%27/%3E%3Cpath d=%27M9 6.5v11l8.5-5.5z%27 fill=%27white%27/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,7 +53,7 @@
       </a>
       <button class="btn-primary" type="button" id="add-open">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        <span>Tambah ke Mangayomi</span>
+        <span class="long">Tambah ke Mangayomi</span><span class="short">Tambah repo</span>
       </button>
     </div>
   </header>
@@ -72,7 +72,7 @@
       <button type="button" data-f="donghua" aria-pressed="false">Donghua</button>
       <button type="button" data-f="nsfw" aria-pressed="false">18+</button>
     </div>
-    <p class="count" aria-live="polite"><b id="count-n">20</b> dari 20</p>
+    <p class="count" aria-live="polite"><b id="count-n">20</b><span class="of"> dari 20</span></p>
   </div>
 
   <p class="hint" id="hint">Arahkan ke buku di rak, klik untuk membuka</p>
@@ -126,11 +126,11 @@
       <div class="choices">
         <button type="button" class="choice" data-device="phone">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
-          <b>HP</b><span>Android atau iOS, lewat tombol sekali ketuk</span>
+          <b>HP</b><span>Android atau iOS, lewat tombol sekali ketuk</span><em class="here" hidden>Perangkat ini</em>
         </button>
         <button type="button" class="choice" data-device="pc">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>
-          <b>PC</b><span>Windows, macOS, atau Linux</span>
+          <b>PC</b><span>Windows, macOS, atau Linux</span><em class="here" hidden>Perangkat ini</em>
         </button>
       </div>
       <button type="button" class="link-btn" data-close>Batal</button>
@@ -165,7 +165,7 @@
 
   <div class="nogl" id="nogl" hidden>
     <h1>Browser ini belum mendukung WebGL</h1>
-    <p>Kamar 3D butuh WebGL. Kamu tetap bisa memasang repo lewat URL berikut di Mangayomi (Jelajahi → Ekstensi → Anime → ikon +):</p>
+    <p>Tampilan 3D butuh WebGL. Coba <a href="../simple.html">tampilan simpel</a>, atau pasang repo lewat URL berikut di Mangayomi (Jelajahi, Ekstensi, Anime, ikon +):</p>
     <code>https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/anime_index.json</code>
   </div>
 

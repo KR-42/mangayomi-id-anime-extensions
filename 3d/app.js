@@ -14,7 +14,8 @@ const SOURCES = DATA.sources;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const touch = matchMedia("(hover: none)").matches;
 const T = (s) => (reduced ? 0.001 : s);
-const small = () => innerWidth < 860;
+const small = () => innerWidth < 860 || innerHeight < 500;
+const coarse = matchMedia("(pointer: coarse)").matches;
 const $ = (id) => document.getElementById(id);
 const ACCENT = new THREE.Color("#8b6cf6");
 
@@ -348,7 +349,8 @@ let titleArtM, titleShine, titleGlass, titleTextM;
   const art = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.6), titleArtM);
   art.position.z = -0.04; titleG.add(art);
   titleGlass = new THREE.Mesh(new RoundedBoxGeometry(1.62, 0.5, 0.05, 8, 0.024), new THREE.MeshPhysicalMaterial({
-    color: "#f3efff", roughness: 0.22, metalness: 0, transmission: 0.92, thickness: 0.25, ior: 1.4,
+    color: "#f3efff", roughness: 0.22, metalness: 0, ior: 1.4,
+    ...(small() ? { transparent: true, opacity: 0.3 } : { transmission: 0.92, thickness: 0.25 }),
     iridescence: 0.35, iridescenceIOR: 1.3, clearcoat: 0.5, clearcoatRoughness: 0.35, specularIntensity: 0.35,
     attenuationColor: "#efe9ff", attenuationDistance: 2, envMapIntensity: 1.4,
   }));
@@ -841,7 +843,8 @@ function frameView(center, w, h, dir, margin = 1.1) {
 }
 function viewFor(name) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  if (name === "room") return small() ? frameView(V(-1.3, 1.45, -2.5), 3.5, 2.2, V(0.25, 0.12, 1)) : frameView(V(0.1, 1.5, -2.55), 7.3, 2.85, V(0, 0.1, 1));
+  if (name === "room" && small() && camera.aspect > 1.3) return frameView(V(-0.3, 1.75, -2.5), 5.2, 2.6, V(0.06, 0.1, 1), 1.15);
+  if (name === "room") return small() ? frameView(V(-0.6, 1.5, -2.5), 3.3, 2.5, V(0.12, 0.1, 1)) : frameView(V(0.1, 1.5, -2.55), 7.3, 2.85, V(0, 0.1, 1));
   if (name === "shelf") return frameView(V(-2.35, 1.32, -2.3), 1.55, small() ? 1.5 : 1.7, V(0.16, 0.06, 1), small() ? 1.02 : 1.1);
   if (name === "board") return frameView(V(-0.25, 1.75, -2.58), 2.02, 1.2, V(0, 0.02, 1));
   if (name === "desk") return frameView(V(1.85, 1.0, -2.25), small() ? 1.2 : 2.3, 1.0, V(-0.08, 0.35, 1));
@@ -849,7 +852,12 @@ function viewFor(name) {
   if (name.startsWith("book:")) { const b = books[+name.slice(5)]; b.g.getWorldPosition(tmpV); return frameView(tmpV.clone(), 0.55, 0.6, V(0.1, 0.05, 1)); }
   return viewFor("room");
 }
-let viewTween;
+let viewTween, hintTimer;
+function toastHint() {
+  if (!small()) return;
+  const h = $("hint"); h.classList.add("show");
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => h.classList.remove("show"), 3800);
+}
 function goView(name, dur = 1.4, ease = "power3.inOut") {
   currentView = name;
   const v = viewFor(name);
@@ -858,8 +866,10 @@ function goView(name, dur = 1.4, ease = "power3.inOut") {
   viewTween.to(view.p, { x: v.p.x, y: v.p.y, z: v.p.z, duration: T(dur), ease }, 0);
   viewTween.to(view.t, { x: v.t.x, y: v.t.y, z: v.t.z, duration: T(dur), ease }, 0);
   const tab = name.startsWith("book:") ? "shelf" : name === "pc" ? "desk" : name;
-  const HINTS = { room: "Klik rak, papan, atau meja untuk mendekat", shelf: "Klik buku untuk membuka, dinding untuk mundur", board: "Klik catatan untuk membaca, dinding untuk mundur", desk: "Klik HP atau monitor untuk memasang repo" };
-  if (HINTS[tab]) $("hint").textContent = HINTS[tab];
+  const HINTS = touch
+    ? { room: "Geser untuk melihat kamar, ketuk rak, papan, atau meja", shelf: "Ketuk buku untuk membuka, ketuk dinding untuk mundur", board: "Ketuk catatan untuk membaca", desk: "Ketuk HP atau monitor untuk memasang repo" }
+    : { room: "Klik rak, papan, atau meja untuk mendekat", shelf: "Klik buku untuk membuka, dinding untuk mundur", board: "Klik catatan untuk membaca, dinding untuk mundur", desk: "Klik HP atau monitor untuk memasang repo" };
+  if (HINTS[tab] && !name.startsWith("book:") && name !== "pc") { $("hint").textContent = HINTS[tab]; toastHint(); }
   document.querySelectorAll(".views button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === tab ? "true" : "false"));
   moveThumb(".views", ".views-thumb");
   return viewTween;
@@ -957,6 +967,23 @@ canvasEl.addEventListener("pointermove", (e) => {
   par.tx = ndc.x; par.ty = ndc.y; pointerDirty = true; pointerX = e.clientX; pointerY = e.clientY;
 });
 canvasEl.addEventListener("pointerleave", () => { ndc.set(9, 9); pointerDirty = true; });
+/* phones: drag sideways to look around the room */
+let drag = null;
+canvasEl.addEventListener("pointerdown", (e) => {
+  if (!small() || state !== "idle" || currentView !== "room") return;
+  viewTween?.kill(); drag = { x: e.clientX, t: view.t.x, moved: false };
+  canvasEl.setPointerCapture?.(e.pointerId);
+});
+canvasEl.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dist = view.p.distanceTo(view.t), half = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+  const lim = Math.max(0, 3.3 - half);
+  const nx = THREE.MathUtils.clamp(drag.t - (e.clientX - drag.x) * (2 * half / innerWidth), -lim, lim);
+  const d = nx - view.t.x; view.t.x += d; view.p.x += d;
+  if (Math.abs(e.clientX - drag.x) > 8 && !drag.moved) { drag.moved = true; $("hint").classList.remove("show"); }
+});
+const endDrag = () => { drag = null; };
+canvasEl.addEventListener("pointerup", endDrag); canvasEl.addEventListener("pointercancel", endDrag);
 canvasEl.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); });
 canvasEl.addEventListener("pointerup", (e) => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
@@ -1042,6 +1069,10 @@ function applyFilter() {
   }, 380);
 }
 const qEl = $("q");
+const searchEl = document.querySelector(".search");
+searchEl.addEventListener("click", () => { if (small() && !hud.dock.classList.contains("searching")) { hud.dock.classList.add("searching"); qEl.focus(); } });
+qEl.addEventListener("blur", () => { if (!qEl.value) hud.dock.classList.remove("searching"); });
+qEl.addEventListener("input", () => hud.dock.classList.toggle("has-q", !!qEl.value));
 let qTimer;
 qEl.addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => { query = qEl.value; applyFilter(); }, 140); });
 document.querySelectorAll("[data-f]").forEach((btn) => btn.addEventListener("click", () => {
@@ -1219,7 +1250,9 @@ function openChooser() {
   if (state !== "idle") return;
   setState("chooser");
   chooser.hidden = false; requestAnimationFrame(() => chooser.classList.add("on"));
-  chooser.querySelector(".choice").focus();
+  const mine = coarse && small() ? "phone" : "pc";
+  chooser.querySelectorAll(".choice").forEach((c) => { c.querySelector(".here").hidden = c.dataset.device !== mine; });
+  chooser.querySelector(`[data-device="${mine}"]`).focus();
 }
 function closeChooser(next) {
   chooser.classList.remove("on");
@@ -1234,8 +1267,9 @@ async function startDevice(kind) {
     phoneState.phase = "idle"; phoneState.n = 0; drawPhone();
     await goView("desk", 1.3);
     reparentKeep(phone, scene);
-    const tgt = cameraTarget(0.078, 0.158, small() ? 0.62 : 0.72);
-    const center = tgt.center.clone().addScaledVector(tgt.right, small() ? 0 : -0.04);
+    const wide = small() && innerWidth > innerHeight;
+    const tgt = cameraTarget(0.078, 0.158, wide ? 0.72 : small() ? 0.62 : 0.72);
+    const center = tgt.center.clone().addScaledVector(tgt.right, wide ? -0.11 : small() ? 0 : -0.04).addScaledVector(tgt.up, wide ? -0.008 : 0);
     await flyTo(phone, center, restCam.quaternion.clone(), 1.1, 0.12, Math.PI * 2);
     gsap.to(phone.rotation, { keyframes: [{ z: 0.05 }, { z: -0.04 }, { z: 0 }], duration: T(0.5) });
   } else {
@@ -1243,7 +1277,7 @@ async function startDevice(kind) {
     await goView("pc", 1.4);
     gsap.fromTo(pcScreen.scale, { x: 1, y: 0.02 }, { x: 1, y: 1, duration: T(0.5), ease: "power3.out" });
   }
-  $("device-hint").innerHTML = `Klik tombol <b>Tambah repo</b> di layar ${kind === "phone" ? "HP" : "monitor"}`;
+  $("device-hint").innerHTML = `${touch ? "Ketuk" : "Klik"} tombol <b>Tambah repo</b> di layar ${kind === "phone" ? "HP" : "monitor"}`;
   deviceUI.hidden = false;
 }
 async function pressDevice() {
@@ -1379,7 +1413,8 @@ function toggleMode(via) {
   gsap.fromTo(glint.material, { opacity: 0 }, { keyframes: [{ opacity: 0.85, duration: T(0.35) }, { opacity: 0, duration: T(0.9) }], delay: T(0.35) });
   gsap.fromTo(glint.position, { x: -0.8 }, { x: 0.8, duration: T(1.2), ease: "power2.inOut", delay: T(0.35) });
   gsap.delayedCall(T(0.6), shineTitle);
-  $("hint").textContent = toDay ? "Klik matahari untuk kembali ke malam" : "Klik bulan untuk mode pagi";
+  toastHint();
+  $("hint").textContent = toDay ? `${touch ? "Ketuk" : "Klik"} matahari untuk kembali ke malam` : `${touch ? "Ketuk" : "Klik"} bulan untuk mode pagi`;
   const btn = $("mode-btn"); if (btn) btn.setAttribute("aria-pressed", String(toDay));
 }
 const glint = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 1.2), new THREE.MeshBasicMaterial({ map: (() => { const [c, x] = canvas(128, 8); const g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.5, "rgba(255,255,255,0.7)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 8); return tex(c); })(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: winClip, toneMapped: false }));
@@ -1466,6 +1501,15 @@ function frame() {
     hud.tag.style.top = ((1 - tagPos.y) / 2) * innerHeight + "px";
   }
   if (composer) composer.render(dt); else renderer.render(scene, camera);
+  if (state !== "intro" && perf.left > 0) {
+    perf.sum += dt; perf.n++;
+    if (perf.sum > 2) {
+      const pr = renderer.getPixelRatio();
+      if (perf.sum / perf.n > 1 / 40 && pr > 1) { const np = Math.max(1, pr - 0.5); renderer.setPixelRatio(np); if (composer) { composer.setPixelRatio(np); composer.setSize(innerWidth, innerHeight); } perf.left--; }
+      else perf.left = 0;
+      perf.sum = 0; perf.n = 0;
+    }
+  }
   requestAnimationFrame(frame);
 }
 
@@ -1486,6 +1530,7 @@ if (!small()) {
   } catch (e) { console.warn("post-processing off", e); composer = null; }
 }
 
+const perf = { sum: 0, n: 0, left: 2 };
 /* ---------- intro ---------- */
 books.forEach((b) => { b.st.y = 0.6 + Math.random() * 0.2; b.st.dim = 0; });
 notes.forEach((n) => n.g.scale.setScalar(0.001));
@@ -1495,7 +1540,7 @@ $("loader").classList.add("done");
 setLights("night", 2.2);
 gsap.fromTo(led, { intensity: 0 }, { keyframes: [{ intensity: 3 }, { intensity: 0.4 }, { intensity: 4 }, { intensity: 1 }, { intensity: LIGHTS.night.led }], duration: T(1.2), delay: T(0.6) });
 gsap.to(dust.material, { opacity: 0.55, duration: T(3), delay: T(1) });
-const start = small() ? "shelf" : "room";
+const start = "room";
 goView(start, 2.6, "power3.inOut");
 books.forEach((b, k) => gsap.to(b.st, { y: 0, duration: T(0.9), delay: T(1.1 + k * 0.045), ease: "bounce.out" }));
 notes.forEach((n, k) => gsap.to(n.g.scale, { x: 1, y: 1, z: 1, duration: T(0.6), delay: T(1.6 + k * 0.07), ease: "back.out(2.4)" }));

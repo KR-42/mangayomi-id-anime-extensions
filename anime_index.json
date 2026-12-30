@@ -308,6 +308,28 @@
     "notes": "v0.3.3: master HLS jadi jalur utama saat membuka episode — satu permintaan jawaban pemutar ditambah satu master, sekitar 1,5 detik. Sebelumnya semua host unduhan ikut diurai setiap kali episode dibuka (3-8 detik), yang membuat tombol putar menggantung dan memicu pesan timeout preparing download pada unduhan. Host unduhan (Mp4Upload/Pixeldrain) hanya dipakai bila master gagal; DoodStream dicoba paling akhir karena selalu 403 untuk permintaan biasa. Satu sesi CSRF dan satu pasangan kunci ECDH untuk seluruh episode. HLS kuroplayer 5 kualitas (240p-1080p). Domain bisa berpindah; atur di Pengaturan sumber. v0.3.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.3.5: Unduhan diperbaiki: sebelumnya episode terunduh sebagai .ts tanpa header dan tanpa suara (tidak bisa diputar di Mangayomi/AnymeX). Kini unduhan memakai file MP4 dari Pixeldrain/Mp4Upload (1080p/720p/480p) yang diambil bersamaan dengan stream, sedangkan HLS hanya untuk menonton langsung."
   },
   {
+    "name": "Minioppai",
+    "id": 494033675,
+    "baseUrl": "https://minioppai.org",
+    "lang": "id",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/icons/minioppai.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": true,
+    "hasCloudflare": false,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/minioppai.js",
+    "apiUrl": "",
+    "version": "0.1.0",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Konten 18+. Hentai sub Indo dari server Streampai milik situs (MP4 langsung 480p/1080p dengan subtitle Indonesia terpisah), plus Abyss dan Mp4Upload bila ada; bisa diunduh lewat tombol unduh Mangayomi. Situs diblokir lewat DNS operator: pakai DNS Pribadi Android (mis. dns.adguard-dns.com). Judul bertanda Loli/Shota tidak ditampilkan episodenya. Domain bisa berpindah; atur di Pengaturan sumber."
+  },
+  {
     "name": "Nekopoi",
     "id": 483024872,
     "baseUrl": "https://nekopoi.care",

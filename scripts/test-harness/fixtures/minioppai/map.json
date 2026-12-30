@@ -1,0 +1,15 @@
+{
+  "source": "Minioppai",
+  "captured": "2026-12-30",
+  "note": "Real pages from minioppai.org. Every series page is served by detail.html (Hajimete no Hitozuma) and every episode page by episode.html (its episode 1: one Streampai 480p mirror). streampai-embed.html is that mirror's player page; its packed JW Player setup names a cdn.minioppai.org .mp4 and an Indonesian .vtt track. The one-byte range check on the .mp4 answers video-range.bin with 206.",
+  "responses": [
+    { "url": "https://minioppai.org/", "file": "latest.html" },
+    { "url": "https://minioppai.org/anime/?order=popular", "file": "popular.html" },
+    { "url": "https://minioppai.org/anime/?order=update", "file": "latest.html" },
+    { "match": "^https://minioppai\\.org/\\?s=", "file": "search.html" },
+    { "match": "^https://streampai\\.my\\.id/v/[A-Za-z0-9]+$", "file": "streampai-embed.html" },
+    { "match": "^https://cdn\\.minioppai\\.org/d/", "file": "video-range.bin", "status": 206, "headers": { "content-type": "video/mp4" } },
+    { "match": "^https://minioppai\\.org/anime/[a-z0-9-]+/$", "file": "detail.html" },
+    { "match": "^https://minioppai\\.org/[a-z0-9-]+-episode-[a-z0-9-]+/$", "file": "episode.html" }
+  ]
+}

@@ -952,6 +952,28 @@ window.EXT_DATA = {
     }
    ],
    "order": 21
+  },
+  {
+   "name": "Minioppai",
+   "fullName": "Minioppai",
+   "kind": "nsfw",
+   "nsfw": true,
+   "cloudflare": false,
+   "domain": "minioppai.org",
+   "version": "0.1.0",
+   "icon": "../icons/minioppai.png",
+   "color": "#da004e",
+   "desc": "Hentai sub Indo (18+) dari server Streampai milik situs, dengan subtitle Indonesia terpisah.",
+   "quality": "1080p",
+   "download": "Bisa",
+   "updated": "30 Des 2026",
+   "servers": "File .mp4 Streampai (cdn.minioppai.org, subtitle Indonesia terpisah), Abyss, Mp4Upload",
+   "speed": "",
+   "serverNotes": "Konten dewasa (18+). Subtitle Streampai berupa berkas .vtt terpisah; MediaFire dan mirrored.to tidak dipakai.",
+   "issue": "Konten dewasa (18+/NSFW). Situs diblokir lewat DNS operator: pakai DNS Pribadi Android, mis. dns.adguard-dns.com. Sebagian besar episode hanya 480p; 1080p ada bila situs menyediakan Streampai 1080p, Abyss, atau Mp4Upload. Berkas lama kadang sudah dihapus dari server situs. Judul bertanda Loli/Shota sengaja tidak ditampilkan episodenya.",
+   "summary": "Konten 18+. Hentai sub Indo dari server Streampai milik situs (MP4 langsung 480p/1080p dengan subtitle Indonesia terpisah), plus Abyss dan Mp4Upload bila ada; bisa diunduh lewat tombol unduh Mangayomi. Situs diblokir lewat DNS operator: pakai DNS Pribadi Android (mis. dns.adguard-dns.com). Judul bertanda Loli/Shota tidak ditampilkan episodenya. Domain bisa berpindah; atur di Pengaturan sumber.",
+   "log": [],
+   "order": 22
   }
  ],
  "faq": [

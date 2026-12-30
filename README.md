@@ -2,7 +2,7 @@
 
 <h1 align="center">ID Anime Extensions</h1>
 
-Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.com/kodjodevf/mangayomi) dan [AnymeX](https://github.com/RyanYuuki/AnymeX). 22 sumber dalam satu repo, streaming dan unduh sampai 1080p, tanpa iklan tambahan.
+Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.com/kodjodevf/mangayomi) dan [AnymeX](https://github.com/RyanYuuki/AnymeX). 23 sumber dalam satu repo, streaming dan unduh sampai 1080p, tanpa iklan tambahan.
 
 **[Pasang ke Mangayomi](https://kr-42.github.io/mangayomi-id-anime-extensions/add.html)** · Website: [tampilan 3D interaktif](https://kr-42.github.io/mangayomi-id-anime-extensions/3d/) atau [simpel](https://kr-42.github.io/mangayomi-id-anime-extensions/simple.html) · [Lisensi Apache 2.0](LICENSE) · ![Stars](https://img.shields.io/github/stars/KR-42/mangayomi-id-anime-extensions?style=flat&color=6d28d9&label=stars)
 
@@ -32,7 +32,7 @@ Lebih suka cara manual? Lihat [Pasang manual](#pasang-manual): cukup tempel URL 
 ## Daftar sumber
 
 <details>
-<summary><b>Lihat 22 sumber (versi, kualitas, tanggal update)</b></summary>
+<summary><b>Lihat 23 sumber (versi, kualitas, tanggal update)</b></summary>
 
 | Sumber | Versi | Kualitas maks. | Unduh | Diperbarui |
 |:---|:---|:---|:---|:---|
@@ -58,13 +58,14 @@ Lebih suka cara manual? Lihat [Pasang manual](#pasang-manual): cukup tempel URL 
 | **Zoronime** | `0.1.0` | `1080p` | Bisa | 30 Des 2026 |
 | **CA3D (Donghua)** | `0.1.0` | `1080p` | Bisa | 30 Des 2026 |
 | **Nekopoi** · 18+ | `0.2.15` | `720p` | Bisa | 21 Des 2026 |
+| **Minioppai** · 18+ | `0.1.0` | `1080p` | Bisa | 30 Des 2026 |
 
 </details>
 
 Sumber bertanda "(Donghua)" khusus donghua (animasi China).
 
 > [!WARNING]
-> **Nekopoi** berisi konten dewasa (18+/NSFW): hentai, JAV, dan animasi dewasa. Sumber ini ditandai NSFW, jadi baru muncul di aplikasi setelah tampilan konten NSFW diaktifkan. Hanya untuk pengguna berusia 18 tahun ke atas.
+> **Nekopoi** dan **Minioppai** berisi konten dewasa (18+/NSFW): hentai, JAV, dan animasi dewasa. Kedua sumber ini ditandai NSFW, jadi baru muncul di aplikasi setelah tampilan konten NSFW diaktifkan. Hanya untuk pengguna berusia 18 tahun ke atas.
 
 Setiap domain bawaan bisa diganti di Pengaturan sumber tanpa memasang ulang, berguna saat situs pindah domain. Lihat [Domain berubah?](#domain-berubah)
 
@@ -164,6 +165,7 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 | **Zoronime** | Episode baru hanya punya server stream Blogspot 360p dan Mega (tidak dipakai); 480p sampai 1080p diambil dari berkas unduhan PixelDrain dan AceFile, jadi kadang hanya PixelDrain yang muncul bila AceFile tidak menyediakan berkasnya. PixelDrain punya batas unduhan harian. Sebagian rilisan adalah salinan Samehadaku. |
 | **CA3D (Donghua)** | Sekitar 1 dari 5 episode hanya tersedia di Dailymotion: episode itu ditandai "(Dailymotion)" dan tidak bisa diputar di aplikasi. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi karena rumble.com diblokir ISP; tanpa itu OK.ru tetap dipakai. |
 | **Nekopoi** · 18+ | Konten dewasa (18+/NSFW). Situs diblokir lewat DNS operator: pakai **DNS Pribadi** Android, mis. `dns.adguard-dns.com`. Domain bisa berpindah; ekstensi mengikuti pengalihan domain lama secara otomatis, atau atur di Pengaturan sumber. Sebagian episode yang hanya punya server Playmogo dibuka lewat WebView aplikasi karena server itu memasang verifikasi Cloudflare. |
+| **Minioppai** · 18+ | Konten dewasa (18+/NSFW). Situs diblokir lewat DNS operator: pakai **DNS Pribadi** Android, mis. `dns.adguard-dns.com`. Sebagian besar episode hanya 480p; 1080p ada bila situs menyediakan Streampai 1080p, Abyss, atau Mp4Upload. Berkas lama kadang sudah dihapus dari server situs. Judul bertanda Loli/Shota sengaja tidak ditampilkan episodenya. |
 | **Animangahub** | Situs selalu meminta verifikasi Cloudflare, jadi data dibaca lewat WebView aplikasi. Halaman pertama butuh beberapa detik; setelah itu hasilnya disimpan sementara (daftar 5 menit, detail dan episode 30 menit), jadi membuka ulang terasa cepat. Bila muncul error, ketuk **WebView**, tunggu sampai halaman situs tampil, kembali, lalu muat ulang. |
 
 </details>
@@ -207,6 +209,7 @@ Menemukan masalah lain? [Lapor di sini](#feedback).
 | **Zoronime** | File .mp4 Wibufile & Filedon (episode lama), .mp4/.mkv PixelDrain & AceFile (Google Drive) | — | Sampai 1080p. Episode baru memakai berkas unduhan PixelDrain/AceFile; blok x265 dan GoFile/MediaFire tidak dipakai. |
 | **CA3D (Donghua)** | File .mp4 OK.ru, Rumble | — | Sampai 1080p dari OK.ru, dengan Rumble sebagai cadangan. |
 | **Nekopoi** · 18+ | DoodStream (playmogo/my3cloud), PeePlayer, AsiaStream, Streampoi | — | Konten dewasa (18+). Server 1 360p/480p, server 2 720p. |
+| **Minioppai** · 18+ | File .mp4 Streampai (cdn.minioppai.org, subtitle Indonesia terpisah), Abyss, Mp4Upload | — | Konten dewasa (18+). Subtitle Streampai berupa berkas .vtt terpisah; MediaFire dan mirrored.to tidak dipakai. |
 | **Kuramanime** | File .mp4 Kuramadrive | ±10 MB/s | 360p, 480p, 720p dari penyimpanan Cloudflare R2 situs. Tautan video berlaku sekitar 14 jam; kalau unduhan gagal karena kedaluwarsa, buka episodenya lagi lalu ulangi. |
 | **Doronime** | Google Drive (.mkv), AceFile, mirror situs | — | Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN. |
 

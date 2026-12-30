@@ -1411,7 +1411,8 @@ async function extractVidhide(provider, url, referer, siteQuality) {
  */
 function unpackScripts(html) {
   var text = String(html || "");
-  var packed = /eval\(function\(p,a,c,k,e,[a-z]\)[\s\S]*?\.split\(['"]\|['"]\)\)\)/gi;
+  // Both endings occur: `.split('|')))` and the classic `.split('|'),0,{}))`.
+  var packed = /eval\(function\(p,a,c,k,e,[a-z]\)[\s\S]*?\.split\(['"]\|['"]\)(?:\s*,\s*0\s*,\s*\{\})?\)\)/gi;
   var combined = text;
   var match;
   while ((match = packed.exec(text)) !== null) {

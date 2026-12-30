@@ -208,19 +208,24 @@ window.EXT_DATA = {
    "nsfw": false,
    "cloudflare": true,
    "domain": "www.animebatch.id",
-   "version": "0.1.9",
+   "version": "0.1.10",
    "icon": "../icons/anibatch.png",
    "color": "#b9aeae",
    "desc": "Anime sub Indo dengan koleksi batch, dari rilisan musiman sampai judul lama.",
    "quality": "1080p",
    "download": "Bisa",
-   "updated": "28 Des 2026",
+   "updated": "30 Des 2026",
    "servers": "BerkasDrive, Filedon, HiAnime",
    "speed": "±2 MB/s",
    "serverNotes": "Sampai 1080p, bila situsnya menyediakan (banyak episode hanya sampai 720p). Sebagian 1080p berformat MKV, tetap bisa diputar. HiAnime ikut mengunduh subtitle Indonesia.",
    "issue": "Saat scrolling Populer/Terbaru ke halaman berikutnya, loading kadang macet di HP.",
    "summary": "Pencarian hanya satu halaman, sesuai situs. Domain bisa berpindah; atur di Pengaturan sumber.",
    "log": [
+    {
+     "v": "0.1.10",
+     "title": "",
+     "text": "server BerkasDrive kembali jalan; sebelumnya banyak episode (terutama donghua dan seri baru) tampil tanpa video sama sekali karena pemutar situs sedang error (HTTP 502). Alamat video kini dibaca langsung dari halaman BerkasDrive, dan bila tetap tidak ada server yang bisa diputar, aplikasi menampilkan pesan, bukan daftar kosong."
+    },
     {
      "v": "0.1.9",
      "title": "",
@@ -689,7 +694,7 @@ window.EXT_DATA = {
    "servers": "Google Drive (.mkv), AceFile, mirror situs",
    "speed": "",
    "serverNotes": "Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN.",
-   "issue": "Situs unduhan. Sejak akhir Desember 2026 kebanyakan episode baru diunggah sebagai arsip ZIP, bukan video, jadi tidak bisa diputar di aplikasi (pesan error menyebut ZIP/RAR; unduh lewat WebView lalu ekstrak). Episode yang masih .mkv episode terbaru lancar, tetapi banyak berkas Google Drive episode lama sudah dihapus pengunggahnya, jadi episode itu tidak bisa diputar (pesan error menyebut \"berkas Google Drive tidak bisa diakses\"). Sebagian tautan lewat gerbang iklan yang hanya bisa diselesaikan di WebView; bila gagal, buka episode lewat WebView dan unduh manual. Membuka banyak episode dalam waktu singkat bisa membuat situs menolak sementara (coba lagi beberapa menit kemudian).",
+   "issue": "Situs unduhan. Sejak akhir Desember 2026 kebanyakan episode baru diunggah sebagai arsip ZIP, bukan video, jadi tidak bisa diputar di aplikasi (pesan error menyebut ZIP/RAR; unduh lewat WebView lalu ekstrak). Episode yang masih .mkv tetap lancar, tetapi banyak berkas Google Drive episode lama sudah dihapus pengunggahnya, jadi episode itu tidak bisa diputar (pesan error menyebut \"berkas Google Drive tidak bisa diakses\"). Sebagian tautan lewat gerbang iklan yang hanya bisa diselesaikan di WebView; bila gagal, buka episode lewat WebView dan unduh manual. Membuka banyak episode dalam waktu singkat bisa membuat situs menolak sementara (coba lagi beberapa menit kemudian).",
    "summary": "Situs unduhan (tanpa pemutar).",
    "log": [
     {

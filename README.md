@@ -40,7 +40,7 @@ Lebih suka cara manual? Lihat [Pasang manual](#pasang-manual): cukup tempel URL 
 | **Samehadaku** | `0.1.14` | `1080p` | Bisa | 21 Des 2026 |
 | **AnimeIndo** | `0.1.7` | `1080p` | Bisa | 21 Des 2026 |
 | **Nonton Anime ID** | `0.2.1` | `1080p` | Bisa | 30 Des 2026 |
-| **Anibatch** | `0.1.9` | `1080p` | Bisa | 28 Des 2026 |
+| **Anibatch** | `0.1.10` | `1080p` | Bisa | 30 Des 2026 |
 | **Kuronime** | `0.3.5` | `1080p` | Bisa | 22 Des 2026 |
 | **Oploverz** | `0.2.14` | `1080p` | Bisa | 21 Des 2026 |
 | **Anoboy** | `0.1.8` | `1080p` | Bisa | 21 Des 2026 |

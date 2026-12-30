@@ -16,10 +16,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.9",
+  "version": "0.1.10",
   "pkgPath": "anime/src/id/anibatch.js",
   "hasCloudflare": true,
-  "notes": "Pencarian hanya satu halaman, sesuai situs. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.3: episode bisa diunduh (tombol unduh Mangayomi). Server BerkasDrive (1080p/720p/480p/360p, sekitar 2 MB/s) dan HiAnime (file .mp4 dengan subtitle Indonesia) kini bisa diunduh. Unduhan mengikuti Kualitas yang diutamakan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode lebih cepat terbuka: empat server dimuat bersamaan (sebelumnya dua). v0.1.9: Server Filedon dari daftar unduhan situs kini ikut ditawarkan (sering satu-satunya 1080p selain BerkasDrive), dan server Komikcast/Desustream yang lewat relay situs kini terbaca. Catatan: banyak episode memang hanya tersedia sampai 720p di situsnya."
+  "notes": "Pencarian hanya satu halaman, sesuai situs. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.10: server BerkasDrive kembali jalan; sebelumnya banyak episode (terutama donghua dan seri baru) tampil tanpa video sama sekali karena pemutar situs sedang error (HTTP 502). Alamat video kini dibaca langsung dari halaman BerkasDrive, dan bila tetap tidak ada server yang bisa diputar, aplikasi menampilkan pesan, bukan daftar kosong. v0.1.3: episode bisa diunduh (tombol unduh Mangayomi). Server BerkasDrive (1080p/720p/480p/360p, sekitar 2 MB/s) dan HiAnime (file .mp4 dengan subtitle Indonesia) kini bisa diunduh. Unduhan mengikuti Kualitas yang diutamakan. v0.1.4: Label kualitas video Google (Blogger/Desustream) kini dibaca dari videonya sendiri, bukan dari tulisan situs yang sering keliru (misalnya \"480p\" yang ternyata 360p). v0.1.5: Server Filedon tidak lagi otomatis berlabel 1080p: resolusinya dibaca dari nama file, dan dibiarkan kosong bila memang tidak tercantum. v0.1.6: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode lebih cepat terbuka: empat server dimuat bersamaan (sebelumnya dua). v0.1.9: Server Filedon dari daftar unduhan situs kini ikut ditawarkan (sering satu-satunya 1080p selain BerkasDrive), dan server Komikcast/Desustream yang lewat relay situs kini terbaca. Catatan: banyak episode memang hanya tersedia sampai 720p di situsnya."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -245,6 +245,11 @@ class DefaultExtension extends IdBaseProvider {
         results.push(video);
       });
     });
+    if (!results.length) {
+      throw new Error("Anibatch: tidak ada server yang bisa diputar untuk episode ini" +
+        (embeds.length ? " (" + embeds.map(function (e) { return e.server; }).filter(function (v, i, all) { return all.indexOf(v) === i; }).join(", ") + ")" : "") +
+        ". Coba lagi nanti atau buka lewat WebView.");
+    }
     return sortVideos(results, this.preferredQualities(), this.preferredServers());
   }
 
@@ -333,22 +338,36 @@ class DefaultExtension extends IdBaseProvider {
   }
 
   /** The site's player endpoint answers `<main id="player" data-src="<signed mp4>">`. */
+  /**
+   * The signed MP4 behind a BerkasDrive link. Its own /hal/streaming/ page
+   * (vsys-srv.berkasdrive.com, redirecting to l.putridrama.com) carries the
+   * file as `data-src`, the same answer the site's /api/v1/player/ endpoint
+   * gives; that endpoint answered 502 for every episode on 30 Dec 2026, so the
+   * page is read first and the endpoint is only the fallback.
+   */
   async berkasVideo(embed, path, pageUrl) {
     const slug = path.replace(/^\/+|\/+$/g, "");
-    const api = this.resolve("/api/v1/player/" + slug + "/" + encodeQuery(embed.id));
-    try {
-      const res = await this.client.get(api, this.headersFor(pageUrl));
-      const match = res && res.statusCode === 200 ? /data-src="([^"]+)"/.exec(res.body || "") : null;
-      if (!match) {
-        console.log("anibatch: player BerkasDrive " + embed.quality + " belum tersedia (HTTP " + (res && res.statusCode) + ")");
-        return null;
+    const candidates = [
+      { url: embed.url, headers: { "User-Agent": this.userAgent() } },
+      { url: this.resolve("/api/v1/player/" + slug + "/" + encodeQuery(embed.id)), headers: this.headersFor(pageUrl) },
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        const res = await this.client.get(candidates[i].url, candidates[i].headers);
+        const match = res && res.statusCode === 200 ? /data-src="([^"]+)"/.exec(res.body || "") : null;
+        if (!match) {
+          console.log("anibatch: BerkasDrive " + embed.quality + " tidak memberi berkas dari " + hostOf(candidates[i].url) +
+            " (HTTP " + (res && res.statusCode) + ")");
+          continue;
+        }
+        const src = decodeEntities(match[1]);
+        if (!/^https?:\/\//i.test(src)) continue;
+        return { url: src, originalUrl: anibatchDownloadHint(src, slug, embed.quality), quality: embed.quality, headers: this.headersFor(this.getBaseUrl() + "/") };
+      } catch (e) {
+        console.log("anibatch: BerkasDrive gagal dari " + hostOf(candidates[i].url) + ": " + e);
       }
-      const src = decodeEntities(match[1]);
-      return { url: src, originalUrl: anibatchDownloadHint(src, slug, embed.quality), quality: embed.quality, headers: this.headersFor(this.getBaseUrl() + "/") };
-    } catch (e) {
-      console.log("anibatch: player BerkasDrive gagal: " + e);
-      return null;
     }
+    return null;
   }
 
   // -------------------------------------------------------- configuration

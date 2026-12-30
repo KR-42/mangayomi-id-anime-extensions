@@ -129,7 +129,7 @@
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Fansub AnimeSail (domain kini anisail.com). Banyak server per episode, sampai 1080p: PixelDrain, Filedon, Mp4Upload, Abyss, dan DoodStream. Episode bisa diunduh (berkas MP4 PixelDrain didahulukan). AceFile tidak dipakai karena berkasnya tidak bisa dibaca di luar pemutar AceFile. Mixdrop, Mega, VikingFile, BuzzHeavier, Dropbox, serta pemutar lokal situs tidak dipakai. Tab Popular memakai daftar \"Lagi Rame\" di beranda situs (satu halaman)."
+    "notes": "Fansub AnimeSail (domain kini anisail.com). Banyak server per episode, sampai 1080p: PixelDrain, Filedon, Mp4Upload, Abyss, Krakenfiles, dan DoodStream. Episode bisa diunduh (berkas MP4 PixelDrain didahulukan). AceFile tidak dipakai karena berkasnya tidak bisa dibaca di luar pemutar AceFile. Mixdrop, Mega, VikingFile, BuzzHeavier, Dropbox, serta pemutar lokal situs tidak dipakai. Tab Popular memakai daftar \"Lagi Rame\" di beranda situs (satu halaman)."
   },
   {
     "name": "AnimeXin (Donghua)",
@@ -342,14 +342,14 @@
     "hasCloudflare": true,
     "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/nontonanimeid.js",
     "apiUrl": "",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "v0.2.0: ditulis ulang untuk situs resmi NontonAnimeID yang baru (s13.nontonanimeid.boats). Domain lama nontonanimeid.my.id sudah mati, jadi anime yang tersimpan di perpustakaan dari versi lama perlu dicari dan ditambahkan lagi. Video diambil dengan membuka pemutar situs di WebView aplikasi, jadi tiap server butuh 1–2 detik; paling banyak 4 server dimuat per episode. Bila situs meminta verifikasi keamanan, buka WebView dari layar error lalu coba lagi. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
+    "notes": "v0.2.1: streaming diperbaiki, sebelumnya semua episode gagal karena situs mengubah alamat permintaan server. Lokal-C/B kini tampil per kualitas sampai 1080p, server Ok-uhd (OK.ru, sampai 1080p) dicoba lebih dulu di episode lama, dan nama server tampil benar. Server Streamku, U-hd, dan Kotakstreamku (rpmvip, GDrivePlayer, Mega) tidak bisa diputar di aplikasi dan hanya dicoba bila tidak ada yang lain. Sebelumnya (v0.2.0): ditulis ulang untuk situs resmi NontonAnimeID yang baru (s13.nontonanimeid.boats). Domain lama nontonanimeid.my.id sudah mati, jadi anime yang tersimpan di perpustakaan dari versi lama perlu dicari dan ditambahkan lagi. Video diambil dengan membuka pemutar situs di WebView aplikasi, jadi tiap server butuh 1–2 detik; paling banyak 4 server dimuat per episode. Bila situs meminta verifikasi keamanan, buka WebView dari layar error lalu coba lagi. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
   },
   {
     "name": "Oploverz",

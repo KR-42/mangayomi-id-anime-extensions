@@ -14,7 +14,8 @@
 // player's configuration is encrypted and obfuscated in the page, so it is not
 // decoded here: the page is opened in the app's WebView, as a browser does,
 // and what it ends up playing is read back. That is a JW Player playlist
-// (Lokal-B/C: HLS; Cepat: MP4; Nonton: MP4 per resolution), a plain <video>
+// (Lokal-B/C: an HLS master, 480p-1080p, expanded per variant; Cepat: MP4;
+// Nonton: MP4 per resolution), a plain <video>
 // (Kotakvideo, Nontonku: MP4), or an iframe the page writes for an outside
 // host (Ok-uhd: ok.ru), which then goes to the shared extractors. All of them
 // play outside the browser without extra headers (checked 21 Dec 2026).
@@ -32,10 +33,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "pkgPath": "anime/src/id/nontonanimeid.js",
   "hasCloudflare": true,
-  "notes": "v0.2.0: ditulis ulang untuk situs resmi NontonAnimeID yang baru (s13.nontonanimeid.boats). Domain lama nontonanimeid.my.id sudah mati, jadi anime yang tersimpan di perpustakaan dari versi lama perlu dicari dan ditambahkan lagi. Video diambil dengan membuka pemutar situs di WebView aplikasi, jadi tiap server butuh 1–2 detik; paling banyak 4 server dimuat per episode. Bila situs meminta verifikasi keamanan, buka WebView dari layar error lalu coba lagi. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
+  "notes": "v0.2.1: streaming diperbaiki, sebelumnya semua episode gagal karena situs mengubah alamat permintaan server. Lokal-C/B kini tampil per kualitas sampai 1080p, server Ok-uhd (OK.ru, sampai 1080p) dicoba lebih dulu di episode lama, dan nama server tampil benar. Server Streamku, U-hd, dan Kotakstreamku (rpmvip, GDrivePlayer, Mega) tidak bisa diputar di aplikasi dan hanya dicoba bila tidak ada yang lain. Sebelumnya (v0.2.0): ditulis ulang untuk situs resmi NontonAnimeID yang baru (s13.nontonanimeid.boats). Domain lama nontonanimeid.my.id sudah mati, jadi anime yang tersimpan di perpustakaan dari versi lama perlu dicari dan ditambahkan lagi. Video diambil dengan membuka pemutar situs di WebView aplikasi, jadi tiap server butuh 1–2 detik; paling banyak 4 server dimuat per episode. Bila situs meminta verifikasi keamanan, buka WebView dari layar error lalu coba lagi. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -3310,7 +3311,11 @@ const NONTON_GENRES = [
   ["Slice of Life", "slice-of-life"], ["Sports", "sports"], ["Super Power", "super-power"],
   ["Supernatural", "supernatural"], ["Suspense", "suspense"],
 ];
-const NONTON_SERVERS = ["Lokal-C", "Lokal-B", "Cepat", "Nonton", "Nontonku", "Kotakvideo", "Ok-uhd"];
+const NONTON_SERVERS = ["Lokal-C", "Lokal-B", "Ok-uhd", "Cepat", "Nonton", "Nontonku", "Kotakvideo"];
+// Tabs whose player only wraps a host that does not play outside the browser
+// (seen 30 Dec 2026: Streamku -> rpmvip, U-hd -> gdriveplayer, Kotakstreamku ->
+// Mega). They are tried last, and only when nothing else played.
+const NONTON_LAST_RESORT = /^(streamku|u-hd|kotakstreamku)$/i;
 // Each player is one WebView page (1-2 s); past this many working servers the
 // rest only make the episode slower to open.
 const NONTON_MAX_SERVERS = 4;
@@ -3483,7 +3488,7 @@ class DefaultExtension extends IdBaseProvider {
         "&total_posts=" + encodeQuery(params.total_posts);
       let res;
       try {
-        res = await this.post(safeString(params.ajaxurl) || this.resolve("/wp-admin/admin-ajax.php"),
+        res = await this.post(this.resolve(safeString(params.ajaxurl) || "/wp-admin/admin-ajax.php"),
           body, this.headersFor(pageUrl));
       } catch (e) {
         console.log("nontonanimeid: daftar episode lanjutan gagal: " + e);
@@ -3507,7 +3512,7 @@ class DefaultExtension extends IdBaseProvider {
     const doc = await this.fetchDoc(pageUrl);
     if (!doc) throw new Error("Nonton Anime ID: halaman episode gagal dimuat.");
     const ajax = nontonScriptVar(doc, "ajax_video-js-extra");
-    const tabs = doc.select("li.kotak_player_option") || [];
+    const tabs = nontonOrderTabs(doc.select("li.kotak_player_option") || []);
     if (!ajax || !tabs.length) {
       throw new Error("Nonton Anime ID: halaman episode ini tidak memuat daftar server.");
     }
@@ -3518,8 +3523,8 @@ class DefaultExtension extends IdBaseProvider {
     let challenged = false;
     for (let i = 0; i < tabs.length && !challenged; i++) {
       const type = safeString(tabs[i].attr("data-type"));
-      const span = tabs[i].selectFirst("span");
-      const server = nontonServerName(span ? span.text : type) || "Server " + (i + 1);
+      // The tab is a status dot (an empty <span>) and then the name, "S-Lokal-C".
+      const server = nontonServerName(tabs[i].text) || nontonServerName(type) || "Server " + (i + 1);
       const body = "action=player_ajax&post=" + encodeQuery(tabs[i].attr("data-post")) +
         "&nume=" + encodeQuery(tabs[i].attr("data-nume")) +
         "&serverName=" + encodeQuery(type) +
@@ -3528,7 +3533,7 @@ class DefaultExtension extends IdBaseProvider {
       headers["X-Requested-With"] = "XMLHttpRequest";
       let res;
       try {
-        res = await this.post(safeString(ajax.url) || this.resolve("/wp-admin/admin-ajax.php"), body, headers);
+        res = await this.post(this.resolve(safeString(ajax.url) || "/wp-admin/admin-ajax.php"), body, headers);
       } catch (e) {
         console.log("nontonanimeid: server " + server + " gagal diminta: " + e);
         continue;
@@ -3544,7 +3549,11 @@ class DefaultExtension extends IdBaseProvider {
         console.log("nontonanimeid: server " + server + " tidak memberi pemutar (HTTP " + status + ")");
         continue;
       }
-      embeds.push({ url: decodeEntities(src).replace(/^\/\//, "https://"), server: server });
+      embeds.push({
+        url: decodeEntities(src).replace(/^\/\//, "https://"),
+        server: server,
+        lastResort: NONTON_LAST_RESORT.test(type),
+      });
     }
     if (challenged && !embeds.length) {
       throw new Error("Nonton Anime ID meminta verifikasi keamanan. Buka WebView dari layar ini, " +
@@ -3557,6 +3566,7 @@ class DefaultExtension extends IdBaseProvider {
     let working = 0;
     for (let i = 0; i < embeds.length && working < NONTON_MAX_SERVERS; i++) {
       const embed = embeds[i];
+      if (embed.lastResort && results.length) break;
       const videos = NONTON_PLAYER.test(embed.url)
         ? await this.playerVideos(embed, pageUrl)
         : await this.hostVideos(embed.url, embed.server, pageUrl);
@@ -3617,20 +3627,45 @@ class DefaultExtension extends IdBaseProvider {
     if (outside.length) return this.hostVideos(safeString(outside[0].embed), embed.server, pageUrl);
     const origin = (/^https?:\/\/[^/?#]+/i.exec(embed.url) || [""])[0];
     const out = [];
-    const self = this;
-    sources.forEach(function (source) {
+    const headers = this.headersFor(origin + "/");
+    for (let i = 0; i < sources.length; i++) {
+      const source = sources[i];
       let file = safeString(source && source.file);
-      if (!file) return;
+      if (!file) continue;
       if (file.indexOf("//") === 0) file = "https:" + file;
       else if (file.charAt(0) === "/") file = origin + file;
-      if (!/^https?:\/\//i.test(file)) return;
-      const resolution = resolutionOf(source.label) || resolutionOf(file);
+      if (!/^https?:\/\//i.test(file)) continue;
+      // Lokal-B/C hand the player an "AUTO" HLS master; it lists 480p, 720p
+      // and 1080p, each offered on its own so the quality setting can pick.
+      if (/\.m3u8(?:[?#]|$)/i.test(file) || /hls/i.test(safeString(source.type))) {
+        let variants = [];
+        try {
+          variants = hlsVariants(file, await this.fetch(file, headers));
+        } catch (e) {
+          console.log("nontonanimeid: master HLS " + embed.server + " gagal: " + e);
+        }
+        if (variants.length) {
+          variants.forEach(function (variant) {
+            out.push({
+              url: variant.url,
+              originalUrl: variant.url,
+              quality: qualityLabel(variant.quality, embed.server, "Hardsub ID"),
+              server: embed.server,
+              headers: headers,
+            });
+          });
+          continue;
+        }
+      }
+      // Cepat labels its single MP4 "HD"; it is 1280x720 (checked 30 Dec 2026).
+      const resolution = resolutionOf(source.label) || resolutionOf(file) ||
+        (/^HD$/i.test(safeString(source.label)) ? "720p" : "");
       const video = {
         url: file,
         originalUrl: file,
         quality: qualityLabel(resolution, embed.server, "Hardsub ID"),
         server: embed.server,
-        headers: self.headersFor(origin + "/"),
+        headers: headers,
       };
       // `/go/dl/?url=k.<id>` redirects to the MP4; without an extension in
       // its path the app would not offer the download (see oploverz.js).
@@ -3639,7 +3674,7 @@ class DefaultExtension extends IdBaseProvider {
           "/nontonanimeid-" + (resolution || "video") + ".mp4";
       }
       out.push(video);
-    });
+    }
     return out;
   }
 
@@ -3676,6 +3711,24 @@ function nontonSelected(filters) {
     if (option) out[filter.type] = safeString(option.value);
   });
   return out;
+}
+
+/**
+ * The server tabs in the order they are worth trying: the quality setting's
+ * list first (Lokal-C/B, Ok-uhd: up to 1080p), unknown tabs next, and the
+ * tabs that wrap a host that cannot play here last.
+ */
+function nontonOrderTabs(tabs) {
+  const order = NONTON_SERVERS.map(function (name) { return name.toLowerCase(); });
+  function rank(tab) {
+    const type = safeString(tab.attr("data-type")).toLowerCase();
+    if (NONTON_LAST_RESORT.test(type)) return 100;
+    const at = order.indexOf(type);
+    return at < 0 ? 50 : at;
+  }
+  return tabs.map(function (tab, i) { return { tab: tab, i: i }; })
+    .sort(function (a, b) { return rank(a.tab) - rank(b.tab) || a.i - b.i; })
+    .map(function (entry) { return entry.tab; });
 }
 
 /** "S-Lokal-C" -> "Lokal-C". */

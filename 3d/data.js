@@ -180,23 +180,23 @@ window.EXT_DATA = {
    "nsfw": false,
    "cloudflare": true,
    "domain": "s13.nontonanimeid.boats",
-   "version": "0.2.0",
+   "version": "0.2.1",
    "icon": "../icons/nontonanimeid.ico",
    "color": "#f8423d",
    "desc": "Situs resmi baru Nonton Anime ID dengan katalog anime sub Indo yang besar.",
-   "quality": "720p",
+   "quality": "1080p",
    "download": "Bisa",
-   "updated": "21 Des 2026",
-   "servers": "Cepat, Nontonku, Nonton, Kotakvideo (.mp4), Lokal-B/C (HLS)",
+   "updated": "30 Des 2026",
+   "servers": "Cepat, Nontonku, Nonton, Kotakvideo (.mp4), Lokal-B/C (HLS), Ok-uhd (OK.ru)",
    "speed": "",
-   "serverNotes": "Sampai 720p. Pindah ke situs resmi baru s13.nontonanimeid.boats (domain lama mati); anime di perpustakaan dari versi lama perlu ditambahkan ulang. Tiap server dibuka lewat WebView (1–2 detik).",
+   "serverNotes": "Sampai 1080p (Lokal-B/C dan Ok-uhd; MP4 720p). Pindah ke situs resmi baru s13.nontonanimeid.boats (domain lama mati); anime di perpustakaan dari versi lama perlu ditambahkan ulang. Tiap server dibuka lewat WebView (1–2 detik).",
    "issue": "",
    "summary": "",
    "log": [
     {
-     "v": "0.2.0",
+     "v": "0.2.1",
      "title": "",
-     "text": "ditulis ulang untuk situs resmi NontonAnimeID yang baru (s13.nontonanimeid.boats). Domain lama nontonanimeid.my.id sudah mati, jadi anime yang tersimpan di perpustakaan dari versi lama perlu dicari dan ditambahkan lagi. Video diambil dengan membuka pemutar situs di WebView aplikasi, jadi tiap server butuh 1–2 detik; paling banyak 4 server dimuat per episode. Bila situs meminta verifikasi keamanan, buka WebView dari layar error lalu coba lagi. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
+     "text": "streaming diperbaiki, sebelumnya semua episode gagal karena situs mengubah alamat permintaan server. Lokal-C/B kini tampil per kualitas sampai 1080p, server Ok-uhd (OK.ru, sampai 1080p) dicoba lebih dulu di episode lama, dan nama server tampil benar. Server Streamku, U-hd, dan Kotakstreamku (rpmvip, GDrivePlayer, Mega) tidak bisa diputar di aplikasi dan hanya dicoba bila tidak ada yang lain. Sebelumnya (v0.2.0): ditulis ulang untuk situs resmi NontonAnimeID yang baru (s13.nontonanimeid.boats). Domain lama nontonanimeid.my.id sudah mati, jadi anime yang tersimpan di perpustakaan dari versi lama perlu dicari dan ditambahkan lagi. Video diambil dengan membuka pemutar situs di WebView aplikasi, jadi tiap server butuh 1–2 detik; paling banyak 4 server dimuat per episode. Bila situs meminta verifikasi keamanan, buka WebView dari layar error lalu coba lagi. Jika kolom Domain situs di Pengaturan sumber berisi alamat lama, kosongkan."
     }
    ],
    "order": 3
@@ -841,7 +841,7 @@ window.EXT_DATA = {
    "speed": "",
    "serverNotes": "Sampai 1080p bila situsnya menyediakan. File PixelDrain (termasuk tautan berbagi /d/) didahulukan dan dicek dulu sebelum ditawarkan, jadi yang sudah dihapus tidak muncul. Diuji: berkas 1080p keempat server utama utuh (1920×1080 dengan audio).",
    "issue": "Domain kini anisail.com (animesail.com dialihkan ke sana). Episode baru umumnya punya 1080p; episode lama dan sebagian rilisan hanya sampai 720p. Server AceFile, Mixdrop, Mega, VikingFile, BuzzHeavier, Dropbox, dan pemutar lokal situs (\"lokal\"/\"kamado\") tidak dipakai; episode yang hanya punya server itu tidak bisa diputar. Tab Populer memakai daftar \"Lagi Rame\" di beranda (satu halaman), dan pencarian situs hanya punya satu halaman hasil.",
-   "summary": "Fansub AnimeSail (domain kini anisail.com). Banyak server per episode, sampai 1080p: PixelDrain, Filedon, Mp4Upload, Abyss, dan DoodStream. Episode bisa diunduh (berkas MP4 PixelDrain didahulukan). AceFile tidak dipakai karena berkasnya tidak bisa dibaca di luar pemutar AceFile. Mixdrop, Mega, VikingFile, BuzzHeavier, Dropbox, serta pemutar lokal situs tidak dipakai. Tab Popular memakai daftar \"Lagi Rame\" di beranda situs (satu halaman).",
+   "summary": "Fansub AnimeSail (domain kini anisail.com). Banyak server per episode, sampai 1080p: PixelDrain, Filedon, Mp4Upload, Abyss, Krakenfiles, dan DoodStream. Episode bisa diunduh (berkas MP4 PixelDrain didahulukan). AceFile tidak dipakai karena berkasnya tidak bisa dibaca di luar pemutar AceFile. Mixdrop, Mega, VikingFile, BuzzHeavier, Dropbox, serta pemutar lokal situs tidak dipakai. Tab Popular memakai daftar \"Lagi Rame\" di beranda situs (satu halaman).",
    "log": [],
    "order": 18
   },

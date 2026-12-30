@@ -28,10 +28,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "pkgPath": "anime/src/id/alqanime.js",
   "hasCloudflare": true,
-  "notes": "Situs unduhan anime sub Indo. Video MP4 sampai 1080p dari AceFile (berkas Google Drive) dan PixelDrain; keduanya bisa diunduh. ReShare dan GoFile tidak dipakai (ReShare memakai captcha, GoFile butuh token khusus situsnya). Episode lama sering hanya tersedia sebagai batch atau folder, atau berkasnya sudah dihapus, jadi tidak bisa diputar."
+  "notes": "Situs unduhan anime sub Indo. v0.1.1: episode yang tautannya hanya lewat ouo.io (sering di judul dewasa) kini tetap tampil dengan tanda \"(ouo.io)\", jadi daftar episode tidak lagi kosong atau melompat; saat dibuka, aplikasi menjelaskan bahwa episode itu harus diunduh manual lewat WebView. Label kualitas \"1080\" diperbaiki jadi 1080p. Video MP4 sampai 1080p dari AceFile (berkas Google Drive) dan PixelDrain; keduanya bisa diunduh. ReShare dan GoFile tidak dipakai (ReShare memakai captcha, GoFile butuh token khusus situsnya). Episode lama sering hanya tersedia sebagai batch atau folder, atau berkasnya sudah dihapus, jadi tidak bisa diputar."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -198,10 +198,20 @@ class DefaultExtension extends IdBaseProvider {
       author: info.studio || "",
       artist: "",
       genre: genres,
+      // Episodes whose only links are ouo.io (an ad-link gate, common on the
+      // site's adult titles) stay listed and marked, so a series does not look
+      // empty or skip numbers; opening one explains why it cannot play.
       episodes: alqanimeBlocks(html)
-        .filter(function (block) { return block.episode && block.rows.some(alqanimePlayableRow); })
+        .filter(function (block) { return block.episode && block.rows.some(function (row) { return row.links.length > 0; }); })
         .map(function (block) {
-          return { name: block.title, url: path + "#dl=" + encodeQuery(block.key), dateUpload: "", scanlator: "" };
+          const playable = block.rows.some(alqanimePlayableRow);
+          const gated = !playable && alqanimeOnlyGated(block);
+          return {
+            name: block.title + (playable ? "" : gated ? " (ouo.io)" : " (tidak bisa diputar)"),
+            url: path + "#dl=" + encodeQuery(block.key),
+            dateUpload: "",
+            scanlator: "",
+          };
         }),
     };
     if (/ongoing/i.test(info.status)) detail.status = 0;
@@ -230,6 +240,10 @@ class DefaultExtension extends IdBaseProvider {
         if (host) candidates.push({ quality: row.quality, url: link.url, server: host });
       });
     });
+    if (!candidates.length && alqanimeOnlyGated(block)) {
+      throw new Error("Alqanime: episode ini hanya tersedia lewat tautan iklan ouo.io, yang tidak bisa dibuka " +
+        "oleh ekstensi. Buka lewat tombol WebView untuk mengunduhnya manual dari situs.");
+    }
     if (!candidates.length) {
       const names = [];
       block.rows.forEach(function (row) {
@@ -376,6 +390,17 @@ function alqanimeHost(url) {
   return "";
 }
 
+/**
+ * True when the block's file links go through ouo.io (or ouo.press). A
+ * "Klik Disini" link to another site's post may sit beside them (Love wa Gal
+ * ep 02, Dec 2026); it is not a file, so it does not count.
+ */
+function alqanimeOnlyGated(block) {
+  return block.rows.some(function (row) {
+    return row.links.some(function (link) { return /^https?:\/\/(www\.)?ouo\.(io|press)\//i.test(link.url); });
+  });
+}
+
 function alqanimePlayableRow(row) {
   return row.links.some(function (link) { return !!alqanimeHost(link.url); });
 }
@@ -404,7 +429,9 @@ function alqanimeBlocks(html) {
         links.push({ url: decodeEntities(m[1]), name: cleanText(stripTags(m[2])) });
       }
       // "360p - 1080p" rows link to a page of older episodes, not a file.
-      return { quality: /\d+p\s*-\s*\d+p/i.test(label) ? "" : (resolutionOf(label) || label), links: links };
+      // Some rows read just "1080" (Sister Breeder ep 06).
+      const plain = /^(\d{3,4})$/.exec(label);
+      return { quality: /\d+p\s*-\s*\d+p/i.test(label) ? "" : (resolutionOf(label) || (plain ? plain[1] + "p" : label)), links: links };
     }).filter(function (row) { return !!row.quality; });
     return { title: title, key: key, episode: !ALQANIME_NOT_EPISODE.test(title), rows: rows };
   });

@@ -823,19 +823,25 @@ window.EXT_DATA = {
    "nsfw": false,
    "cloudflare": true,
    "domain": "alqanime.net",
-   "version": "0.1.0",
+   "version": "0.1.1",
    "icon": "../icons/alqanime.png",
    "color": "#ff0000",
    "desc": "Situs unduhan anime sub Indo, MP4 sampai 1080p dari AceFile dan PixelDrain.",
    "quality": "1080p",
    "download": "Bisa",
-   "updated": "28 Des 2026",
+   "updated": "30 Des 2026",
    "servers": "File .mp4 AceFile (Google Drive) & PixelDrain",
    "speed": "±3 MB/s",
    "serverNotes": "Sampai 1080p. AceFile (±3 MB/s) didahulukan; PixelDrain (±1 MB/s) jadi cadangan. Berkas utuh, bukan HLS (±200–550 MB per episode 1080p). Berkas dicek dulu sebelum ditawarkan, jadi yang sudah dihapus tidak muncul.",
-   "issue": "Situs unduhan tanpa pemutar. Episode baru lancar sampai 1080p; episode lama sering hanya tersedia sebagai batch/folder (tidak muncul di daftar episode) atau berkasnya sudah dihapus. Server ReShare, GoFile, MediaFire, dan TeraBox tidak dipakai. Situs juga memuat judul dewasa (genre Hentong/Erotica), yang tidak dimasukkan ke filter genre.",
-   "summary": "Situs unduhan anime sub Indo. Video MP4 sampai 1080p dari AceFile (berkas Google Drive) dan PixelDrain; keduanya bisa diunduh. ReShare dan GoFile tidak dipakai (ReShare memakai captcha, GoFile butuh token khusus situsnya). Episode lama sering hanya tersedia sebagai batch atau folder, atau berkasnya sudah dihapus, jadi tidak bisa diputar.",
-   "log": [],
+   "issue": "Situs unduhan tanpa pemutar. Episode baru lancar sampai 1080p; episode lama sering hanya tersedia sebagai batch/folder (tidak muncul di daftar episode) atau berkasnya sudah dihapus. Server ReShare, GoFile, MediaFire, dan TeraBox tidak dipakai. Situs juga memuat judul dewasa (genre Hentong/Erotica), yang tidak dimasukkan ke filter genre. Banyak episode judul dewasa hanya punya tautan iklan ouo.io: episode itu tampil dengan tanda \"(ouo.io)\" dan harus diunduh manual lewat WebView.",
+   "summary": "Situs unduhan anime sub Indo.",
+   "log": [
+    {
+     "v": "0.1.1",
+     "title": "",
+     "text": "episode yang tautannya hanya lewat ouo.io (sering di judul dewasa) kini tetap tampil dengan tanda \"(ouo.io)\", jadi daftar episode tidak lagi kosong atau melompat; saat dibuka, aplikasi menjelaskan bahwa episode itu harus diunduh manual lewat WebView. Label kualitas \"1080\" diperbaiki jadi 1080p. Video MP4 sampai 1080p dari AceFile (berkas Google Drive) dan PixelDrain; keduanya bisa diunduh. ReShare dan GoFile tidak dipakai (ReShare memakai captcha, GoFile butuh token khusus situsnya). Episode lama sering hanya tersedia sebagai batch atau folder, atau berkasnya sudah dihapus, jadi tidak bisa diputar."
+    }
+   ],
    "order": 17
   },
   {

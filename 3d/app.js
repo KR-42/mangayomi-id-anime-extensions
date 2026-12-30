@@ -871,7 +871,7 @@ function goView(name, dur = 1.4, ease = "power3.inOut") {
   viewTween.to(view.t, { x: v.t.x, y: v.t.y, z: v.t.z, duration: T(dur), ease }, 0);
   const tab = name.startsWith("book:") ? "shelf" : name === "pc" ? "desk" : name;
   const HINTS = touch
-    ? { room: "Geser untuk melihat kamar, ketuk rak, papan, atau meja", shelf: "Ketuk buku untuk membuka, ketuk dinding untuk mundur", board: "Ketuk catatan untuk membaca", desk: "Ketuk HP atau monitor untuk memasang repo" }
+    ? { room: "Geser untuk bergerak, cubit untuk zoom. Ketuk rak, papan, atau meja", shelf: "Ketuk buku untuk membuka. Geser dan cubit untuk zoom", board: "Cubit untuk memperbesar tulisan, ketuk catatan untuk membaca", desk: "Ketuk HP atau monitor untuk memasang repo. Cubit untuk zoom" }
     : { room: "Klik rak, papan, atau meja untuk mendekat", shelf: "Klik buku untuk membuka, dinding untuk mundur", board: "Klik catatan untuk membaca, dinding untuk mundur", desk: "Klik HP atau monitor untuk memasang repo" };
   if (HINTS[tab] && !name.startsWith("book:") && name !== "pc") { $("hint").textContent = HINTS[tab]; toastHint(); }
   document.querySelectorAll(".views button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === tab ? "true" : "false"));
@@ -976,23 +976,64 @@ canvasEl.addEventListener("pointermove", (e) => {
   par.tx = ndc.x; par.ty = ndc.y; pointerDirty = true; pointerX = e.clientX; pointerY = e.clientY;
 });
 canvasEl.addEventListener("pointerleave", () => { ndc.set(9, 9); pointerDirty = true; });
-/* phones: drag sideways to look around the room */
-let drag = null;
+/* phones: in any tab, drag with one finger to move around and pinch with two to zoom */
+const PAN_BOX = {
+  room: { x: [-3.2, 3.2], y: [0.3, 3.0] },
+  shelf: { x: [-3.0, -1.7], y: [0.2, 2.3] },
+  board: { x: [-1.15, 0.65], y: [1.2, 2.9] },
+  desk: { x: [0.95, 2.85], y: [0.75, 1.6] },
+};
+const touches = new Map();
+let gest = null;
+function gestureOn() { return small() && state === "idle" && PAN_BOX[currentView]; }
+function startGesture() {
+  const pts = [...touches.values()];
+  const mid = pts.reduce((m, q) => ({ x: m.x + q.x / pts.length, y: m.y + q.y / pts.length }), { x: 0, y: 0 });
+  const base = viewFor(currentView);
+  gest = {
+    n: pts.length, mid, t: view.t.clone(), off: view.p.clone().sub(view.t),
+    spread: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
+    baseLen: base.p.distanceTo(base.t), moved: gest?.moved || false, pinched: gest?.pinched || pts.length > 1,
+  };
+}
 canvasEl.addEventListener("pointerdown", (e) => {
-  if (!small() || state !== "idle" || currentView !== "room") return;
-  viewTween?.kill(); drag = { x: e.clientX, t: view.t.x, moved: false };
+  if (!gestureOn()) return;
+  viewTween?.kill();
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   canvasEl.setPointerCapture?.(e.pointerId);
+  startGesture();
 });
 canvasEl.addEventListener("pointermove", (e) => {
-  if (!drag) return;
-  const dist = view.p.distanceTo(view.t), half = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-  const lim = Math.max(0, 3.3 - half);
-  const nx = THREE.MathUtils.clamp(drag.t - (e.clientX - drag.x) * (2 * half / innerWidth), -lim, lim);
-  const d = nx - view.t.x; view.t.x += d; view.p.x += d;
-  if (Math.abs(e.clientX - drag.x) > 8 && !drag.moved) { drag.moved = true; $("hint").classList.remove("show"); }
+  if (!gest || !touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const pts = [...touches.values()];
+  const mid = pts.reduce((m, q) => ({ x: m.x + q.x / pts.length, y: m.y + q.y / pts.length }), { x: 0, y: 0 });
+  const dx = mid.x - gest.mid.x, dy = mid.y - gest.mid.y;
+  if (!gest.moved && Math.hypot(dx, dy) > 8) { gest.moved = true; $("hint").classList.remove("show"); }
+  /* zoom: move the camera along its line of sight, between 35% and 125% of the tab's distance */
+  let len = gest.off.length();
+  if (pts.length > 1 && gest.spread > 0) {
+    const spread = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    len = THREE.MathUtils.clamp(len * (gest.spread / spread), gest.baseLen * 0.35, gest.baseLen * 1.25);
+    down = null;
+  }
+  /* pan: the scene follows the finger, scaled to the current distance */
+  const k = 2 * len * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
+  const dir = gest.off.clone().normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+  const up = dir.clone().cross(right).normalize();
+  const t = gest.t.clone().addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+  const box = PAN_BOX[currentView];
+  t.x = THREE.MathUtils.clamp(t.x, box.x[0], box.x[1]); t.y = THREE.MathUtils.clamp(t.y, box.y[0], box.y[1]);
+  view.t.copy(t); view.p.copy(t).addScaledVector(dir, len);
 });
-const endDrag = () => { drag = null; };
-canvasEl.addEventListener("pointerup", endDrag); canvasEl.addEventListener("pointercancel", endDrag);
+const endTouch = (e) => {
+  if (!touches.has(e.pointerId)) return;
+  touches.delete(e.pointerId);
+  if (gest?.pinched) down = null;
+  if (touches.size) startGesture(); else gest = null;
+};
+canvasEl.addEventListener("pointerup", endTouch); canvasEl.addEventListener("pointercancel", endTouch);
 canvasEl.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); });
 canvasEl.addEventListener("pointerup", (e) => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }
@@ -1558,6 +1599,7 @@ document.fonts.ready.then(() => { moveThumb(".views", ".views-thumb"); moveThumb
 setTimeout(() => setState("idle"), reduced ? 0 : 2600);
 
 /* screen position helper for automated checks */
+window.__camDist = () => view.p.distanceTo(view.t);
 window.__pos = (kind, i) => {
   const v = new THREE.Vector3();
   if (kind === "book") { books[i].g.getWorldPosition(v); v.z += books[i].d / 2; }

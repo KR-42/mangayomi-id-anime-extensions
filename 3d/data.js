@@ -309,19 +309,24 @@ window.EXT_DATA = {
    "nsfw": false,
    "cloudflare": true,
    "domain": "oploverz.mov",
-   "version": "0.2.14",
+   "version": "0.2.15",
    "icon": "../icons/oploverz.png",
    "color": "#b6b0b0",
    "desc": "Anime sub Indo musiman, dengan daftar seri pilihan di tab Populer.",
    "quality": "1080p",
    "download": "Bisa",
-   "updated": "21 Des 2026",
+   "updated": "30 Des 2026",
    "servers": "Filedon (.mp4/.mkv), Abyss (.mp4), Upbolt (HLS)",
    "speed": "1080p lambat",
    "serverNotes": "Episode baru hampir semuanya Filedon, tiap kualitas dalam MP4, MKV, dan MKV hemat (x265, sekitar separuh ukurannya; pilih ini untuk unduhan hemat kuota). Abyss 1080p bisa ±10–20 menit per episode. Anime lama memakai file asli Filedon (480p–1080p), tidak lagi hanya 360p.",
    "issue": "Kadang muncul verifikasi Cloudflare: ketuk WebView di layar error, lalu buka episodenya lagi. Download 1080p bisa makan 10–20 menit per episode, jadi lebih baik download di 720p ke bawah.",
-   "summary": "Data dari API situs. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot.",
+   "summary": "Data dari API situs.",
    "log": [
+    {
+     "v": "0.2.15",
+     "title": "",
+     "text": "episode yang servernya hanya bernama \"HD\" kini berlabel sesuai berkasnya (misalnya 1080p), jadi ikut terpilih oleh Kualitas yang diutamakan. Sejak akhir Des 2026 situs hanya memakai Filedon untuk streaming (480p-1080p, MP4 dan MKV) dan VikingFile untuk unduhan; VikingFile tidak dipakai karena berupa halaman unduhan. Episode di upbolt dan abyssplayer bisa diputar langsung; bila upbolt menampilkan tantangan Cloudflare, selesaikan lewat tombol WebView atau atur FlareSolverr. Tab Popular berisi seri berlabel hot."
+    },
     {
      "v": "0.2.14",
      "title": "",

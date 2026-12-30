@@ -679,19 +679,24 @@ window.EXT_DATA = {
    "nsfw": false,
    "cloudflare": false,
    "domain": "doronime.id",
-   "version": "0.1.8",
+   "version": "0.1.9",
    "icon": "../icons/doronime.png",
    "color": "#ae1616",
    "desc": "Situs anime unduhan (.mkv sampai 1080p). Episode lama sering sudah dihapus dari Google Drive.",
    "quality": "1080p",
    "download": "Bisa",
-   "updated": "23 Des 2026",
+   "updated": "30 Des 2026",
    "servers": "Google Drive (.mkv), AceFile, mirror situs",
    "speed": "",
    "serverNotes": "Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN.",
-   "issue": "Situs unduhan: episode terbaru lancar, tetapi banyak berkas Google Drive episode lama sudah dihapus pengunggahnya, jadi episode itu tidak bisa diputar (pesan error menyebut \"berkas Google Drive tidak bisa diakses\"). Sebagian tautan lewat gerbang iklan yang hanya bisa diselesaikan di WebView; bila gagal, buka episode lewat WebView dan unduh manual. Membuka banyak episode dalam waktu singkat bisa membuat situs menolak sementara (coba lagi beberapa menit kemudian).",
+   "issue": "Situs unduhan. Sejak akhir Desember 2026 kebanyakan episode baru diunggah sebagai arsip ZIP, bukan video, jadi tidak bisa diputar di aplikasi (pesan error menyebut ZIP/RAR; unduh lewat WebView lalu ekstrak). Episode yang masih .mkv episode terbaru lancar, tetapi banyak berkas Google Drive episode lama sudah dihapus pengunggahnya, jadi episode itu tidak bisa diputar (pesan error menyebut \"berkas Google Drive tidak bisa diakses\"). Sebagian tautan lewat gerbang iklan yang hanya bisa diselesaikan di WebView; bila gagal, buka episode lewat WebView dan unduh manual. Membuka banyak episode dalam waktu singkat bisa membuat situs menolak sementara (coba lagi beberapa menit kemudian).",
    "summary": "Situs unduhan (tanpa pemutar).",
    "log": [
+    {
+     "v": "0.1.9",
+     "title": "",
+     "text": "sejak akhir Des 2026 kebanyakan episode baru diunggah Doronime sebagai arsip ZIP (bukan video), yang membuat pemutar memuat terus tanpa hasil; berkas ZIP/RAR kini dilewati dan aplikasi langsung memberi tahu alasannya. Episode yang masih berupa .mkv tetap diputar seperti biasa."
+    },
     {
      "v": "0.1.8",
      "title": "",

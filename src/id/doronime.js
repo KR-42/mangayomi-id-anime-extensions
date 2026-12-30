@@ -40,10 +40,10 @@ const mangayomiSources = [{
   "typeSource": "single",
   "itemType": 1,
   "isNsfw": false,
-  "version": "0.1.8",
+  "version": "0.1.9",
   "pkgPath": "anime/src/id/doronime.js",
   "hasCloudflare": false,
-  "notes": "Situs unduhan (tanpa pemutar). v0.1.6: pesan error menyebut langkah yang gagal (halaman unduhan, safelink, /go, Google Drive) plus petunjuk DNS Pribadi bila situs terblokir; tanggal episode juga muncul di AnymeX; label AceFile disamakan dengan GDrive. v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode yang tautannya langsung mengarah ke Google Drive atau AceFile (tanpa pemendek) kini bisa diputar; sebelumnya dianggap gerbang iklan dan gagal."
+  "notes": "Situs unduhan (tanpa pemutar). v0.1.9: sejak akhir Des 2026 kebanyakan episode baru diunggah Doronime sebagai arsip ZIP (bukan video), yang membuat pemutar memuat terus tanpa hasil; berkas ZIP/RAR kini dilewati dan aplikasi langsung memberi tahu alasannya. Episode yang masih berupa .mkv tetap diputar seperti biasa. v0.1.6: pesan error menyebut langkah yang gagal (halaman unduhan, safelink, /go, Google Drive) plus petunjuk DNS Pribadi bila situs terblokir; tanggal episode juga muncul di AnymeX; label AceFile disamakan dengan GDrive. v0.1.5: daftar Server yang diutamakan berisi GDrive dan AceFile, dan tiap entri video kini membawa nama servernya (sebelumnya GDrive tidak berlabel, jadi pengaturan server tidak pernah cocok). AceFile ditawarkan sebagai cadangan jika jalur Google Drive gagal — berkasnya memang sama, jadi menampilkannya bersamaan hanya menggandakan kualitas. v0.1.4: AceFile jadi server (diputar dari berkas Drive yang sama, tanpa akun); mirror berkas situs bisa diunduh. v0.1.3: mirror berkas situs dikenali. v0.1.2: referer ke Google Drive dihapus. v0.1.1: gerbang iklan dibuka di WebView. Berkas .mkv softsub. Situs diblokir DNS operator Indonesia; pakai DNS Pribadi (dns.adguard-dns.com) atau VPN. Domain bisa berpindah; atur di Pengaturan sumber. v0.1.7: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan. v0.1.8: Episode yang tautannya langsung mengarah ke Google Drive atau AceFile (tanpa pemendek) kini bisa diputar; sebelumnya dianggap gerbang iklan dan gagal."
 }];
 
 // The shared helpers are inlined here, before the extension class: a class
@@ -637,23 +637,33 @@ class DefaultExtension extends IdBaseProvider {
    * `206` is required — a plain `200` means the request was answered with a page
    * (an error page, a landing page) rather than the range.
    */
-  async drivePlayable(url) {
+  /**
+   * "" when the Drive file plays, else why not. Some releases (Sakura
+   * Berguguran ep 02 1080p, Dec 2026) are a .zip holding the .mkv: Drive
+   * serves it like any file, and the player then spins on it forever, so
+   * archives are dropped here (named in Content-Disposition, or "PK" bytes).
+   */
+  async driveProblem(url) {
     try {
       const client = new Client({ useDartHttpClient: true });
       const res = await client.get(url, {
         "User-Agent": this.userAgent(),
         Range: "bytes=0-15",
       });
-      if (!res) return false;
+      if (!res) return "unreachable";
       const type = this.headerOf(res, "content-type").toLowerCase();
-      if (type.indexOf("text/html") !== -1) return false;
+      if (type.indexOf("text/html") !== -1) return "unreachable";
+      const disposition = this.headerOf(res, "content-disposition");
+      if (/\.(zip|rar|7z)["';\s]*$/i.test(disposition) || /^PK\u0003\u0004/.test(safeString(res.body))) {
+        return "archive";
+      }
       // A server that ignores Range answers 200 with the whole file; that is
       // still playable, but only if it looks like media.
-      if (res.statusCode === 206) return true;
-      return res.statusCode === 200 && /matroska|octet-stream|video\//.test(type);
+      if (res.statusCode === 206) return "";
+      return res.statusCode === 200 && /matroska|octet-stream|video\//.test(type) ? "" : "unreachable";
     } catch (e) {
       console.log("doronime: cek berkas gagal untuk " + url + ": " + e);
-      return false;
+      return "unreachable";
     }
   }
 
@@ -803,7 +813,13 @@ class DefaultExtension extends IdBaseProvider {
         lastFailure = target ? "tujuan bukan Google Drive (" + hostOf(target) + ")" : "gerbang iklan tidak selesai";
         return null;
       }
-      if (!(await self.drivePlayable(direct))) {
+      const problem = await self.driveProblem(direct);
+      if (problem === "archive") {
+        console.log("doronime: berkas berupa arsip ZIP/RAR, dilewati: " + entry.quality + " " + entry.url);
+        lastFailure = "berkas " + (entry.quality || "") + " diunggah sebagai ZIP/RAR, bukan video, jadi tidak bisa diputar";
+        return null;
+      }
+      if (problem) {
         console.log("doronime: berkas tidak bisa diakses: " + entry.quality + " " + entry.url);
         lastFailure = "berkas Google Drive tidak bisa diakses (dihapus atau kena kuota)";
         return null;
@@ -845,6 +861,10 @@ class DefaultExtension extends IdBaseProvider {
       }
     }
 
+    if (!results.length && /ZIP\/RAR/.test(lastFailure)) {
+      throw new Error("Doronime mengunggah episode ini sebagai arsip ZIP/RAR, bukan video, jadi tidak bisa " +
+        "diputar di aplikasi. Unduh lewat WebView (tombol globe) lalu ekstrak dulu, atau coba episode lain.");
+    }
     if (!results.length) {
       throw new Error(DORO_CHAIN_ERROR + (lastFailure ? " Penyebab: " + lastFailure + "." : "") +
         (/halaman unduhan/.test(lastFailure) ? " " + DORO_DNS_HINT : ""));
@@ -867,7 +887,7 @@ class DefaultExtension extends IdBaseProvider {
       const driveId = await this.acefileDriveId(id[1]);
       if (!driveId) return null;
       const direct = this.driveDirect("https://drive.google.com/uc?export=download&id=" + driveId);
-      if (!direct || !(await this.drivePlayable(direct))) return null;
+      if (!direct || (await this.driveProblem(direct))) return null;
       const label = entry.quality || "Default";
       return {
         url: direct,

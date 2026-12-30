@@ -101,10 +101,18 @@ const [LOGO, MARK] = await Promise.all(["../brand/logo.png", "../brand/mark-96.p
 tick();
 tick();
 
+/* a small "18+" tag in the icon's corner: the adult sources keep their own
+   icon (the same one the repo ships) and are marked instead of hidden */
+function adultTag(x, ix, iy, size) {
+  const w = size * 0.46, h = size * 0.24, tx = ix + size - w - size * 0.04, ty = iy + size - h - size * 0.04;
+  x.save(); x.fillStyle = "#e5485f"; rr(x, tx, ty, w, h, h * 0.35); x.fill();
+  x.fillStyle = "#fff"; x.font = `700 ${h * 0.62}px ${FONT}`; x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillText("18+", tx + w / 2, ty + h / 2 + 1); x.restore();
+}
 const iconTex = icons.map((img, i) => {
   const [c, x] = canvas(128, 128);
   rr(x, 0, 0, 128, 128, 30); x.clip();
-  if (img && !SOURCES[i].nsfw) x.drawImage(img, 0, 0, 128, 128);
+  if (img) { x.drawImage(img, 0, 0, 128, 128); if (SOURCES[i].nsfw) adultTag(x, 0, 0, 128); }
   else { x.fillStyle = "#3a2030"; x.fillRect(0, 0, 128, 128); x.fillStyle = "#ff6b81"; x.font = `700 48px ${FONT}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("18+", 64, 68); }
   return tex(c);
 });
@@ -135,7 +143,7 @@ const front = new THREE.PointLight("#ffd9b0", 0, 9, 1.6);
 front.position.set(0.2, 2.4, 1.6);
 scene.add(front);
 const LIGHTS = {
-  night: { hemi: 0.55, led: 3.4, ledWarm: 2.2, moon: 0.4, front: 2.4, lamp: 7, bulb: 2.2, env: 0.16, win: 3, beam: 0.6, art: 1, day: 0 },
+  night: { hemi: 0.55, led: 3.4, ledWarm: 2.2, moon: 0.4, front: 2.4, lamp: 2.8, bulb: 1.2, env: 0.16, win: 3, beam: 0.32, art: 1, day: 0 },
   day: { hemi: 1.15, led: 0.6, ledWarm: 0.15, moon: 2.4, front: 3, lamp: 0, bulb: 0, env: 0.45, win: 14, beam: 0, art: 1.6, day: 1 },
 };
 const THEME = {
@@ -468,9 +476,10 @@ function spineCanvas(s, i, w, h) {
   x.font = `600 ${13 * S}px ${MONO}`; x.fillText(String(i + 1).padStart(2, "0"), W / 2, 16 * S);
   const ic = W * 0.66, iy = 44 * S;
   x.save(); rr(x, (W - ic) / 2, iy, ic, ic, ic * 0.28); x.clip();
-  if (icons[i] && !s.nsfw) x.drawImage(icons[i], (W - ic) / 2, iy, ic, ic);
+  if (icons[i]) x.drawImage(icons[i], (W - ic) / 2, iy, ic, ic);
   else { x.fillStyle = "#ff6b81"; x.fillRect((W - ic) / 2, iy, ic, ic); x.fillStyle = "#fff"; x.font = `700 ${ic * 0.36}px ${FONT}`; x.fillText("18+", W / 2, iy + ic / 2 + 2); }
   x.restore();
+  if (icons[i] && s.nsfw) adultTag(x, (W - ic) / 2, iy, ic);
   const top = iy + ic + 14 * S, bottom = H - 76 * S, room = bottom - top;
   let fs = 30 * S;
   x.font = `600 ${fs}px ${FONT}`;
@@ -493,8 +502,9 @@ function coverCanvas(s, i, look) {
   x.fillStyle = look.light ? "rgba(246,241,231,0.14)" : "rgba(26,23,36,0.12)";
   x.beginPath(); x.arc(W * 0.78, H * 0.3, 200, 0, 7); x.fill();
   x.save(); rr(x, 48, 64, 150, 150, 40); x.clip();
-  if (icons[i] && !s.nsfw) x.drawImage(icons[i], 48, 64, 150, 150); else { x.fillStyle = "#ff6b81"; x.fillRect(48, 64, 150, 150); x.fillStyle = "#fff"; x.font = `700 54px ${FONT}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("18+", 123, 142); x.textAlign = "left"; x.textBaseline = "alphabetic"; }
+  if (icons[i]) x.drawImage(icons[i], 48, 64, 150, 150); else { x.fillStyle = "#ff6b81"; x.fillRect(48, 64, 150, 150); x.fillStyle = "#fff"; x.font = `700 54px ${FONT}`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("18+", 123, 142); x.textAlign = "left"; x.textBaseline = "alphabetic"; }
   x.restore();
+  if (icons[i] && s.nsfw) adultTag(x, 48, 64, 150);
   x.fillStyle = look.ink; x.font = `700 58px ${FONT}`;
   wrap(x, s.name, W - 96).forEach((l, k) => x.fillText(l, 48, 320 + k * 64));
   x.globalAlpha = 0.8; x.font = `400 22px ${FONT}`;
@@ -636,6 +646,18 @@ function addNote(n, i, x, y, w, h, paper) {
 }
 
 /* ---------- desk, monitor, phone, lamp ---------- */
+const steam = [], steamTint = new THREE.Color("#f3efff"), steamDay = new THREE.Color("#a99fbd");
+let steamLevel = 0.42;
+/* each wisp rises from the coffee, widens, sways and fades, then starts again */
+function placeSteam(t) {
+  steam.forEach((sp) => {
+    const k = reduced ? 0.35 + sp.userData.phase * 0.4 : (t * 0.28 + sp.userData.phase) % 1;
+    const ph = sp.userData.phase * 6.283;
+    sp.position.set(Math.sin(t * 1.1 + ph) * 0.012 * k, 0.1 + k * 0.17, Math.cos(t * 0.8 + ph) * 0.006 * k);
+    sp.scale.set(0.022 + k * 0.05, 0.04 + k * 0.07, 1);
+    sp.material.opacity = Math.sin(k * Math.PI) * steamLevel * (reduced ? 0.6 : 1);
+  });
+}
 const deskTopM = new THREE.MeshPhysicalMaterial({ color: "#e6dfd3", roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 });
 const desk = new THREE.Group();
 room.add(desk);
@@ -650,12 +672,55 @@ const DESK_Y = 0.75;
   x.fillStyle = "#2c2838"; rr(x, 140, 126, 230, 24, 5); x.fill();
   const kb = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.016, 0.14, 2, 0.006), [mat("#1d1a26"), mat("#1d1a26"), mat("#ffffff", { map: tex(c), roughness: 0.6 }), mat("#1d1a26"), mat("#1d1a26"), mat("#1d1a26")]);
   kb.position.set(1.95, DESK_Y + 0.008, -1.98); kb.castShadow = true; desk.add(kb);
-  const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.03, 20, 12), mat("#1d1a26", { roughness: 0.4 }));
-  mouse.scale.set(0.75, 0.4, 1.1); mouse.position.set(2.3, DESK_Y + 0.01, -1.98); mouse.castShadow = true; desk.add(mouse);
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.1, 28), mat("#8b6cf6", { roughness: 0.35 }));
-  mug.position.set(2.6, DESK_Y + 0.05, -2.02); mug.castShadow = true; desk.add(mug);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 20), mat("#8b6cf6", { roughness: 0.35 }));
-  handle.position.set(2.645, DESK_Y + 0.05, -2.02); handle.rotation.y = Math.PI / 2; desk.add(handle);
+  /* mouse: a domed shell that narrows to the front, on a cloth pad */
+  const pad = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.003, 0.17, 2, 0.0015), mat("#2a2635", { roughness: 0.92 }));
+  pad.position.set(2.33, DESK_Y + 0.0015, -1.98); pad.receiveShadow = true; desk.add(pad);
+  const mouseG = new THREE.Group(); mouseG.position.set(2.33, DESK_Y + 0.003, -1.975); mouseG.rotation.y = -0.14; desk.add(mouseG);
+  {
+    const g = new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i), f = z < 0 ? 1 + 0.24 * z : 1 - 0.04 * z;
+      pos.setX(i, pos.getX(i) * f);
+      pos.setY(i, pos.getY(i) * (z < 0 ? 1 + 0.3 * z : 1 - 0.12 * z));
+    }
+    g.computeVertexNormals();
+    /* seam between the two buttons and a grip line, drawn on the shell */
+    const [mc, mx] = canvas(256, 128);
+    mx.fillStyle = "#26222f"; mx.fillRect(0, 0, 256, 128);
+    mx.fillStyle = "#0e0c13"; mx.fillRect(190, 14, 3, 114);
+    mx.fillStyle = "rgba(255,255,255,0.06)"; mx.fillRect(0, 118, 256, 10);
+    const shellM = new THREE.MeshPhysicalMaterial({ map: tex(mc), roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.3 });
+    const shell = new THREE.Mesh(g, shellM); shell.scale.set(0.031, 0.02, 0.054); shell.castShadow = true; mouseG.add(shell);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40), mat("#15131b", { roughness: 0.6 }));
+    foot.scale.set(0.03, 0.002, 0.052); foot.position.y = 0.001; mouseG.add(foot);
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0045, 20), mat("#8b86a0", { roughness: 0.5, metalness: 0.3 }));
+    wheel.rotation.z = Math.PI / 2; wheel.position.set(0, 0.0128, -0.026); mouseG.add(wheel);
+  }
+  /* mug: a lathed wall with a real rim and inside, coffee and a curling wisp of steam */
+  const mugG = new THREE.Group(); mugG.position.set(2.54, DESK_Y, -2.0); mugG.rotation.y = -0.65; desk.add(mugG);
+  {
+    const mugM = new THREE.MeshPhysicalMaterial({ color: "#8b6cf6", roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
+    const prof = [[0, 0], [0.033, 0], [0.0375, 0.003], [0.0395, 0.012], [0.041, 0.1], [0.0398, 0.1035], [0.0378, 0.1], [0.0362, 0.012], [0, 0.012]].map(([x, y]) => new THREE.Vector2(x, y));
+    const mug = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), mugM); mug.castShadow = mug.receiveShadow = true; mugG.add(mug);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.0068, 14, 28, Math.PI), mugM);
+    handle.rotation.z = -Math.PI / 2; handle.position.set(0.0395, 0.055, 0); handle.castShadow = true; mugG.add(handle);
+    const [cc, cx] = canvas(128, 128);
+    const cg = cx.createRadialGradient(64, 64, 6, 64, 64, 64);
+    cg.addColorStop(0, "#2e1a10"); cg.addColorStop(0.7, "#3d2415"); cg.addColorStop(0.9, "#7a4f2e"); cg.addColorStop(1, "#5c381f");
+    cx.fillStyle = cg; cx.fillRect(0, 0, 128, 128);
+    const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.0372, 48), new THREE.MeshPhysicalMaterial({ map: tex(cc), roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04 }));
+    coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.09; mugG.add(coffee);
+    const [wc, wx] = canvas(64, 64);
+    const wg = wx.createRadialGradient(32, 32, 2, 32, 32, 31); wg.addColorStop(0, "rgba(255,255,255,0.7)"); wg.addColorStop(1, "rgba(255,255,255,0)");
+    wx.fillStyle = wg; wx.fillRect(0, 0, 64, 64);
+    const wisp = tex(wc);
+    for (let i = 0; i < 5; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: wisp, transparent: true, depthWrite: false, opacity: 0, color: steamTint }));
+      sp.userData.phase = i / 5; mugG.add(sp); steam.push(sp);
+    }
+    placeSteam(0);
+  }
   ["#e8e2d6", "#ff6b81", "#5b4a8c"].forEach((col, i) => { const mb = box(0.15, 0.022, 0.21, mat(col, { roughness: 0.6 })); mb.position.set(1.08 + i * 0.004, DESK_Y + 0.011 + i * 0.022, -2.44); mb.rotation.y = 0.2 - i * 0.12; desk.add(mb); });
 }
 /* monitor */
@@ -703,31 +768,50 @@ let phScreen;
 const phoneHome = { p: phone.position.clone(), r: phone.rotation.clone(), parent: phoneStand };
 /* lamp */
 const lampG = new THREE.Group();
-lampG.position.set(2.75, DESK_Y, -2.4);
+lampG.position.set(2.78, DESK_Y, -2.42);
 desk.add(lampG);
-let bulbM, lampSpot, beamMat;
+let bulbM, lampSpot, beamMat, lampHead, shadeInM;
 {
+  /* an architect lamp: base, two arms on joints, and a shade whose axis is
+     the direction the light goes, so the bulb, the shade and the pool agree */
+  const V = THREE.Vector3, up = new V(0, 1, 0);
   const m = mat("#efe9df", { roughness: 0.4 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.02, 32), m); base.position.y = 0.01; base.castShadow = true; lampG.add(base);
-  const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.36), m); arm1.position.set(-0.04, 0.19, 0); arm1.rotation.z = 0.25; arm1.castShadow = true; lampG.add(arm1);
-  const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3), m); arm2.position.set(-0.17, 0.4, 0.04); arm2.rotation.z = 1.1; arm2.castShadow = true; lampG.add(arm2);
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.12, 32, 1, true), mat("#efe9df", { roughness: 0.4, side: THREE.DoubleSide }));
-  head.position.set(-0.3, 0.42, 0.06); head.rotation.z = 0.55; head.castShadow = true; lampG.add(head);
-  bulbM = new THREE.MeshStandardMaterial({ color: "#fff2d6", emissive: "#ffd59a", emissiveIntensity: 0 });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), bulbM); bulb.position.set(-0.33, 0.38, 0.06); lampG.add(bulb);
-  lampSpot = new THREE.SpotLight("#ffc890", 0, 4, 0.95, 0.75, 1.8);
-  lampSpot.position.set(-0.33, 0.37, 0.06);
-  lampSpot.target.position.set(-0.85, -0.2, 0.25);
+  const metal = mat("#bdb5a8", { metalness: 0.7, roughness: 0.3 });
+  const rod = (a, b, r) => {
+    const d = b.clone().sub(a), c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 16), m);
+    c.position.copy(a).add(b).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(up, d.normalize()); c.castShadow = true; lampG.add(c);
+  };
+  const joint = (p, r) => { const j = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), metal); j.position.copy(p); j.castShadow = true; lampG.add(j); };
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.022, 40), m); base.position.y = 0.011; base.castShadow = base.receiveShadow = true; lampG.add(base);
+  const P0 = new V(0, 0.03, 0), P1 = new V(0.035, 0.34, -0.01), P2 = new V(-0.19, 0.47, 0.07);
+  const target = new V(-0.6, 0, 0.44);
+  const dir = target.clone().sub(P2).normalize();
+  joint(P0, 0.013); rod(P0, P1, 0.0075); joint(P1, 0.012); rod(P1, P2, 0.0075); joint(P2, 0.011);
+  const shadeLen = 0.12, shadeR = 0.068;
+  const aim = new THREE.Quaternion().setFromUnitVectors(up, dir.clone().negate());
+  lampHead = new THREE.Mesh(new THREE.ConeGeometry(shadeR, shadeLen, 40, 1, true), mat("#efe9df", { roughness: 0.4, side: THREE.FrontSide }));
+  lampHead.position.copy(P2).addScaledVector(dir, shadeLen / 2 + 0.006); lampHead.quaternion.copy(aim); lampG.add(lampHead);
+  shadeInM = new THREE.MeshStandardMaterial({ color: "#fff4e2", emissive: "#ffcf94", emissiveIntensity: 0, roughness: 0.6, side: THREE.BackSide });
+  const inner = new THREE.Mesh(new THREE.ConeGeometry(shadeR - 0.002, shadeLen - 0.003, 40, 1, true), shadeInM);
+  inner.position.copy(lampHead.position); inner.quaternion.copy(aim); lampG.add(inner);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(shadeR, 0.0028, 8, 48), metal);
+  rim.position.copy(P2).addScaledVector(dir, shadeLen + 0.006); rim.quaternion.setFromUnitVectors(new V(0, 0, 1), dir); lampG.add(rim);
+  bulbM = new THREE.MeshStandardMaterial({ color: "#f2ede4", emissive: "#ffd59a", emissiveIntensity: 0, roughness: 0.3 });
+  const bulbPos = P2.clone().addScaledVector(dir, 0.062);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.021, 18, 12), bulbM); bulb.position.copy(bulbPos); lampG.add(bulb);
+  lampSpot = new THREE.SpotLight("#ffc890", 0, 3, 0.6, 0.75, 1.8);
+  lampSpot.position.copy(bulbPos);
+  lampSpot.target.position.copy(target);
   lampSpot.castShadow = !small(); lampSpot.shadow.mapSize.set(1024, 1024); lampSpot.shadow.bias = -0.0006;
   lampG.add(lampSpot, lampSpot.target);
   lampG.traverse((k) => { if (k.isMesh) k.userData.lamp = true; });
   const [bc, bx] = canvas(8, 256); const bg = bx.createLinearGradient(0, 0, 0, 256); bg.addColorStop(0, "rgba(255,214,160,0.9)"); bg.addColorStop(1, "rgba(255,214,160,0)"); bx.fillStyle = bg; bx.fillRect(0, 0, 8, 256);
-  const beamGeo = new THREE.ConeGeometry(0.3, 1, 48, 1, true); beamGeo.translate(0, -0.5, 0);
+  const beamGeo = new THREE.ConeGeometry(Math.tan(0.5), 1, 48, 1, true); beamGeo.translate(0, -0.5, 0);
   beamMat = new THREE.MeshBasicMaterial({ map: tex(bc), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   const beam = new THREE.Mesh(beamGeo, beamMat);
-  const dir = lampSpot.target.position.clone().sub(lampSpot.position);
-  beam.position.copy(lampSpot.position); beam.scale.y = dir.length() * 0.85;
-  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize());
+  beam.position.copy(bulbPos); beam.scale.setScalar(target.clone().sub(bulbPos).length() * 0.92);
+  beam.quaternion.setFromUnitVectors(new V(0, -1, 0), dir);
+  beam.raycast = () => {};
   lampG.add(beam);
 }
 
@@ -759,7 +843,7 @@ function drawCheck(x, cx, cy, r, color, k = 1) {
 function drawIconGrid(x, n, cols, x0, y0, size, gap) {
   for (let i = 0; i < 20; i++) {
     const cx = x0 + (i % cols) * (size + gap), cy = y0 + Math.floor(i / cols) * (size + gap);
-    if (i < n && icons[i]) { x.save(); rr(x, cx, cy, size, size, size * 0.28); x.clip(); if (!SOURCES[i].nsfw) x.drawImage(icons[i], cx, cy, size, size); else { x.fillStyle = "#ff6b81"; x.fillRect(cx, cy, size, size); } x.restore(); }
+    if (i < n && icons[i]) { x.save(); rr(x, cx, cy, size, size, size * 0.28); x.clip(); x.drawImage(icons[i], cx, cy, size, size); x.restore(); if (SOURCES[i].nsfw) adultTag(x, cx, cy, size); }
     else { x.strokeStyle = "rgba(184,164,255,0.28)"; x.setLineDash([4, 4]); x.lineWidth = 1.5; rr(x, cx + 1, cy + 1, size - 2, size - 2, size * 0.28); x.stroke(); x.setLineDash([]); }
   }
 }
@@ -905,7 +989,7 @@ let pointerDirty = false, down = null;
 const pickables = [];
 books.forEach((b) => b.g.traverse((m) => m.isMesh && pickables.push(m)));
 notes.forEach((n) => n.g.traverse((m) => m.isMesh && pickables.push(m)));
-lampG.traverse((m) => m.isMesh && pickables.push(m));
+lampG.traverse((m) => m.isMesh && m.material !== beamMat && pickables.push(m));
 monitor.traverse((m) => m.isMesh && pickables.push(m));
 phone.traverse((m) => m.isMesh && pickables.push(m));
 /* a larger, invisible tap target around the phone on its stand, for fingers */
@@ -1174,7 +1258,7 @@ function flyTo(obj, toP, toQ, dur, lift = 0.25, spin = 0, onUpdate) {
 function reparentKeep(obj, parent) { const w = toWorld(obj); parent.add(obj); obj.position.copy(w.p); obj.quaternion.copy(w.q); if (parent !== scene) { parent.worldToLocal(obj.position); const pq = new THREE.Quaternion(); parent.getWorldQuaternion(pq); obj.quaternion.premultiply(pq.invert()); } }
 
 function fillSpread(s, i) {
-  $("sp-icon").src = s.icon; $("sp-icon").style.visibility = s.nsfw ? "hidden" : "visible";
+  $("sp-icon").src = s.icon; $("sp-icon").style.visibility = "visible";
   $("sp-kind").innerHTML = (s.kind === "donghua" ? "Donghua" : s.nsfw ? '<span class="adult">18+ · konten dewasa</span>' : "Anime") + ` · sumber ${String(i + 1).padStart(2, "0")} dari 20`;
   $("sp-name").textContent = s.name;
   const dom = $("sp-domain"); dom.textContent = s.domain; dom.href = "https://" + s.domain;
@@ -1419,14 +1503,14 @@ $("rs-copy").addEventListener("click", async (e) => {
 /* ---------- lamp: night and day ---------- */
 function setLights(name, dur) {
   const L = LIGHTS[name], C = THEME[name];
-  const o = { hemi: hemi.intensity, led: led.intensity, ledWarm: ledWarm.intensity, moon: moon.intensity, front: front.intensity, lamp: lampSpot.intensity, bulb: bulbM.emissiveIntensity, env: scene.environmentIntensity, day: skyDay.material.opacity, win: winLight.intensity, beam: beamMat.opacity, art: titleArtM.emissiveIntensity };
+  const o = { hemi: hemi.intensity, led: led.intensity, ledWarm: ledWarm.intensity, moon: moon.intensity, front: front.intensity, lamp: lampSpot.intensity, bulb: bulbM.emissiveIntensity, env: scene.environmentIntensity, day: skyDay.material.opacity, win: winLight.intensity, beam: beamMat.opacity / 0.16, art: titleArtM.emissiveIntensity };
   const from = { bg: scene.background.clone(), wall: wallM.color.clone(), trim: trimM.color.clone(), ceil: ceilM.color.clone(), txt: titleTextM.color.clone() };
   const to = { bg: new THREE.Color(C.bg), wall: new THREE.Color(C.wall), trim: new THREE.Color(C.trim), ceil: new THREE.Color(C.ceil), txt: new THREE.Color(C.txt) };
   const mc = { night: new THREE.Color("#a9b8ff"), day: new THREE.Color("#ffe6c4") }, k = { v: 0 };
   const keys = Object.keys(o);
   gsap.to(o, { ...Object.fromEntries(keys.map((key) => [key, L[key]])), duration: T(dur), ease: "power2.inOut", onUpdate: () => {
-    hemi.intensity = o.hemi; led.intensity = o.led; ledWarm.intensity = o.ledWarm; moon.intensity = o.moon; front.intensity = o.front; lampSpot.intensity = o.lamp; bulbM.emissiveIntensity = o.bulb; scene.environmentIntensity = o.env;
-    skyDay.material.opacity = o.day; skylineD.material.opacity = o.day; skylineN.material.opacity = 1 - o.day; winLight.intensity = o.win; beamMat.opacity = o.beam * 0.16; titleArtM.emissiveIntensity = o.art; titleArtM.opacity = o.art * 0.32;
+    hemi.intensity = o.hemi; led.intensity = o.led; ledWarm.intensity = o.ledWarm; moon.intensity = o.moon; front.intensity = o.front; lampSpot.intensity = o.lamp; bulbM.emissiveIntensity = o.bulb; shadeInM.emissiveIntensity = o.bulb * 0.35; scene.environmentIntensity = o.env;
+    skyDay.material.opacity = o.day; skylineD.material.opacity = o.day; skylineN.material.opacity = 1 - o.day; winLight.intensity = o.win; beamMat.opacity = o.beam * 0.16; beamMat.visible = o.beam > 0.01; steamLevel = 0.42 + o.day * 0.1; steamTint.set("#f3efff").lerp(steamDay, o.day); steam.forEach((sp) => sp.material.color.copy(steamTint)); titleArtM.emissiveIntensity = o.art; titleArtM.opacity = o.art * 0.32;
     washMat.opacity = o.led / 4 * 0.36; ledStrip.material.color.set("#c7b6ff").multiplyScalar(0.35 + o.led / 4 * 0.65);
     moon.color.copy(mc.night).lerp(mc.day, o.day); winLight.color.set(o.day > 0.5 ? "#fff3e0" : "#8ea2ff");
     if (bloomPass) bloomPass.strength = 0.42 - o.day * 0.22;
@@ -1448,7 +1532,7 @@ function toggleMode(via) {
   const outG = toDay ? moonG : sunG, inG = toDay ? sunG : moonG;
   const outTo = toDay ? SKYPOS.moonSet : SKYPOS.sunSet, inFrom = toDay ? SKYPOS.sunSet : SKYPOS.moonSet, inTo = toDay ? SKYPOS.sun : SKYPOS.moon;
   if (via === "lamp") gsap.to(lampG.rotation, { keyframes: [{ y: 0.08 }, { y: -0.05 }, { y: 0 }], duration: T(0.5) });
-  if (via === "lamp" && !toDay) gsap.to(bulbM, { keyframes: [{ emissiveIntensity: 2 }, { emissiveIntensity: 0.3 }, { emissiveIntensity: 3 }], duration: T(0.3) });
+  if (via === "lamp" && !toDay) gsap.to(bulbM, { keyframes: [{ emissiveIntensity: 1.6 }, { emissiveIntensity: 0.2 }, { emissiveIntensity: 1.3 }], duration: T(0.3) });
   if (via === "sky") gsap.fromTo(outG.scale, { x: 1.18, y: 1.18 }, { x: 0.86, y: 0.86, duration: T(0.18), yoyo: true, repeat: 1, ease: "power2.inOut" });
   const tl = gsap.timeline({ onComplete: () => { skyBusy = false; pointerDirty = true; } });
   tl.to(outG.position, { x: outTo.x, y: outTo.y, duration: T(D * 0.62), ease: "power2.in" }, via === "sky" ? 0.2 : 0)
@@ -1522,6 +1606,7 @@ function frame() {
     n.pivot.rotation.z = n.rz + Math.sin(n.st.sway * Math.PI * 3) * 0.08 * (1 - n.st.sway) * n.st.lift + n.st.lift * 0.04;
     n.mesh.rotation.x = -n.st.lift * 0.18;
   });
+  if (!reduced) placeSteam(t);
   if (!reduced) {
     const p = dust.geometry.attributes.position, base = dust.userData.base, seed = dust.userData.seed;
     for (let i = 0; i < seed.length; i++) {
@@ -1573,6 +1658,13 @@ if (!small()) {
     aoPass.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.4, thickness: 1, scale: 1.1, samples: 12 });
     aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
     aoPass.blendIntensity = 0.85;
+    /* light beams, glows and steam are see-through: keep them out of the AO
+       normal pass, or their invisible shapes shade the room as solid walls */
+    const ov = aoPass.overrideVisibility.bind(aoPass);
+    aoPass.overrideVisibility = () => {
+      ov();
+      scene.traverse((o) => { if (o.isSprite || (o.material && o.material.transparent && o.material.depthWrite === false)) o.visible = false; });
+    };
     composer.addPass(aoPass);
     bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.42, 0.55, 0.86);
     composer.addPass(bloomPass);
@@ -1604,7 +1696,7 @@ window.__pos = (kind, i) => {
   const v = new THREE.Vector3();
   if (kind === "book") { books[i].g.getWorldPosition(v); v.z += books[i].d / 2; }
   else if (kind === "note") { notes[i].mesh.getWorldPosition(v); }
-  else if (kind === "lamp") { lampG.children[3].getWorldPosition(v); }
+  else if (kind === "lamp") { lampHead.getWorldPosition(v); }
   else if (kind === "moon") { (mode === "night" ? moonG : sunG).userData.disc.getWorldPosition(v); }
   else if (kind === "title") { titleG.getWorldPosition(v); v.x += 0.4; v.z += 0.03; }
   else if (kind === "area") { const g = { shelf, board, desk }[i]; g.getWorldPosition(v); if (i === "shelf") { v.y = 0.4; v.z += 0.2; } if (i === "board") { v.x -= 0.85; v.y -= 0.45; v.z += 0.03; } if (i === "desk") { v.set(2.85, 0.73, -1.9); } }

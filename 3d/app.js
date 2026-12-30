@@ -248,14 +248,21 @@ function contact(w, d, x, y, z, op = 1) {
   /* floor plant in the corner */
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.36, 40), new THREE.MeshPhysicalMaterial({ color: "#e9e3d9", roughness: 0.45, clearcoat: 0.4 }));
   pot.position.set(-3.25, 0.18, -1.55); pot.castShadow = pot.receiveShadow = true; pot.userData.back = true; room.add(pot);
+  const soil = new THREE.Mesh(new THREE.CircleGeometry(0.155, 32), new THREE.MeshStandardMaterial({ color: "#3a2a1e", roughness: 1 }));
+  soil.rotation.x = -Math.PI / 2; soil.position.set(-3.25, 0.335, -1.55); soil.userData.back = true; room.add(soil);
+  /* each leaf is a blade whose base sits in the soil: the geometry is moved up
+     so the pivot is its base, then the blade leans out from the pot centre */
   const leafM = new THREE.MeshStandardMaterial({ color: "#3f7a4d", roughness: 0.6, side: THREE.DoubleSide });
-  for (let i = 0; i < 14; i++) {
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), leafM);
-    const a = (i / 14) * Math.PI * 2, h = 0.55 + (i % 4) * 0.12;
-    leaf.scale.set(0.5, 2.2, 0.12);
-    leaf.position.set(-3.25 + Math.cos(a) * 0.1, 0.36 + h * 0.5, -1.55 + Math.sin(a) * 0.1);
-    leaf.rotation.set(Math.sin(a) * 0.55, -a, -Math.cos(a) * 0.55);
-    leaf.castShadow = true; leaf.userData.back = true; room.add(leaf);
+  const leafDark = new THREE.MeshStandardMaterial({ color: "#2f6640", roughness: 0.65, side: THREE.DoubleSide });
+  for (let i = 0; i < 16; i++) {
+    const len = 0.42 + (i % 4) * 0.09, a = (i / 16) * Math.PI * 2 + (i % 2) * 0.2;
+    const geo = new THREE.SphereGeometry(0.1, 14, 10); geo.scale(0.12, len / 0.2, 0.5); geo.translate(0, len / 2, 0);
+    const leaf = new THREE.Mesh(geo, i % 3 ? leafM : leafDark);
+    const stem = new THREE.Group();
+    stem.position.set(-3.25 + Math.cos(a) * 0.04, 0.33, -1.55 + Math.sin(a) * 0.04);
+    stem.rotation.y = -a;
+    leaf.rotation.z = -(0.22 + (i % 3) * 0.16);
+    leaf.castShadow = true; leaf.userData.back = true; stem.add(leaf); room.add(stem);
   }
   contact(1.7, 0.7, -2.35, 0.002, -2.38, 0.9);
   contact(1.1, 1.1, -0.9, 0.016, 0.4, 0.8); contact(0.8, 0.8, -0.45, 0.016, 0.75, 0.7);
@@ -285,11 +292,12 @@ const winClip = [
   new THREE.Plane(new THREE.Vector3(0, 1, 0), -(2.0 - WIN.h / 2)), new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.0 + WIN.h / 2),
 ];
 function gradTex(stops) { const [c, x] = canvas(8, 256); const g = x.createLinearGradient(0, 0, 0, 256); stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, 8, 256); return tex(c); }
-const skyNight = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.MeshBasicMaterial({ map: gradTex([[0, "#0b1030"], [0.7, "#24194a"], [1, "#3a2459"]]), toneMapped: false }));
-const skyDay = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.MeshBasicMaterial({ map: gradTex([[0, "#7fb1ff"], [0.65, "#bcd6ff"], [1, "#ffd7bd"]]), transparent: true, opacity: 0, toneMapped: false }));
+const skyNight = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w + 0.08, WIN.h + 0.08), new THREE.MeshBasicMaterial({ map: gradTex([[0, "#0b1030"], [0.7, "#24194a"], [1, "#3a2459"]]), toneMapped: false }));
+const skyDay = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w + 0.08, WIN.h + 0.08), new THREE.MeshBasicMaterial({ map: gradTex([[0, "#7fb1ff"], [0.65, "#bcd6ff"], [1, "#ffd7bd"]]), transparent: true, opacity: 0, toneMapped: false }));
+/* the sky layers are a little larger than the opening, so their edges end inside the frame */
 skyDay.position.z = 0.001;
 const starsM = (() => { const [c, x] = canvas(512, 360); for (let i = 0; i < 120; i++) { const r = Math.random() < 0.1 ? 1.6 : 0.9; x.fillStyle = `rgba(255,255,255,${0.35 + Math.random() * 0.65})`; x.beginPath(); x.arc(Math.random() * 512, Math.random() * 240, r, 0, 7); x.fill(); } return new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, toneMapped: false, depthWrite: false }); })();
-const stars = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), starsM); stars.position.z = 0.002;
+const stars = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w + 0.08, WIN.h + 0.08), starsM); stars.position.z = 0.002;
 windowG.add(skyNight, skyDay, stars);
 function bodyTex(sun) {
   const [c, x] = canvas(256, 256);
@@ -316,30 +324,47 @@ const SKYPOS = { moon: new THREE.Vector3(0.36, 0.2, 0.003), sun: new THREE.Vecto
 moonG.position.copy(SKYPOS.moon); sunG.position.copy(SKYPOS.sunSet);
 function skylineTex(day) {
   const [c, x] = canvas(512, 360);
+  /* a far row (lighter, no lights) behind the near buildings */
+  x.fillStyle = day ? "#a3b0cf" : "#17162e";
+  [[30, 282, 46, 78], [150, 272, 38, 88], [262, 278, 44, 82], [400, 286, 50, 74], [478, 276, 34, 84]].forEach(([a, b, w, h]) => x.fillRect(a, b, w, h));
+  const near = [[0, 300, 64, 60], [60, 270, 50, 90], [106, 290, 78, 70], [180, 250, 40, 110], [216, 284, 88, 76], [300, 264, 60, 96], [356, 294, 86, 66], [440, 260, 72, 100]];
   x.fillStyle = day ? "#8292b8" : "#0a0a1a";
-  [[0, 300, 70, 60], [60, 270, 50, 90], [105, 290, 80, 70], [180, 250, 40, 110], [215, 285, 90, 75], [300, 265, 60, 95], [355, 295, 90, 65], [440, 260, 72, 100]].forEach(([a, b, w, h]) => x.fillRect(a, b, w, h));
-  if (!day) { x.fillStyle = "rgba(255,214,150,0.9)"; for (let i = 0; i < 46; i++) x.fillRect(Math.random() * 512, 272 + Math.random() * 80, 4, 5); }
-  else { x.fillStyle = "rgba(255,255,255,0.85)"; [[110, 70, 34], [145, 62, 44], [182, 74, 30], [380, 120, 26], [410, 112, 34]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }); }
+  near.forEach(([a, b, w, h]) => x.fillRect(a, b, w, h));
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  near.forEach(([a, b, w, h]) => {
+    const cols = Math.floor((w - 8) / 10), rows = Math.floor((h - 10) / 12), x0 = a + (w - (cols * 10 - 6)) / 2;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const lit = rnd() < 0.3;
+      if (day) { x.fillStyle = "rgba(220,232,255,0.35)"; }
+      else if (lit) { x.fillStyle = rnd() < 0.75 ? "rgba(255,214,150,0.92)" : "rgba(200,220,255,0.8)"; }
+      else continue;
+      x.fillRect(Math.round(x0 + k * 10), b + 8 + r * 12, 4, 5);
+    }
+  });
+  if (day) { x.fillStyle = "rgba(255,255,255,0.85)"; [[110, 70, 34], [145, 62, 44], [182, 74, 30], [380, 120, 26], [410, 112, 34]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }); }
   return tex(c);
 }
-const skylineN = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.MeshBasicMaterial({ map: skylineTex(false), transparent: true, toneMapped: false, depthWrite: false }));
-const skylineD = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w, WIN.h), new THREE.MeshBasicMaterial({ map: skylineTex(true), transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+const skylineN = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w + 0.08, WIN.h + 0.08), new THREE.MeshBasicMaterial({ map: skylineTex(false), transparent: true, toneMapped: false, depthWrite: false }));
+const skylineD = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w + 0.08, WIN.h + 0.08), new THREE.MeshBasicMaterial({ map: skylineTex(true), transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
 skylineN.position.z = 0.006; skylineD.position.z = 0.007;
 windowG.add(skylineN, skylineD);
 {
-  const fm = new THREE.MeshPhysicalMaterial({ color: "#dcd6cc", roughness: 0.45, clearcoat: 0.3 });
-  const wb = (w, h, d, x, y, z) => { const b = box(w, h, d, fm); b.position.set(x, y, z); b.userData.back = true; windowG.add(b); };
+  const fm = new THREE.MeshStandardMaterial({ color: "#dcd6cc", roughness: 0.7 });
+  /* the thin inner faces of the frame showed jagged curtain shadows, so the
+     frame casts but does not receive them */
+  const wb = (w, h, d, x, y, z) => { const b = box(w, h, d, fm); b.position.set(x, y, z); b.receiveShadow = false; b.userData.back = true; windowG.add(b); };
   wb(1.42, 0.06, 0.08, 0, 0.48, 0.03); wb(1.42, 0.06, 0.08, 0, -0.48, 0.03); wb(0.06, 1.02, 0.08, -0.68, 0, 0.03); wb(0.06, 1.02, 0.08, 0.68, 0, 0.03);
   wb(0.03, 0.9, 0.04, 0, 0, 0.02); wb(1.3, 0.03, 0.04, 0, 0.05, 0.02);
-  wb(1.62, 0.04, 0.2, 0, -0.53, 0.09);
+  wb(1.5, 0.04, 0.18, 0, -0.53, 0.09);
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.0, 16), new THREE.MeshStandardMaterial({ color: "#2b2833", metalness: 0.8, roughness: 0.3 }));
-  rod.rotation.z = Math.PI / 2; rod.position.set(0, 0.62, 0.2); rod.userData.back = true; windowG.add(rod);
-  const curtainM = new THREE.MeshPhysicalMaterial({ color: "#cfc4e3", roughness: 0.95, sheen: 1, sheenColor: "#ffffff", side: THREE.DoubleSide, transmission: 0.25, thickness: 0.05 });
+  rod.rotation.z = Math.PI / 2; rod.position.set(0, 0.62, 0.27); rod.userData.back = true; windowG.add(rod);
+  /* opaque fabric: transmission let the frame show through the curtain edge */
+  const curtainM = new THREE.MeshPhysicalMaterial({ color: "#cfc4e3", roughness: 0.95, sheen: 1, sheenColor: "#ffffff", side: THREE.DoubleSide });
   [-1, 1].forEach((sd) => {
     const g = new THREE.PlaneGeometry(0.4, 1.55, 40, 4), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const xx = p.getX(i); p.setZ(i, Math.sin(xx * 46) * 0.022); }
     g.computeVertexNormals();
-    const cur = new THREE.Mesh(g, curtainM); cur.position.set(sd * 0.86, -0.15, 0.17); cur.castShadow = true; cur.receiveShadow = true; cur.userData.back = true; windowG.add(cur);
+    const cur = new THREE.Mesh(g, curtainM); cur.position.set(sd * 0.86, -0.15, 0.25); cur.castShadow = true; cur.receiveShadow = true; cur.userData.back = true; windowG.add(cur);
   });
 }
 

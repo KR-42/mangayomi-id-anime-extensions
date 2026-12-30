@@ -4,13 +4,6 @@
 
 Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.com/kodjodevf/mangayomi) dan [AnymeX](https://github.com/RyanYuuki/AnymeX). 20 sumber dalam satu repo, streaming dan unduh sampai 1080p, tanpa iklan tambahan.
 
-<a href="https://kr-42.github.io/mangayomi-id-anime-extensions/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme-hero-dark.png">
-    <img src="docs/readme-hero-light.png" alt="Halaman ID Anime Extensions: 20 situs anime sub Indo dalam satu repo, dengan tombol Tambah ke Mangayomi dan ikon semua sumber" width="100%">
-  </picture>
-</a>
-
 **[Pasang ke Mangayomi](https://kr-42.github.io/mangayomi-id-anime-extensions/add.html)** · Website: [tampilan 3D interaktif](https://kr-42.github.io/mangayomi-id-anime-extensions/3d/) atau [simpel](https://kr-42.github.io/mangayomi-id-anime-extensions/simple.html) · [Lisensi Apache 2.0](LICENSE) · ![Stars](https://img.shields.io/github/stars/KR-42/mangayomi-id-anime-extensions?style=flat&color=6d28d9&label=stars)
 
 Ditulis dalam JavaScript sesuai format ekstensi resmi Mangayomi. Ekstensi hanya membaca halaman publik situs sumbernya.

@@ -198,6 +198,28 @@
     "notes": "Domain bisa berpindah; atur di Pengaturan sumber. Video dari server Hydrax (sampai 1080p) dan bisa diunduh lewat tombol unduh Mangayomi; kualitas unduhan mengikuti Kualitas yang diutamakan. Server Apollo belum didukung. v0.1.1: peringatan unduhan 1080p lambat dihapus, karena di HP unduhannya ternyata cepat. v0.1.2: Server Mp4Upload kembali berfungsi (Mp4Upload mengganti pemutarnya, Des 2026). v0.1.3: domain pindah ke astronime.com (astronime.id sudah tidak aktif); jika kolom Domain situs di Pengaturan sumber berisi astronime.id, kosongkan. v0.1.4: Bila situs pindah domain dan domain lamanya mengalihkan ke domain baru, ekstensi kini otomatis mengikutinya (dicek paling sering tiap 6 jam), tanpa perlu mengubah Domain situs di Pengaturan."
   },
   {
+    "name": "CA3D (Donghua)",
+    "id": 207180927,
+    "baseUrl": "https://ca3d.site",
+    "lang": "id",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/icons/ca3d.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": false,
+    "hasCloudflare": false,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/ca3d.js",
+    "apiUrl": "",
+    "version": "0.1.0",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Khusus donghua (animasi China 3D) subtitle Indonesia. Video dari OK.ru sampai 1080p, dengan Rumble, D-Tube dan VidHide sebagai cadangan; bisa diunduh lewat tombol unduh Mangayomi. Episode yang hanya punya Dailymotion ditandai \"(Dailymotion)\" dan tidak bisa diputar di aplikasi. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi, karena rumble.com diblokir ISP. Domain bisa berpindah; atur di Pengaturan sumber."
+  },
+  {
     "name": "Donghive (Donghua)",
     "id": 217327602,
     "baseUrl": "https://donghive.vip",
@@ -438,5 +460,27 @@
     "additionalParams": "",
     "sourceCodeLanguage": 1,
     "notes": "Anime subtitle Indonesia dari fansub Sokuja. Video berupa file MP4 langsung dari server Sokuja (480p, 720p, 1080p), jadi cepat diputar dan bisa diunduh lewat tombol unduh Mangayomi. Katalog bisa disaring menurut status, tipe, genre, dan urutan (filter berlaku tanpa kata kunci)."
+  },
+  {
+    "name": "Zoronime",
+    "id": 113311006,
+    "baseUrl": "https://zoronime.live",
+    "lang": "id",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/icons/zoronime.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": false,
+    "hasCloudflare": false,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/KR-42/mangayomi-id-anime-extensions/main/javascript/anime/src/id/zoronime.js",
+    "apiUrl": "",
+    "version": "0.1.0",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Anime sub Indo, rajin update. Video sampai 1080p: episode lama dari Wibufile dan Filedon, episode baru dari berkas unduhan PixelDrain dan AceFile (MP4/MKV); semuanya bisa diunduh lewat tombol unduh Mangayomi. Blogspot 360p jadi cadangan. Server Mega dan GoFile tidak dipakai. Domain bisa berpindah; atur di Pengaturan sumber."
   }
 ]

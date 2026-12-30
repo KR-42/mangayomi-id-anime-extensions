@@ -396,7 +396,7 @@ function shineTitle() { const t = titleShine.material.map; gsap.fromTo(t.offset,
   x.fillStyle = "#e5dccb"; x.fillRect(0, 0, 600, 760);
   if (LOGO) x.drawImage(LOGO, 60, 50, 480, 480);
   x.fillStyle = "#1c1c1c"; x.textAlign = "center"; x.font = `700 46px ${FONT}`; x.fillText("ID Anime Extensions", 300, 620);
-  x.fillStyle = "#6b3fa0"; x.font = `500 24px ${MONO}`; x.fillText("20 sumber sub Indo", 300, 668);
+  x.fillStyle = "#6b3fa0"; x.font = `500 24px ${MONO}`; x.fillText(`${SOURCES.length} sumber sub Indo`, 300, 668);
   x.textAlign = "left";
   const posterG = new THREE.Group(); posterG.position.set(-2.35, 2.62, -2.6); room.add(posterG);
   const frame = box(0.47, 0.59, 0.02, new THREE.MeshPhysicalMaterial({ color: "#1f1b24", roughness: 0.45, clearcoat: 0.4 }));
@@ -517,7 +517,7 @@ function coverCanvas(s, i, look) {
 
 const books = [];
 {
-  const perRow = 10, inner = SH.w - 0.06;
+  const perRow = Math.ceil(SOURCES.length / 2), inner = SH.w - 0.06;
   const sizes = SOURCES.map((s, i) => ({ t: 0.088 + ((i * 7) % 5) * 0.004, h: 0.33 + ((i * 3) % 4) * 0.012, d: 0.235 }));
   SOURCES.forEach((s, i) => {
     const grp = Math.floor(i / perRow), row = 1 - grp, col = i % perRow;
@@ -841,7 +841,7 @@ function drawCheck(x, cx, cy, r, color, k = 1) {
   x.stroke();
 }
 function drawIconGrid(x, n, cols, x0, y0, size, gap) {
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < SOURCES.length; i++) {
     const cx = x0 + (i % cols) * (size + gap), cy = y0 + Math.floor(i / cols) * (size + gap);
     if (i < n && icons[i]) { x.save(); rr(x, cx, cy, size, size, size * 0.28); x.clip(); x.drawImage(icons[i], cx, cy, size, size); x.restore(); if (SOURCES[i].nsfw) adultTag(x, cx, cy, size); }
     else { x.strokeStyle = "rgba(184,164,255,0.28)"; x.setLineDash([4, 4]); x.lineWidth = 1.5; rr(x, cx + 1, cy + 1, size - 2, size - 2, size * 0.28); x.stroke(); x.setLineDash([]); }
@@ -858,19 +858,19 @@ function drawPhone() {
   x.fillStyle = "#1b1826"; rr(x, 24, 172, W - 48, 250, 26); x.fill();
   if (MARK) { x.save(); rr(x, 46, 196, 70, 70, 18); x.clip(); x.drawImage(MARK, 46, 196, 70, 70); x.restore(); }
   x.fillStyle = "#f1eef8"; x.font = `700 22px ${FONT}`; x.fillText("ID Anime Extensions", 132, 226);
-  x.fillStyle = "#8a84a0"; x.font = `500 16px ${FONT}`; x.fillText("20 sumber anime sub Indo", 132, 254);
+  x.fillStyle = "#8a84a0"; x.font = `500 16px ${FONT}`; x.fillText(`${SOURCES.length} sumber anime sub Indo`, 132, 254);
   x.fillStyle = "#b9b3c9"; x.font = `400 14px ${MONO}`;
   ["raw.githubusercontent.com/KR-42/", "mangayomi-id-anime-extensions/", "main/anime_index.json"].forEach((l, k) => x.fillText(l, 46, 312 + k * 24));
-  x.fillStyle = "#8a84a0"; x.font = `500 16px ${FONT}`; x.fillText(s.phase === "done" ? "20 sumber siap dipasang" : s.phase === "progress" ? `Mengambil sumber ${s.n}/20` : "Sumber yang akan ditambahkan", 30, 470);
-  drawIconGrid(x, s.n, 5, 46, 492, 50, 14);
+  x.fillStyle = "#8a84a0"; x.font = `500 16px ${FONT}`; x.fillText(s.phase === "done" ? `${SOURCES.length} sumber siap dipasang` : s.phase === "progress" ? `Mengambil sumber ${s.n}/${SOURCES.length}` : "Sumber yang akan ditambahkan", 30, 470);
+  drawIconGrid(x, s.n, 6, 32, 492, 46, 12);
   const b = PH_BTN, sc = 1 - s.press * 0.05;
   x.save(); x.translate(b.x + b.w / 2, b.y + b.h / 2); x.scale(sc, sc);
   if (s.phase === "done") { x.fillStyle = "#1f3b2e"; rr(x, -b.w / 2, -b.h / 2, b.w, b.h, 24); x.fill(); drawCheck(x, -86, 0, 30, "#5fd39a", s.check ?? 1); x.fillStyle = "#5fd39a"; x.font = `700 24px ${FONT}`; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText("Repo ditambahkan", -56, 1); }
   else {
     x.fillStyle = "#6e4fe2"; rr(x, -b.w / 2, -b.h / 2, b.w, b.h, 24); x.fill();
-    if (s.phase === "progress") { x.fillStyle = "rgba(255,255,255,0.22)"; rr(x, -b.w / 2, -b.h / 2, b.w * (s.n / 20), b.h, 24); x.fill(); }
+    if (s.phase === "progress") { x.fillStyle = "rgba(255,255,255,0.22)"; rr(x, -b.w / 2, -b.h / 2, b.w * (s.n / SOURCES.length), b.h, 24); x.fill(); }
     x.fillStyle = "#fff"; x.font = `700 26px ${FONT}`; x.textAlign = "center"; x.textBaseline = "middle";
-    x.fillText(s.phase === "progress" ? `Memasang ${Math.round((s.n / 20) * 100)}%` : "Tambah repo", 0, 1);
+    x.fillText(s.phase === "progress" ? `Memasang ${Math.round((s.n / SOURCES.length) * 100)}%` : "Tambah repo", 0, 1);
   }
   x.restore(); x.textAlign = "left"; x.textBaseline = "alphabetic";
   x.fillStyle = "rgba(241,238,248,0.5)"; rr(x, W / 2 - 60, H - 22, 120, 6, 3); x.fill();
@@ -908,14 +908,14 @@ function drawPC() {
   if (s.phase === "done") { x.fillStyle = "#1f3b2e"; rr(x, -b.w / 2, -b.h / 2, b.w, b.h, 12); x.fill(); drawCheck(x, -62, 0, 20, "#5fd39a", s.check ?? 1); x.fillStyle = "#5fd39a"; x.font = `700 18px ${FONT}`; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText("Tersimpan", -36, 1); }
   else {
     x.fillStyle = "#6e4fe2"; rr(x, -b.w / 2, -b.h / 2, b.w, b.h, 12); x.fill();
-    if (s.phase === "progress") { x.fillStyle = "rgba(255,255,255,0.22)"; rr(x, -b.w / 2, -b.h / 2, b.w * (s.n / 20), b.h, 12); x.fill(); }
+    if (s.phase === "progress") { x.fillStyle = "rgba(255,255,255,0.22)"; rr(x, -b.w / 2, -b.h / 2, b.w * (s.n / SOURCES.length), b.h, 12); x.fill(); }
     x.fillStyle = "#fff"; x.font = `700 18px ${FONT}`; x.textAlign = "center"; x.textBaseline = "middle";
-    x.fillText(s.phase === "progress" ? `Memasang ${Math.round((s.n / 20) * 100)}%` : "Tambah repo", 0, 1);
+    x.fillText(s.phase === "progress" ? `Memasang ${Math.round((s.n / SOURCES.length) * 100)}%` : "Tambah repo", 0, 1);
   }
   x.restore(); x.textAlign = "left"; x.textBaseline = "alphabetic";
   x.fillStyle = "#8a84a0"; x.font = `500 16px ${FONT}`;
-  x.fillText(s.phase === "done" ? "20 sumber siap dipasang dari daftar Ekstensi" : s.phase === "progress" ? `Mengambil sumber ${s.n}/20` : "Sumber di repo ini", 290, 316);
-  drawIconGrid(x, s.n, 10, 290, 338, 50, 12);
+  x.fillText(s.phase === "done" ? `${SOURCES.length} sumber siap dipasang dari daftar Ekstensi` : s.phase === "progress" ? `Mengambil sumber ${s.n}/${SOURCES.length}` : "Sumber di repo ini", 290, 316);
+  drawIconGrid(x, s.n, Math.ceil(SOURCES.length / 2), 290, 338, 50, 12);
   pcTex.needsUpdate = true;
 }
 drawPhone(); drawPC();
@@ -1259,7 +1259,7 @@ function reparentKeep(obj, parent) { const w = toWorld(obj); parent.add(obj); ob
 
 function fillSpread(s, i) {
   $("sp-icon").src = s.icon; $("sp-icon").style.visibility = "visible";
-  $("sp-kind").innerHTML = (s.kind === "donghua" ? "Donghua" : s.nsfw ? '<span class="adult">18+ · konten dewasa</span>' : "Anime") + ` · sumber ${String(i + 1).padStart(2, "0")} dari 20`;
+  $("sp-kind").innerHTML = (s.kind === "donghua" ? "Donghua" : s.nsfw ? '<span class="adult">18+ · konten dewasa</span>' : "Anime") + ` · sumber ${String(i + 1).padStart(2, "0")} dari ${SOURCES.length}`;
   $("sp-name").textContent = s.name;
   const dom = $("sp-domain"); dom.textContent = s.domain; dom.href = "https://" + s.domain;
   $("sp-desc").textContent = s.desc;
@@ -1419,7 +1419,7 @@ async function pressDevice() {
   deviceBusy = true;
   try { await navigator.clipboard.writeText(DATA.repoUrl); } catch (e) { /* clipboard bisa ditolak; URL tetap ditampilkan */ }
   const st = device === "phone" ? phoneState : pcState, draw = device === "phone" ? drawPhone : drawPC;
-  $("device-hint").textContent = "Mengambil 20 sumber dari rak…";
+  $("device-hint").textContent = `Mengambil ${SOURCES.length} sumber dari rak…`;
   await gsap.to(st, { press: 1, duration: T(0.1), onUpdate: draw });
   gsap.to(st, { press: 0, duration: T(0.35), ease: "back.out(3)", onUpdate: draw });
   st.phase = "progress"; st.n = 0; draw();

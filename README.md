@@ -2,7 +2,7 @@
 
 <h1 align="center">ID Anime Extensions</h1>
 
-Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.com/kodjodevf/mangayomi) dan [AnymeX](https://github.com/RyanYuuki/AnymeX). 20 sumber dalam satu repo, streaming dan unduh sampai 1080p, tanpa iklan tambahan.
+Ekstensi anime dan donghua subtitle Indonesia untuk [Mangayomi](https://github.com/kodjodevf/mangayomi) dan [AnymeX](https://github.com/RyanYuuki/AnymeX). 22 sumber dalam satu repo, streaming dan unduh sampai 1080p, tanpa iklan tambahan.
 
 **[Pasang ke Mangayomi](https://kr-42.github.io/mangayomi-id-anime-extensions/add.html)** · Website: [tampilan 3D interaktif](https://kr-42.github.io/mangayomi-id-anime-extensions/3d/) atau [simpel](https://kr-42.github.io/mangayomi-id-anime-extensions/simple.html) · [Lisensi Apache 2.0](LICENSE) · ![Stars](https://img.shields.io/github/stars/KR-42/mangayomi-id-anime-extensions?style=flat&color=6d28d9&label=stars)
 
@@ -32,7 +32,7 @@ Lebih suka cara manual? Lihat [Pasang manual](#pasang-manual): cukup tempel URL 
 ## Daftar sumber
 
 <details>
-<summary><b>Lihat 20 sumber (versi, kualitas, tanggal update)</b></summary>
+<summary><b>Lihat 22 sumber (versi, kualitas, tanggal update)</b></summary>
 
 | Sumber | Versi | Kualitas maks. | Unduh | Diperbarui |
 |:---|:---|:---|:---|:---|
@@ -55,6 +55,8 @@ Lebih suka cara manual? Lihat [Pasang manual](#pasang-manual): cukup tempel URL 
 | **Kuramanime** | `0.1.0` | `720p` | Bisa | 22 Des 2026 |
 | **Alqanime** | `0.1.1` | `1080p` | Bisa | 30 Des 2026 |
 | **AnimeSail** | `0.1.0` | `1080p` | Bisa | 28 Des 2026 |
+| **Zoronime** | `0.1.0` | `1080p` | Bisa | 30 Des 2026 |
+| **CA3D (Donghua)** | `0.1.0` | `1080p` | Bisa | 30 Des 2026 |
 | **Nekopoi** · 18+ | `0.2.15` | `720p` | Bisa | 21 Des 2026 |
 
 </details>
@@ -159,6 +161,8 @@ Kalau ekstensi tetap rusak setelah situsnya pindah domain, misalnya domain baru 
 | **Kuramanime** | Domainnya diblokir ISP: aktifkan **DNS Pribadi** di Android (mis. `dns.google`), kalau tidak daftar anime kosong. Video dibaca dari pemutar situs lewat WebView, jadi membuka episode butuh beberapa detik. Kualitas maksimal 720p. |
 | **Doronime** | Situs unduhan. Sejak akhir Desember 2026 kebanyakan episode baru diunggah sebagai arsip ZIP, bukan video, jadi tidak bisa diputar di aplikasi (pesan error menyebut ZIP/RAR; unduh lewat WebView lalu ekstrak). Episode yang masih .mkv tetap lancar, tetapi banyak berkas Google Drive episode lama sudah dihapus pengunggahnya, jadi episode itu tidak bisa diputar (pesan error menyebut "berkas Google Drive tidak bisa diakses"). Sebagian tautan lewat gerbang iklan yang hanya bisa diselesaikan di WebView; bila gagal, buka episode lewat WebView dan unduh manual. Membuka banyak episode dalam waktu singkat bisa membuat situs menolak sementara (coba lagi beberapa menit kemudian). |
 | **AnimeSail** | Domain kini **anisail.com** (animesail.com dialihkan ke sana). Episode baru umumnya punya 1080p; episode lama dan sebagian rilisan hanya sampai 720p. Server AceFile, Mixdrop, Mega, VikingFile, BuzzHeavier, Dropbox, dan pemutar lokal situs ("lokal"/"kamado") tidak dipakai; episode yang hanya punya server itu tidak bisa diputar. Tab Populer memakai daftar "Lagi Rame" di beranda (satu halaman), dan pencarian situs hanya punya satu halaman hasil. |
+| **Zoronime** | Episode baru hanya punya server stream Blogspot 360p dan Mega (tidak dipakai); 480p sampai 1080p diambil dari berkas unduhan PixelDrain dan AceFile, jadi kadang hanya PixelDrain yang muncul bila AceFile tidak menyediakan berkasnya. PixelDrain punya batas unduhan harian. Sebagian rilisan adalah salinan Samehadaku. |
+| **CA3D (Donghua)** | Sekitar 1 dari 5 episode hanya tersedia di Dailymotion: episode itu ditandai "(Dailymotion)" dan tidak bisa diputar di aplikasi. Server Rumble butuh DNS Pribadi Android atau DoH aplikasi karena rumble.com diblokir ISP; tanpa itu OK.ru tetap dipakai. |
 | **Nekopoi** · 18+ | Konten dewasa (18+/NSFW). Situs diblokir lewat DNS operator: pakai **DNS Pribadi** Android, mis. `dns.adguard-dns.com`. Domain bisa berpindah; ekstensi mengikuti pengalihan domain lama secara otomatis, atau atur di Pengaturan sumber. Sebagian episode yang hanya punya server Playmogo dibuka lewat WebView aplikasi karena server itu memasang verifikasi Cloudflare. |
 | **Animangahub** | Situs selalu meminta verifikasi Cloudflare, jadi data dibaca lewat WebView aplikasi. Halaman pertama butuh beberapa detik; setelah itu hasilnya disimpan sementara (daftar 5 menit, detail dan episode 30 menit), jadi membuka ulang terasa cepat. Bila muncul error, ketuk **WebView**, tunggu sampai halaman situs tampil, kembali, lalu muat ulang. |
 
@@ -200,6 +204,8 @@ Menemukan masalah lain? [Lapor di sini](#feedback).
 | **Nimegami** | File .mp4 HiAnime & BerkasDrive | ±3 MB/s | HiAnime 720p/1080p dengan subtitle Indonesia terpisah (dipasang otomatis saat diputar, tidak ikut terunduh); BerkasDrive 360p–1080p untuk judul lama. Episode yang hanya ada di situs unduhan (Filesim, LetsUp, Mega) dilewati. |
 | **Alqanime** | File .mp4 AceFile (Google Drive) & PixelDrain | ±3 MB/s | Sampai 1080p. AceFile (±3 MB/s) didahulukan; PixelDrain (±1 MB/s) jadi cadangan. Berkas utuh, bukan HLS (±200–550 MB per episode 1080p). Berkas dicek dulu sebelum ditawarkan, jadi yang sudah dihapus tidak muncul. |
 | **AnimeSail** | File .mp4 PixelDrain, Filedon, Mp4Upload, Abyss, Krakenfiles | — | Sampai 1080p bila situsnya menyediakan. File PixelDrain (termasuk tautan berbagi `/d/`) didahulukan dan dicek dulu sebelum ditawarkan, jadi yang sudah dihapus tidak muncul. Diuji: berkas 1080p keempat server utama utuh (1920×1080 dengan audio). |
+| **Zoronime** | File .mp4 Wibufile & Filedon (episode lama), .mp4/.mkv PixelDrain & AceFile (Google Drive) | — | Sampai 1080p. Episode baru memakai berkas unduhan PixelDrain/AceFile; blok x265 dan GoFile/MediaFire tidak dipakai. |
+| **CA3D (Donghua)** | File .mp4 OK.ru, Rumble | — | Sampai 1080p dari OK.ru, dengan Rumble sebagai cadangan. |
 | **Nekopoi** · 18+ | DoodStream (playmogo/my3cloud), PeePlayer, AsiaStream, Streampoi | — | Konten dewasa (18+). Server 1 360p/480p, server 2 720p. |
 | **Kuramanime** | File .mp4 Kuramadrive | ±10 MB/s | 360p, 480p, 720p dari penyimpanan Cloudflare R2 situs. Tautan video berlaku sekitar 14 jam; kalau unduhan gagal karena kedaluwarsa, buka episodenya lagi lalu ulangi. |
 | **Doronime** | Google Drive (.mkv), AceFile, mirror situs | — | Sampai 1080p. Berkas utuh (bukan HLS), jadi unduhan besar (±0,2–0,6 GB per episode). AceFile diputar dari berkas Drive yang sama (pemutarnya sendiri wajib login), jadi ia ditawarkan sebagai cadangan bila jalur Drive gagal. Server GDrive dan AceFile keduanya ada di Pengaturan → Server yang diutamakan. Episode yang tautannya lewat gerbang iklan diselesaikan lewat WebView app saat memutar. Rantai unduhannya tidak memakai DoH aplikasi; jika daftar tampil tetapi episode gagal, pakai DNS Pribadi Android atau VPN. |

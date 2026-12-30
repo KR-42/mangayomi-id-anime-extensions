@@ -1,0 +1,10 @@
+{
+  "source": "CA3D (Donghua)",
+  "captured": "2026-12-30",
+  "note": "Real data from ca3d.site. data.json is the site's /__data.json: the layout data that carries the whole catalogue (72 titles, every episode's links) in SvelteKit's devalue form, so it serves popular, latest, search and detail. okru-embed.html is the OK.ru embed of Renegade Immortal episode 1 (the oldest episode of the most-viewed title, which the harness opens); its data-options list one MP4 per quality. Rumble, D-Tube and the other hosts have no fixture, so they drop out offline.",
+  "responses": [
+    { "url": "https://ca3d.site/", "file": "data.json" },
+    { "url": "https://ca3d.site/__data.json", "file": "data.json" },
+    { "match": "ok\\.ru/videoembed/", "file": "okru-embed.html" }
+  ]
+}

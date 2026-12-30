@@ -1,0 +1,14 @@
+{
+  "source": "Zoronime",
+  "captured": "2026-12-30",
+  "note": "Real pages from zoronime.live. Every series page is served by detail.html (Psyren) and every episode page by episode.html (Psyren episode 10 [END]: Blogspot plus Mega mirrors, and MKV/MP4/x265 download blocks with GoFile, AceFile, PixelDrain and MediaFire). Every PixelDrain info call answers pixeldrain-info.json; AceFile and Blogger have no fixture, so those hosts drop out offline and PixelDrain carries the episode.",
+  "responses": [
+    { "url": "https://zoronime.live/", "file": "latest.html" },
+    { "url": "https://zoronime.live/anime/?order=popular", "file": "popular.html" },
+    { "url": "https://zoronime.live/anime/?order=update", "file": "latest.html" },
+    { "url": "https://zoronime.live/?s=naruto", "file": "search.html" },
+    { "match": "^https://pixeldrain\\.com/api/file/[A-Za-z0-9]+/info$", "file": "pixeldrain-info.json" },
+    { "match": "^https://zoronime\\.live/anime/[a-z0-9-]+/$", "file": "detail.html" },
+    { "match": "^https://zoronime\\.live/[a-z0-9-]+-episode-[a-z0-9-]+/$", "file": "episode.html" }
+  ]
+}
